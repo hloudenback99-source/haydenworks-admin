@@ -228,6 +228,8 @@ async function enter(){
   try{
     const me = await api("/api/me");
     $("gate-who").textContent = me.email || "";
+    $("engine-list").innerHTML = "";
+    $("dir-list").innerHTML = "";
     show("gate");
   }catch(e){
     token = null; sessionStorage.removeItem("admin_token");
@@ -333,6 +335,8 @@ $("exit-demo").addEventListener("click", () => {
   $("demo-banner").classList.add("hidden");
   $("demo-approvals").classList.add("hidden");
   $("demo-notice").textContent = "";
+  $("engine-list").innerHTML = "";
+  $("dir-list").innerHTML = "";
   show("login");
 });
 /* Standard 5: App Status + Report */
