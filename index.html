@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HaydenWorks Admin</title>
+<style>
+  :root{
+    --bg:#0b1220; --surface:#121c30; --surface2:#182642; --text:#eef2f8; --muted:#9db0cc;
+    --border:#26385c; --accent:#f2a007; --accent-text:#131313; --ok:#3ecf6e; --warn:#f2b705; --bad:#ef5350;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  main{max-width:880px;margin:0 auto;padding:24px 18px 120px}
+  h1{font-size:26px;margin:0 0 4px}
+  h2{font-size:20px;margin:0 0 12px}
+  .muted{color:var(--muted)}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin:0 0 14px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  input[type=email],input[type=password],input[type=text],select,textarea{
+    width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface2);color:var(--text);font-size:16px}
+  textarea{min-height:90px}
+  .pw-wrap{position:relative}
+  .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;padding:6px}
+  .btn{display:inline-block;background:var(--accent);color:var(--accent-text);border:none;border-radius:10px;
+    padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn.small{padding:8px 12px;font-size:13px}
+  .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
+  .gate a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:22px;color:var(--text);text-decoration:none}
+  .gate a strong{display:block;font-size:19px;margin-bottom:6px}
+  .gate a span{color:var(--muted);font-size:14px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+  .row:last-child{border-bottom:none}
+  .row .meta{color:var(--muted);font-size:13px}
+  .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
+  .tag.level{color:var(--accent);border-color:var(--accent)}
+  .toolbar{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:0 0 8px}
+  @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
+  /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
+     Back sits bottom left so the two never cover each other. */
+  .status-cluster{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:40}
+  .status-cluster button{background:var(--surface2);color:var(--text);border:1px solid var(--border);
+    border-radius:999px;padding:9px 13px;font-size:13px;cursor:pointer}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8a97ad;margin-right:6px;vertical-align:middle}
+  .dot.operational{background:var(--ok)} .dot.updates{background:var(--warn)} .dot.issue{background:var(--bad)}
+  .panel{position:fixed;right:14px;bottom:60px;width:min(360px,calc(100vw - 28px));z-index:41;
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;max-height:70vh;overflow:auto}
+  .panel h3{margin:0 0 8px;font-size:16px}
+  /* Standard 6: floating Back / Close, reachable at every scroll depth. */
+  .float-back{position:fixed;left:14px;bottom:14px;z-index:40;background:var(--accent);color:var(--accent-text);
+    border:none;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;
+    box-shadow:0 4px 18px rgba(0,0,0,.45)}
+  .hidden{display:none !important}
+  .error{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .legs{margin:8px 0 0;padding:0;list-style:none}
+  .legs li{padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .legs li:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+<main>
+  <!-- Login -->
+  <section id="view-login">
+    <h1>HaydenWorks Admin</h1>
+    <p class="muted">Sign in with your HaydenWorks account.</p>
+    <form id="login-form" class="card" autocomplete="on">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <div class="pw-wrap">
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Show password">Show</button>
+      </div>
+      <div style="margin-top:16px"><button class="btn" type="submit">Sign in</button></div>
+      <div style="margin-top:12px"><button type="button" class="btn ghost small" id="forgot">Forgot password</button></div>
+      <div class="error" id="login-error" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- Gate home -->
+  <section id="view-gate" class="hidden">
+    <div class="topbar">
+      <div><h1>Admin Console</h1><p class="muted" id="gate-who" style="margin:0"></p></div>
+      <button class="btn ghost small" id="sign-out">Sign out</button>
+    </div>
+    <div class="gate">
+      <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
+      <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level.</span></a>
+      <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
+      <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
+      <a href="https://affiliates.haydenworks.us" target="_blank" rel="noopener"><strong>Affiliate Hub</strong><span>Affiliate accounts and the roster.</span></a>
+      <a href="https://assets.haydenworks.us" target="_blank" rel="noopener"><strong>Asset Foundry</strong><span>The prospect funnel.</span></a>
+    </div>
+  </section>
+
+  <!-- Directory -->
+  <section id="view-directory" class="hidden">
+    <h2>Directory</h2>
+    <div class="toolbar">
+      <input type="text" id="dir-search" placeholder="Search by name" aria-label="Search the directory">
+      <select id="dir-type" aria-label="Filter by type">
+        <option value="all">All types</option>
+        <option value="client_hub">Client Hubs</option>
+        <option value="opphq">OppHQs</option>
+        <option value="partnerhq">PartnerHQs</option>
+        <option value="territoryhq">TerritoryHQs</option>
+        <option value="affiliate_hub">Affiliate Hub</option>
+        <option value="asset_foundry">Asset Foundry</option>
+      </select>
+    </div>
+    <div class="card" id="dir-list"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- Engines -->
+  <section id="view-engines" class="hidden">
+    <h2>Engines</h2>
+    <div id="engine-list"><p class="muted">Loading…</p></div>
+  </section>
+</main>
+
+<button class="float-back hidden" id="float-back" type="button">← Back</button>
+
+<div class="status-cluster">
+  <button type="button" id="status-btn"><span class="dot" id="status-dot"></span>App Status</button>
+  <button type="button" id="report-btn" aria-label="Report a bug or suggestion">🐛 Report</button>
+</div>
+
+<div class="panel hidden" id="status-panel">
+  <h3>App Status</h3>
+  <p id="status-headline" style="margin:0 0 8px"></p>
+  <p class="muted" id="status-detail" style="margin:0"></p>
+</div>
+
+<div class="panel hidden" id="report-panel">
+  <h3>Report</h3>
+  <form id="report-form">
+    <label for="report-kind">Kind</label>
+    <select id="report-kind"><option value="issue">Issue</option><option value="suggestion">Suggestion</option></select>
+    <label for="report-body">Details</label>
+    <textarea id="report-body" required></textarea>
+    <label for="report-email">Email (optional)</label>
+    <input type="email" id="report-email">
+    <div style="margin-top:12px"><button class="btn small" type="submit">Send report</button></div>
+    <div class="error" id="report-msg" role="alert"></div>
+  </form>
+</div>
+
+<script>
+const FN = "https://fafowzslfscgtahqokpu.supabase.co/functions/v1/admin";
+const $ = (id) => document.getElementById(id);
+let cfg = null, token = sessionStorage.getItem("admin_token") || null;
+let directoryData = null;
+
+async function loadConfig(){
+  const r = await fetch(FN + "/api/config");
+  if(!r.ok) throw new Error("config");
+  cfg = await r.json();
+}
+async function api(path){
+  const r = await fetch(FN + path, { headers: token ? { authorization: "Bearer " + token } : {} });
+  if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+function show(view){
+  for(const v of ["login","gate","directory","engines"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines"));
+  window.scrollTo(0,0);
+}
+$("float-back").addEventListener("click", () => show("gate"));
+$("pw-toggle").addEventListener("click", () => {
+  const p = $("password");
+  const reveal = p.type === "password";
+  p.type = reveal ? "text" : "password";
+  $("pw-toggle").textContent = reveal ? "Hide" : "Show";
+});
+$("login-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("login-error").textContent = "";
+  try{
+    if(!cfg) await loadConfig();
+    const r = await fetch(cfg.supabase_url + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { apikey: cfg.supabase_publishable_key, "content-type": "application/json" },
+      body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }),
+    });
+    const b = await r.json().catch(() => ({}));
+    if(!r.ok || !b.access_token) throw new Error("bad");
+    token = b.access_token;
+    sessionStorage.setItem("admin_token", token);
+    await enter();
+  }catch{ $("login-error").textContent = "Sign-in did not go through. Check the email and password and try again."; }
+});
+$("forgot").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if(!email){ $("login-error").textContent = "Enter your email first, then tap Forgot password."; return; }
+  try{
+    if(!cfg) await loadConfig();
+    await fetch(cfg.supabase_url + "/auth/v1/recover", {
+      method: "POST",
+      headers: { apikey: cfg.supabase_publishable_key, "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    $("login-error").textContent = "If that email has an account, a reset link is on its way.";
+  }catch{ $("login-error").textContent = "The reset request did not go through. Try again in a moment."; }
+});
+async function enter(){
+  try{
+    const me = await api("/api/me");
+    $("gate-who").textContent = me.email || "";
+    show("gate");
+  }catch(e){
+    token = null; sessionStorage.removeItem("admin_token");
+    show("login");
+    if(e.status === 403) $("login-error").textContent = "That account does not have admin access to this console.";
+  }
+}
+$("sign-out").addEventListener("click", () => {
+  token = null; sessionStorage.removeItem("admin_token"); show("login");
+});
+document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click", async (ev) => {
+  ev.preventDefault();
+  const target = a.dataset.nav;
+  show(target);
+  if(target === "directory") loadDirectory();
+  if(target === "engines") loadEngines();
+}));
+const KIND_LABEL = { client_hub: "Client Hub", opphq: "OppHQ", partnerhq: "PartnerHQ", territoryhq: "TerritoryHQ", affiliate_hub: "Affiliate Hub", asset_foundry: "Asset Foundry" };
+function allEntries(){
+  if(!directoryData) return [];
+  return [...directoryData.clientHubs, ...directoryData.scopedHqs, ...directoryData.affiliates, ...directoryData.assetFoundry];
+}
+function renderDirectory(){
+  const q = $("dir-search").value.trim().toLowerCase();
+  const type = $("dir-type").value;
+  const rows = allEntries().filter((e) =>
+    (type === "all" || e.kind === type) && (!q || e.name.toLowerCase().includes(q) || e.slug.includes(q)));
+  $("dir-list").innerHTML = rows.length ? rows.map((e) => `
+    <div class="row">
+      <div><strong>${e.name}</strong><span class="tag">${KIND_LABEL[e.kind] || e.kind}</span>
+      <div class="meta">${e.entitlementStatus ? "Entitlement: " + e.entitlementStatus : ""}${e.memberCount != null ? " · Members: " + e.memberCount : ""}${e.note ? "<br>" + e.note : ""}</div></div>
+      <a class="btn ghost small" href="${e.url}" target="_blank" rel="noopener">Open</a>
+    </div>`).join("")
+    : '<p class="muted">No entries match your search.</p>';
+}
+async function loadDirectory(){
+  if(directoryData){ renderDirectory(); return; }
+  try{ directoryData = await api("/api/directory"); renderDirectory(); }
+  catch{ $("dir-list").innerHTML = '<p class="muted">The directory could not load. Try again in a moment.</p>'; }
+}
+$("dir-search").addEventListener("input", renderDirectory);
+$("dir-type").addEventListener("change", renderDirectory);
+async function loadEngines(){
+  try{
+    const b = await api("/api/engines");
+    $("engine-list").innerHTML = b.engines.length ? b.engines.map((e) => `
+      <div class="card">
+        <div class="row" style="border:none;padding:0">
+          <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
+          ${e.headlineLabel ? `<span class="tag level">Level ${e.headlineLevel} · ${e.headlineLabel}</span>` : ""}</div>
+          <a class="btn ghost small" href="${e.url}" target="_blank" rel="noopener">Open</a>
+        </div>
+        <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.state || "no state yet"}</span><span class="tag level">Level ${l.level} · ${l.label}${l.derived ? " (default)" : ""}</span></li>`).join("")}</ul>
+      </div>`).join("")
+      : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
+  }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
+}
+/* Standard 5: App Status + Report */
+async function loadStatus(){
+  try{
+    const r = await fetch(FN + "/api/app-status");
+    const s = await r.json();
+    $("status-dot").className = "dot " + (s.state || "");
+    $("status-headline").textContent = s.headline || "";
+    const parts = [];
+    if(s.last_change_what) parts.push("Last update: " + s.last_change_what + (s.last_change_at ? " (" + String(s.last_change_at).slice(0,10) + ")" : ""));
+    if(s.next_change_what) parts.push("Next: " + s.next_change_what + (s.next_change_at ? " (expected " + String(s.next_change_at).slice(0,10) + ")" : ""));
+    $("status-detail").textContent = parts.join(" · ");
+  }catch{ $("status-headline").textContent = "Status could not load right now."; }
+}
+$("status-btn").addEventListener("click", () => { $("report-panel").classList.add("hidden"); $("status-panel").classList.toggle("hidden"); loadStatus(); });
+$("report-btn").addEventListener("click", () => { $("status-panel").classList.add("hidden"); $("report-panel").classList.toggle("hidden"); });
+$("report-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try{
+    const r = await fetch(FN + "/api/reports", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: $("report-kind").value, body: $("report-body").value, contact_email: $("report-email").value || null }),
+    });
+    if(!r.ok) throw new Error("report");
+    $("report-msg").textContent = "Report sent. Thank you.";
+    $("report-body").value = "";
+  }catch{ $("report-msg").textContent = "The report did not send. Try again in a moment."; }
+});
+loadStatus();
+if(token) enter();
+</script>
+</body>
+</html>
