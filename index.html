@@ -80,7 +80,14 @@
       <div style="margin-top:12px"><button type="button" class="btn ghost small" id="forgot">Forgot password</button></div>
       <div class="error" id="login-error" role="alert"></div>
     </form>
+    <div style="margin-top:14px"><button type="button" class="btn ghost" id="view-demo">View the demo</button></div>
   </section>
+
+  <!-- Demo banner: visible at all times in demo mode (Standard 7) -->
+  <div id="demo-banner" class="hidden" style="background:var(--warn);color:#131313;border-radius:12px;padding:12px 16px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:12px">
+    <strong>DEMO · You are viewing a demo with sample data. Nothing here is real.</strong>
+    <button type="button" class="btn small" id="exit-demo">Exit demo</button>
+  </div>
 
   <!-- Gate home -->
   <section id="view-gate" class="hidden">
@@ -95,6 +102,11 @@
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
       <a href="https://affiliates.haydenworks.us" target="_blank" rel="noopener"><strong>Affiliate Hub</strong><span>Affiliate accounts and the roster.</span></a>
       <a href="https://assets.haydenworks.us" target="_blank" rel="noopener"><strong>Asset Foundry</strong><span>The prospect funnel.</span></a>
+    </div>
+    <div class="card hidden" id="demo-approvals" style="margin-top:14px">
+      <h2 style="font-size:17px">Approvals (sample)</h2>
+      <div id="demo-approvals-list"></div>
+      <div class="error" id="demo-notice" role="alert" style="color:var(--warn)"></div>
     </div>
   </section>
 
@@ -220,7 +232,9 @@ async function enter(){
   }
 }
 $("sign-out").addEventListener("click", () => {
-  token = null; sessionStorage.removeItem("admin_token"); show("login");
+  token = null; sessionStorage.removeItem("admin_token");
+  if(demoMode){ demoMode = false; directoryData = null; $("demo-banner").classList.add("hidden"); $("demo-approvals").classList.add("hidden"); }
+  show("login");
 });
 document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click", async (ev) => {
   ev.preventDefault();
@@ -256,7 +270,7 @@ $("dir-search").addEventListener("input", renderDirectory);
 $("dir-type").addEventListener("change", renderDirectory);
 async function loadEngines(){
   try{
-    const b = await api("/api/engines");
+    const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
     $("engine-list").innerHTML = b.engines.length ? b.engines.map((e) => `
       <div class="card">
         <div class="row" style="border:none;padding:0">
@@ -269,6 +283,54 @@ async function loadEngines(){
       : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
 }
+/* ---- Standard 7 demo: entirely invented data, in memory only, no API calls ---- */
+let demoMode = false;
+const DEMO_DIRECTORY = {
+  clientHubs: [
+    { kind: "client_hub", name: "Harbor Lane Capital", slug: "demo-harbor-lane", entitlementStatus: "active", memberCount: 3, note: "Sample brand hub.", url: "#" },
+    { kind: "client_hub", name: "Bluepine Ventures", slug: "demo-bluepine", entitlementStatus: "active", memberCount: 2, note: "Sample brand hub.", url: "#" },
+  ],
+  scopedHqs: [
+    { kind: "opphq", name: "Demo Funding Co", slug: "demo-funding", entitlementStatus: "active", memberCount: 2, note: "Sample opportunity board: 14 sample leads.", url: "#" },
+  ],
+  affiliates: [
+    { kind: "affiliate_hub", name: "Sample Affiliate Roster", slug: "demo-affiliates", entitlementStatus: "active", memberCount: 4, note: "Sample roster.", url: "#" },
+  ],
+  assetFoundry: [
+    { kind: "asset_foundry", name: "Sample Foundry Brand", slug: "demo-foundry", note: "Sample funnel.", url: "#" },
+  ],
+};
+const DEMO_ENGINES = { engines: [
+  { code: "DEMO-001", name: "Sample Delivery Engine", url: "#", headlineLevel: 2, headlineLabel: "Daily packet", legs: [
+    { name: "Sample intake leg", state: "idle", level: 3, label: "Weekly gate", derived: false },
+    { name: "Sample review leg", state: "running", level: 2, label: "Daily packet", derived: false } ] },
+  { code: "DEMO-002", name: "Sample Outreach Engine", url: "#", headlineLevel: 1, headlineLabel: "Micro-managed", legs: [
+    { name: "Sample scan leg", state: "idle", level: 1, label: "Micro-managed", derived: true } ] },
+]};
+const DEMO_APPROVALS = [
+  "Sample brand concept pick · Harbor Lane Capital · sam@example.com · (555) 0101",
+  "Sample lead approval · Demo Funding Co · lee@example.com · (555) 0102",
+];
+$("view-demo").addEventListener("click", () => {
+  demoMode = true;
+  directoryData = DEMO_DIRECTORY;
+  $("demo-banner").classList.remove("hidden");
+  $("gate-who").textContent = "Demo visitor";
+  $("demo-approvals").classList.remove("hidden");
+  $("demo-approvals-list").innerHTML = DEMO_APPROVALS.map((a) =>
+    `<div class="row"><div>${a}</div><button class="btn small demo-approve" type="button">Approve</button></div>`).join("");
+  document.querySelectorAll(".demo-approve").forEach((b) => b.addEventListener("click", () => {
+    $("demo-notice").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
+  }));
+  show("gate");
+});
+$("exit-demo").addEventListener("click", () => {
+  demoMode = false; directoryData = null;
+  $("demo-banner").classList.add("hidden");
+  $("demo-approvals").classList.add("hidden");
+  $("demo-notice").textContent = "";
+  show("login");
+});
 /* Standard 5: App Status + Report */
 async function loadStatus(){
   try{
