@@ -102,6 +102,7 @@
     <div class="gate">
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level.</span></a>
+      <a href="#" data-nav="controls"><strong>Engine Controls</strong><span>Issue commands into an engine or a leg, and watch the command ledger.</span></a>
       <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
       <a href="https://affiliates.haydenworks.us" target="_blank" rel="noopener"><strong>Affiliate Hub</strong><span>Affiliate accounts and the roster.</span></a>
@@ -136,6 +137,35 @@
   <section id="view-engines" class="hidden">
     <h2>Engines</h2>
     <div id="engine-list"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- Engine Controls (Phase 2, ADMIN-0002) -->
+  <section id="view-controls" class="hidden">
+    <h2>Engine Controls</h2>
+    <label for="ec-engine">Engine</label>
+    <select id="ec-engine" aria-label="Choose an engine"></select>
+    <div class="card" style="margin-top:14px">
+      <h2 style="font-size:16px">Legs</h2>
+      <div id="ec-legs"><p class="muted">Loading…</p></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px">New command</h2>
+      <label for="ec-target">Target</label>
+      <select id="ec-target" aria-label="Command target"></select>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn ghost small ec-tpl" data-template="Run scan now" data-text="Run the scan now and stage any new finds for my gate.">Run scan now</button>
+        <button type="button" class="btn ghost small ec-tpl" data-template="Weekly report" data-text="Produce the weekly performance report and post it to my board.">Weekly report</button>
+        <button type="button" class="btn ghost small ec-tpl" data-template="Escalate" data-text="Escalate your current blocker to Hayden with full context.">Escalate</button>
+      </div>
+      <label for="ec-text">Command</label>
+      <textarea id="ec-text" placeholder="Type the command exactly as the leg should receive it"></textarea>
+      <div style="margin-top:12px"><button type="button" class="btn" id="ec-issue">Issue command</button></div>
+      <div class="error" id="ec-msg" role="alert"></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px">Command ledger</h2>
+      <div id="ec-ledger"><p class="muted">Loading…</p></div>
+    </div>
   </section>
 </main>
 
@@ -183,9 +213,19 @@ async function api(path){
   return r.json();
 }
 function show(view){
-  for(const v of ["login","gate","directory","engines"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines"));
+  for(const v of ["login","gate","directory","engines","controls"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls"));
   window.scrollTo(0,0);
+}
+async function apiPost(path, body){
+  const r = await fetch(FN + path, {
+    method: "POST",
+    headers: { ...(token ? { authorization: "Bearer " + token } : {}), "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const b = await r.json().catch(() => ({}));
+  if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
+  return b;
 }
 $("float-back").addEventListener("click", () => show("gate"));
 $("pw-toggle").addEventListener("click", () => {
@@ -230,6 +270,8 @@ async function enter(){
     $("gate-who").textContent = me.email || "";
     $("engine-list").innerHTML = "";
     $("dir-list").innerHTML = "";
+    $("ec-legs").innerHTML = "";
+    $("ec-ledger").innerHTML = "";
     show("gate");
   }catch(e){
     token = null; sessionStorage.removeItem("admin_token");
@@ -248,6 +290,7 @@ document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click
   show(target);
   if(target === "directory") loadDirectory();
   if(target === "engines") loadEngines();
+  if(target === "controls") loadControls();
 }));
 const KIND_LABEL = { client_hub: "Client Hub", opphq: "OppHQ", partnerhq: "PartnerHQ", territoryhq: "TerritoryHQ", affiliate_hub: "Affiliate Hub", asset_foundry: "Asset Foundry" };
 function allEntries(){
@@ -289,6 +332,115 @@ async function loadEngines(){
       : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
 }
+/* ---- Engine Controls (Phase 2, ADMIN-0002) ---- */
+let controlsEngines = null;
+let ecTemplate = null;
+const CMD_STEPS = ["issued","delivered","acknowledged","executing","done"];
+function cmdStatusHtml(c){
+  if(c.status === "blocked") return '<span class="tag" style="color:var(--bad);border-color:var(--bad)">Blocked</span>';
+  if(c.status === "failed") return '<span class="tag" style="color:var(--bad);border-color:var(--bad)">Failed</span>';
+  const idx = CMD_STEPS.indexOf(c.status);
+  const steps = CMD_STEPS.map((s, i) => {
+    const on = i <= idx;
+    return `<span class="tag" ${on ? 'style="color:var(--accent);border-color:var(--accent)"' : ""}>${s[0].toUpperCase() + s.slice(1)}</span>`;
+  }).join(' <span class="muted">›</span> ');
+  return steps + (c.stale ? ' <span class="tag" style="color:var(--warn);border-color:var(--warn)">Stale: unacknowledged</span>' : "");
+}
+function renderLedger(commands){
+  $("ec-ledger").innerHTML = commands.length ? commands.map((c) => `
+    <div class="row">
+      <div><span class="tag">${c.target === "master" ? "Master Assistant" : c.target}</span>
+      <div style="margin-top:6px"><strong style="font-weight:600">${c.text}</strong></div>
+      <div class="meta">Issued by ${c.issuedBy || "unknown"}${c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : ""}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
+      <div style="margin-top:6px">${cmdStatusHtml(c)}</div></div>
+    </div>`).join("")
+    : '<p class="muted">No commands yet for this engine.</p>';
+}
+async function loadLedger(){
+  const code = $("ec-engine").value;
+  if(demoMode){ renderLedger(DEMO_COMMANDS); return; }
+  try{
+    const b = await api("/api/commands?engine=" + encodeURIComponent(code));
+    renderLedger(b.commands || []);
+  }catch(e){
+    if(e.status === 503){
+      $("ec-ledger").innerHTML = '<p class="muted">The command store is not provisioned yet. Engine migration 008 is staged with the AI Engine lane; commands will land here the day it runs.</p>';
+    }else{
+      $("ec-ledger").innerHTML = '<p class="muted">The ledger could not load. Try again in a moment.</p>';
+    }
+  }
+}
+function currentEngine(){
+  return (controlsEngines || []).find((e) => e.code === $("ec-engine").value) || null;
+}
+function renderControlsLegs(){
+  const e = currentEngine();
+  if(!e){ $("ec-legs").innerHTML = '<p class="muted">No engines are on record yet.</p>'; return; }
+  $("ec-legs").innerHTML = e.legs.map((l) => `
+    <div class="row">
+      <div><strong>${l.name}</strong><span class="tag">${l.paused ? "paused" + (l.pauseSource ? " (" + l.pauseSource + ")" : "") : (l.state || "no state yet")}</span><span class="tag level">Level ${l.level} · ${l.label}${l.derived ? " (default)" : ""}</span></div>
+      ${demoMode ? "" : `<button type="button" class="btn ghost small ec-pause" data-leg="${l.legKey}" data-paused="${l.paused ? "1" : ""}">${l.paused ? "Resume" : "Pause"}</button>`}
+    </div>`).join("");
+  document.querySelectorAll(".ec-pause").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try{
+      await apiPost("/api/legs/pause", { engine_code: e.code, leg_key: b.dataset.leg, paused: !b.dataset.paused });
+      controlsEngines = null;
+      await loadControls(true);
+    }catch{ $("ec-msg").textContent = "The pause change did not go through. Try again in a moment."; b.disabled = false; }
+  }));
+  $("ec-target").innerHTML = `<option value="master">Master Assistant</option>` +
+    e.legs.map((l) => `<option value="${l.legKey}">${l.name}</option>`).join("");
+}
+async function loadControls(keepEngine){
+  try{
+    if(demoMode){
+      controlsEngines = DEMO_ENGINES.engines.map((e) => ({ ...e, legs: e.legs.map((l) => ({ ...l, legKey: l.name, paused: false, pauseSource: null })) }));
+    }else if(!controlsEngines){
+      const b = await api("/api/engines");
+      controlsEngines = b.engines;
+    }
+    const prev = keepEngine ? $("ec-engine").value : "";
+    $("ec-engine").innerHTML = (controlsEngines || []).map((e) => `<option value="${e.code}">${e.name} · ${e.code}</option>`).join("");
+    if(prev) $("ec-engine").value = prev;
+    renderControlsLegs();
+    await loadLedger();
+  }catch{ $("ec-legs").innerHTML = '<p class="muted">Engine Controls could not load. Try again in a moment.</p>'; }
+}
+$("ec-engine").addEventListener("change", () => { renderControlsLegs(); loadLedger(); });
+document.querySelectorAll(".ec-tpl").forEach((b) => b.addEventListener("click", () => {
+  ecTemplate = b.dataset.template;
+  $("ec-text").value = b.dataset.text;
+  $("ec-text").focus();
+}));
+$("ec-issue").addEventListener("click", async () => {
+  $("ec-msg").textContent = "";
+  const text = $("ec-text").value.trim();
+  if(!text){ $("ec-msg").textContent = "Write the command first."; return; }
+  if(demoMode){ $("ec-msg").textContent = "Demo mode: commands are off. Sign in to work the real console."; return; }
+  const e = currentEngine();
+  if(!e) return;
+  try{
+    const key = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "k-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    await apiPost("/api/commands", {
+      engine_code: e.code,
+      target: $("ec-target").value,
+      command_text: text,
+      template: ecTemplate,
+      idempotency_key: key,
+    });
+    $("ec-text").value = ""; ecTemplate = null;
+    await loadLedger();
+  }catch(err){
+    if(err.status === 503) $("ec-msg").textContent = "The command store is not provisioned yet (engine migration 008 pending). Nothing was issued.";
+    else $("ec-msg").textContent = "The command did not issue. Try again in a moment.";
+  }
+});
+const DEMO_COMMANDS = [
+  { target: "master", text: "Run the borrower scan now and stage any new finds for my gate.", issuedBy: "demo@example.com", issuedAt: "2026-12-10 09:12", status: "done", resultNote: "Leg report: 3 finds staged.", stale: false, trail: [] },
+  { target: "Sample scan leg", text: "Sweep the sample groups for new posts since yesterday.", issuedBy: "demo@example.com", issuedAt: "2026-12-10 10:03", status: "executing", resultNote: null, stale: false, trail: [] },
+  { target: "master", text: "Renew the sample data subscription for $240.", issuedBy: "demo@example.com", issuedAt: "2026-12-10 10:20", status: "blocked", resultNote: "Blocked at the money wall. Awaiting release.", stale: false, trail: [] },
+];
 /* ---- Standard 7 demo: entirely invented data, in memory only, no API calls ---- */
 let demoMode = false;
 const DEMO_DIRECTORY = {
@@ -337,6 +489,9 @@ $("exit-demo").addEventListener("click", () => {
   $("demo-notice").textContent = "";
   $("engine-list").innerHTML = "";
   $("dir-list").innerHTML = "";
+  $("ec-legs").innerHTML = "";
+  $("ec-ledger").innerHTML = "";
+  controlsEngines = null;
   show("login");
 });
 /* Standard 5: App Status + Report */
