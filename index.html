@@ -64,6 +64,10 @@
   .legs{margin:8px 0 0;padding:0;list-style:none}
   .legs li{padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
   .legs li:last-child{border-bottom:none}
+  /* HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) */
+  canvas.q-c{width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;
+    border-radius:14px;border:1px solid var(--border);cursor:pointer;background:#9a938a;display:block}
+  .q-hint{font-size:13px;color:var(--muted);margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -103,6 +107,7 @@
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level.</span></a>
       <a href="#" data-nav="controls"><strong>Engine Controls</strong><span>Issue commands into an engine or a leg, and watch the command ledger.</span></a>
+      <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
       <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
       <a href="https://affiliates.haydenworks.us" target="_blank" rel="noopener"><strong>Affiliate Hub</strong><span>Affiliate accounts and the roster.</span></a>
@@ -122,6 +127,7 @@
       <input type="text" id="dir-search" placeholder="Search by name" aria-label="Search the directory">
       <select id="dir-type" aria-label="Filter by type">
         <option value="all">All types</option>
+        <option value="hq_all">OppHQs + PartnerHQs</option>
         <option value="client_hub">Client Hubs</option>
         <option value="opphq">OppHQs</option>
         <option value="partnerhq">PartnerHQs</option>
@@ -165,6 +171,25 @@
     <div class="card">
       <h2 style="font-size:16px">Command ledger</h2>
       <div id="ec-ledger"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+
+  <!-- HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) -->
+  <section id="view-quarter" class="hidden">
+    <h2>HaydenWorks Quarter</h2>
+    <canvas class="q-c" id="q-c" width="640" height="360" aria-label="The HaydenWorks Quarter: a walkable 3D voxel town where each building opens a console feature"></canvas>
+    <div class="card hidden" id="q-voxel-error" role="alert">
+      <strong>The Quarter's 3D voxel view could not start on this device.</strong>
+      <p class="muted" style="margin:6px 0 0">Nothing was substituted in its place. The classic views still work: use Back and pick Directory, Engines, or Engine Controls.</p>
+    </div>
+    <p class="q-hint">Click or tap a building and you stroll to its door; the view stays with you as you walk. Arrow keys walk; Enter at a door opens it. The tower clock shows your real time.</p>
+    <div style="margin-top:8px"><button type="button" class="btn ghost small" id="q-overview">Overview</button></div>
+    <p class="q-hint" id="q-status-line" role="status"></p>
+    <div class="card hidden" id="q-booth" style="margin-top:14px">
+      <h2 style="font-size:16px">Help Booth · Help Desk</h2>
+      <p style="margin:0 0 8px">Book a Help Desk session from inside any HaydenWorks hub: a standard session is 30 minutes and 1 credit, and one credit balance works across every hub.</p>
+      <p class="muted" style="margin:0 0 12px">Open hours for booking: Monday to Friday, 9:00 AM to 5:00 PM CT. Free cancel or reschedule up to 4 business hours before your session.</p>
+      <button type="button" class="btn ghost small" id="q-booth-close">Back to the plaza</button>
     </div>
   </section>
 </main>
@@ -212,9 +237,14 @@ async function api(path){
   if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; throw e; }
   return r.json();
 }
+let currentView = "login";
+let backDest = "gate";
 function show(view){
-  for(const v of ["login","gate","directory","engines","controls"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls"));
+  currentView = view;
+  for(const v of ["login","gate","directory","engines","controls","quarter"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter"));
+  if(view === "gate") backDest = "gate";
+  if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
 }
 async function apiPost(path, body){
@@ -227,7 +257,7 @@ async function apiPost(path, body){
   if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
   return b;
 }
-$("float-back").addEventListener("click", () => show("gate"));
+$("float-back").addEventListener("click", () => show(backDest));
 $("pw-toggle").addEventListener("click", () => {
   const p = $("password");
   const reveal = p.type === "password";
@@ -287,10 +317,12 @@ $("sign-out").addEventListener("click", () => {
 document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click", async (ev) => {
   ev.preventDefault();
   const target = a.dataset.nav;
+  if(target !== "quarter") backDest = "gate";
   show(target);
   if(target === "directory") loadDirectory();
   if(target === "engines") loadEngines();
   if(target === "controls") loadControls();
+  if(target === "quarter") loadQuarter();
 }));
 const KIND_LABEL = { client_hub: "Client Hub", opphq: "OppHQ", partnerhq: "PartnerHQ", territoryhq: "TerritoryHQ", affiliate_hub: "Affiliate Hub", asset_foundry: "Asset Foundry" };
 function allEntries(){
@@ -301,7 +333,7 @@ function renderDirectory(){
   const q = $("dir-search").value.trim().toLowerCase();
   const type = $("dir-type").value;
   const rows = allEntries().filter((e) =>
-    (type === "all" || e.kind === type) && (!q || e.name.toLowerCase().includes(q) || e.slug.includes(q)));
+    (type === "all" || (type === "hq_all" ? (e.kind === "opphq" || e.kind === "partnerhq") : e.kind === type)) && (!q || e.name.toLowerCase().includes(q) || e.slug.includes(q)));
   $("dir-list").innerHTML = rows.length ? rows.map((e) => `
     <div class="row">
       <div><strong>${e.name}</strong><span class="tag">${KIND_LABEL[e.kind] || e.kind}</span>
@@ -494,6 +526,559 @@ $("exit-demo").addEventListener("click", () => {
   controlsEngines = null;
   show("login");
 });
+/* ---- HaydenWorks Quarter: 3D voxel navigator (ADMIN-0003) ----
+   Hayden rulings, Dec 10, 2026: the Quarter renders as a 3D voxel scene
+   (never a silent flat substitute: a failure shows the notice in the
+   Quarter view), and the camera locks onto the character while walking.
+   Data binding uses only the existing routes: /api/directory counts,
+   /api/engines leg states (Engine Works lit panes), /api/app-status
+   (tower status). Design: ADMIN-QUARTER-DESIGN-v1-2026-12-10.md. */
+const Q = {
+  ctx: null, failed: false, running: false, raf: 0, last: 0, frame: 0,
+  engines: null, status: null,
+  av: { x: 24, y: 23, tx: 24, ty: 23, f: 0, moving: false, target: null },
+  cam: { x: 0, y: 0, init: false }, overview: false,
+  parts: [], pick: [], labels: [], fx: {},
+};
+const QW = 48, QH = 36, TW = 34, TH = 17, ZH = 15, VW = 640, VH = 360;
+const Q_REDUCED = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const QB = [
+  { id: "market", x: 2, y: 2, w: 13, d: 6, h: 3.2, door: [8, 9.2] },
+  { id: "forge", x: 18, y: 2, w: 7, d: 5, h: 4.0, door: [21.2, 7.9] },
+  { id: "works", x: 30, y: 2, w: 9, d: 7, h: 3.7, door: [34, 9.9] },
+  { id: "cafe", x: 2, y: 26, w: 10, d: 7, h: 2.6, door: [12.9, 29.6] },
+  { id: "shop", x: 42, y: 12, w: 5, d: 6, h: 3.7, door: [44.2, 18.9] },
+  { id: "tower", x: 34, y: 26, w: 11, d: 8, h: 6.4, door: [39.2, 34.9] },
+];
+const Q_BOOTH = [ { x: 17.4, y: 23.8, door: [17.8, 25.3] }, { x: 30.6, y: 23.8, door: [31, 25.3] } ];
+const Q_TREES = [ [18.2, 13.0], [29.9, 13.0], [11.6, 20.0], [36.4, 20.0], [8.0, 24.6], [46.0, 24.6] ];
+const Q_LAMPS = [ [19.6, 14.6], [28.4, 14.6], [19.6, 21.4], [28.4, 21.4], [16.0, 10.5], [40.5, 11.5] ];
+const QBLOCK = new Set();
+function qKey(x, y){ return x + "," + y; }
+function qBlocked(x, y){
+  if(x < 0.4 || y < 0.4 || x > QW - 0.4 || y > QH - 0.4) return true;
+  return QBLOCK.has(qKey(Math.floor(x), Math.floor(y)));
+}
+function qBuildBlocked(){
+  QBLOCK.clear();
+  const mark = (x, y, w, d) => { for(let i = 0; i < w; i++) for(let j = 0; j < d; j++) QBLOCK.add(qKey(x + i, y + j)); };
+  QB.forEach((b) => mark(b.x, b.y, b.w, b.d));
+  mark(22, 16, 4, 3);            /* fountain */
+  mark(19, 20, 3, 2); mark(25, 20, 3, 2);  /* stalls */
+  Q_BOOTH.forEach((b) => mark(Math.floor(b.x), Math.floor(b.y), 1, 1));
+  Q_TREES.forEach((t) => mark(t[0], t[1], 1, 1));
+  mark(13, 27, 4, 5);            /* cafe terrace tables */
+}
+function qSeeded(n){ const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+function qShade(hex, f){
+  const n = parseInt(hex.slice(1), 16);
+  return "rgb(" + (((n >> 16) & 255) * f | 0) + "," + (((n >> 8) & 255) * f | 0) + "," + ((n & 255) * f | 0) + ")";
+}
+function qS(){ return Q.overview ? 0.4 : 1; }
+function proj(x, y, z){
+  const s = qS();
+  return [ (x - y) * TW * s / 2 - Q.cam.x, (x + y) * TH * s / 2 - (z || 0) * ZH * s - Q.cam.y ];
+}
+function poly(pts, fill){
+  const c = Q.ctx; c.fillStyle = fill; c.beginPath();
+  pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+  c.closePath(); c.fill();
+}
+function box(x, y, w, d, z, h, cols){
+  const t = z + h;
+  const A = proj(x, y, t), B = proj(x + w, y, t), C = proj(x + w, y + d, t), D = proj(x, y + d, t);
+  const C0 = proj(x + w, y + d, z), D0 = proj(x, y + d, z), B0 = proj(x + w, y, z);
+  poly([D, C, C0, D0], cols.left);
+  poly([C, B, B0, C0], cols.right);
+  poly([A, B, C, D], cols.top);
+}
+function cols3(base, topF){
+  return { top: qShade(base, topF || 1.22), left: qShade(base, 0.92), right: qShade(base, 0.68) };
+}
+function winSW(bx, by, bd, u, v, du, dv, color){
+  const y = by + bd + 0.02;
+  poly([proj(bx + u, y, v), proj(bx + u + du, y, v), proj(bx + u + du, y, v + dv), proj(bx + u, y, v + dv)], color);
+}
+function winSE(bx, by, bw, u, v, du, dv, color){
+  const x = bx + bw + 0.02;
+  poly([proj(x, by + u, v), proj(x, by + u + du, v), proj(x, by + u + du, v + dv), proj(x, by + u, v + dv)], color);
+}
+function groundShadow(x, y, w, d){
+  const c = Q.ctx; c.globalAlpha = 0.20;
+  poly([proj(x + 0.4, y + 0.55, 0), proj(x + w + 0.4, y + 0.55, 0), proj(x + w + 0.4, y + d + 0.55, 0), proj(x + 0.4, y + d + 0.55, 0)], "#0d1017");
+  c.globalAlpha = 1;
+}
+function qTod(){ const h = new Date().getHours(); return h < 6 ? "night" : h < 11 ? "morning" : h < 16 ? "noon" : h < 19 ? "dusk" : "night"; }
+function qSeason(){ const m = new Date().getMonth(); return (m === 11 || m <= 1) ? "winter" : m <= 4 ? "spring" : m <= 7 ? "summer" : "fall"; }
+function qLegsFlat(){
+  const src = Q.engines && Q.engines.engines ? Q.engines.engines : [];
+  const out = [];
+  src.forEach((e) => (e.legs || []).forEach((l) => out.push(l)));
+  return out;
+}
+function qLegWorking(l){
+  const s = String((l && l.state) || "").toLowerCase();
+  return s.includes("run") || s.includes("execut") || s.includes("progress") || s.includes("work") || s === "active";
+}
+function qCounts(){
+  const d = directoryData || { clientHubs: [], scopedHqs: [], affiliates: [], assetFoundry: [] };
+  return {
+    hubs: d.clientHubs.length,
+    hqs: d.scopedHqs.filter((e) => e.kind === "opphq" || e.kind === "partnerhq").length,
+    total: d.clientHubs.length + d.scopedHqs.length + d.affiliates.length + d.assetFoundry.length,
+    aff: d.affiliates.length ? (d.affiliates[0].memberCount != null ? d.affiliates[0].memberCount : d.affiliates.length) : 0,
+    legs: qLegsFlat().length,
+  };
+}
+/* ---------- building painters (signature silhouettes) ---------- */
+function qMarket(b, night, snow){
+  groundShadow(b.x, b.y, b.w, b.d);
+  box(b.x, b.y, b.w, b.d, 0, 2.2, cols3("#b0704f"));
+  for(let i = 0; i < 3; i++)
+    box(b.x + 0.4 + i * 0.3, b.y + 0.5 + i * 0.55, b.w - 0.8 - i * 0.6, b.d - 1 - i * 1.1, 2.2, 0.34,
+      { top: snow ? "#eef3f6" : "#8fb2c2", left: "#6d8fa1", right: "#54707f" });
+  const win = night ? "#ffd76a" : "#a8c4d2";
+  for(let i = 0; i < 5; i++) winSW(b.x, b.y, b.d, 1 + i * 2.5, 0.5, 1.15, 1.35, win);
+  winSW(b.x, b.y, b.d, b.w / 2 - 0.8, 0.02, 1.6, 1.5, "#3a2a1c");
+  box(b.x - 0.2, b.y + b.d - 0.1, b.w + 0.4, 1.3, 1.12, 0.13, cols3("#2e4a3a"));
+  for(let i = 0; i < 4; i++) box(b.x + 0.6 + i * 3.6, b.y + b.d + 0.95, 0.14, 0.14, 0, 1.12, cols3("#22382b"));
+  const goods = ["#7fae4c", "#e3c04a", "#c94f38"];
+  [[0.8, 0], [3.1, 1], [9.6, 2], [11.8, 0]].forEach((cr, i) => {
+    box(b.x + cr[0], b.y + b.d + 0.35, 0.85, 0.7, 0, 0.5, cols3("#8a6a52"));
+    box(b.x + cr[0] + 0.12, b.y + b.d + 0.47, 0.6, 0.46, 0.5, 0.16, cols3(goods[cr[1]]));
+  });
+  const c = Q.ctx; c.fillStyle = "#e3c04a";
+  for(let i = 0; i < 9; i++){
+    const p1 = proj(b.x + 0.6 + i * 1.5, b.y + b.d + 1.25, 1.02 - Math.sin(i / 8 * Math.PI) * 0.14);
+    c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p1[0] + 5, p1[1] + 1); c.lineTo(p1[0] + 2, p1[1] + 5); c.closePath();
+    c.fillStyle = i % 2 ? "#e3c04a" : "#c94f38"; c.fill();
+  }
+}
+function qForge(b, night){
+  groundShadow(b.x, b.y, b.w, b.d);
+  box(b.x, b.y, b.w, b.d, 0, 1.9, cols3("#8f8a80"));
+  for(let i = 0; i < 14; i++){
+    const u = 0.3 + qSeeded(b.x * 31 + i * 7) * (b.w - 0.8), v = 0.25 + qSeeded(i * 13 + 4) * 1.4;
+    winSW(b.x, b.y, b.d, u, v, 0.16, 0.1, "rgba(0,0,0,.20)");
+  }
+  box(b.x - 0.15, b.y - 0.15, b.w + 0.3, b.d + 0.3, 1.9, 0.18, cols3("#4c4a48"));
+  box(b.x + b.w - 1.9, b.y + 0.7, 0.95, 0.95, 1.9, 1.7, cols3("#767168"));
+  Q.fx.smoke = proj(b.x + b.w - 1.42, b.y + 1.17, 3.85);
+  winSW(b.x, b.y, b.d, 0.8, 0.05, 1.5, 1.5, night ? "#f09a3e" : "#d97f2e");
+  winSW(b.x, b.y, b.d, 1.05, 0.3, 1.0, 1.0, "#ffc46a");
+  winSW(b.x, b.y, b.d, 3.6, 0.6, 0.7, 0.8, "#ffd76a");
+  winSE(b.x, b.y, b.w, 1.6, 0.6, 0.7, 0.8, "#ffd76a");
+  box(b.x + 3.4, b.y + b.d + 0.45, 0.55, 0.4, 0, 0.32, cols3("#3a3f4a"));
+  box(b.x + 5.6, b.y + b.d + 0.4, 0.6, 0.6, 0, 0.75, cols3("#6b4a2b"));
+}
+function qWorks(b, night){
+  groundShadow(b.x, b.y, b.w, b.d);
+  box(b.x, b.y, b.w, b.d, 0, 3.4, { top: "#39424c", left: "#232a33", right: "#171d24" });
+  const legs = qLegsFlat();
+  let idx = 0;
+  const pane = (lit) => lit ? "#ffd76a" : (night ? "#2c3e4a" : "#6d8fa1");
+  for(let r = 0; r < 4; r++) for(let cI = 0; cI < 6; cI++){
+    const leg = legs[idx++];
+    winSW(b.x, b.y, b.d, 0.3 + cI * ((b.w - 0.6) / 6), 0.35 + r * 0.72, (b.w - 0.6) / 6 - 0.18, 0.55, pane(leg ? qLegWorking(leg) : false));
+  }
+  for(let r = 0; r < 4; r++) for(let cI = 0; cI < 5; cI++){
+    const leg = legs[idx++];
+    winSE(b.x, b.y, b.w, 0.3 + cI * ((b.d - 0.6) / 5), 0.35 + r * 0.72, (b.d - 0.6) / 5 - 0.18, 0.55, pane(leg ? qLegWorking(leg) : false));
+  }
+  winSW(b.x, b.y, b.d, b.w / 2 - 0.85, 0.02, 1.7, 1.05, "#9fc6d8");
+  box(b.x - 0.15, b.y - 0.15, b.w + 0.3, b.d + 0.3, 3.4, 0.16, cols3("#39424c"));
+  box(b.x + 0.7, b.y + 0.7, 1.6, 1.2, 3.56, 0.4, cols3("#4a5560"));
+  box(b.x + b.w - 2.6, b.y + 0.8, 1.9, 1.3, 3.56, 0.1, { top: "#33506e", left: "#263d55", right: "#1d2f42" });
+  Q.fx.beacon = proj(b.x + b.w / 2, b.y + b.d / 2, 3.85);
+}
+function qCafe(b, night, snow){
+  groundShadow(b.x, b.y, b.w, b.d);
+  box(b.x, b.y, b.w, b.d, 0, 2.2, cols3("#eed9b8"));
+  box(b.x + 0.2, b.y + 0.2, b.w - 0.4, b.d - 0.4, 2.2, 0.24, { top: snow ? "#eef3f6" : "#bd5a47", left: "#a34a3a", right: "#7e3527" });
+  const win = night ? "#ffd76a" : "#a8c4d2";
+  for(let i = 0; i < 4; i++) winSW(b.x, b.y, b.d, 0.7 + i * 2.3, 1.35, 1.0, 0.62, win);
+  for(let i = 0; i < 3; i++) winSE(b.x, b.y, b.w, 0.7 + i * 2.1, 1.35, 1.0, 0.62, win);
+  box(b.x + 0.1, b.y + b.d - 0.05, b.w - 0.2, 1.0, 1.22, 0.13, cols3("#a34a3a"));
+  winSE(b.x, b.y, b.w, 0.7, 0.12, 4.6, 1.05, night ? "#ffca55" : "#b9d6de");
+  winSW(b.x, b.y, b.d, b.w / 2 - 0.7, 0.02, 1.4, 1.2, "#4a3220");
+  /* terrace: tables and umbrella pyramids east of the cafe */
+  [[13.6, 27.6], [15.1, 29.6], [13.6, 31.4]].forEach((t) => {
+    box(t[0], t[1], 0.6, 0.6, 0, 0.38, cols3("#8a6a52"));
+    box(t[0] + 0.24, t[1] + 0.24, 0.12, 0.12, 0.38, 0.75, cols3("#54422a"));
+    box(t[0] - 0.45, t[1] - 0.45, 1.5, 1.5, 1.13, 0.16, cols3("#a34a3a"));
+    box(t[0] - 0.18, t[1] - 0.18, 0.96, 0.96, 1.29, 0.14, cols3("#f6efe0"));
+    box(t[0] + 0.05, t[1] + 0.05, 0.4, 0.4, 1.43, 0.12, cols3("#a34a3a"));
+  });
+}
+function qShop(b, night, snow){
+  groundShadow(b.x, b.y, b.w, b.d);
+  box(b.x, b.y, b.w, b.d, 0, 2.4, cols3("#cdbfe0"));
+  const trim = snow ? "#eef3f6" : "#6b5b95";
+  box(b.x + 0.5, b.y + 0.5, b.w - 1, b.d - 1, 2.4, 0.35, { top: trim, left: "#b3a4cc", right: "#9787b5" });
+  box(b.x + 1.1, b.y + 1.1, b.w - 2.2, b.d - 2.2, 2.75, 0.35, { top: trim, left: "#c0b1d8", right: "#a08ec0" });
+  box(b.x + 1.7, b.y + 1.7, b.w - 3.4, b.d - 3.4, 3.1, 0.3, { top: trim, left: "#cdbfe0", right: "#b3a4cc" });
+  const win = night ? "#ffd76a" : "#a8c4d2";
+  winSW(b.x, b.y, b.d, 0.6, 1.5, 0.85, 0.7, win);
+  winSW(b.x, b.y, b.d, 3.5, 1.5, 0.85, 0.7, win);
+  winSE(b.x, b.y, b.w, 0.8, 1.5, 0.85, 0.7, win);
+  box(b.x + b.w / 2 - 0.95, b.y + b.d - 0.05, 1.9, 0.62, 0.12, 1.1, cols3("#54467a"));
+  winSW(b.x + b.w / 2 - 0.95, b.y, b.d + 0.57, 0.18, 0.3, 0.45, 0.6, night ? "#ffd76a" : "#b9d6de");
+  winSW(b.x + b.w / 2 - 0.95, b.y, b.d + 0.57, 0.75, 0.3, 0.45, 0.6, "#e3c04a");
+  winSW(b.x + b.w / 2 - 0.95, b.y, b.d + 0.57, 1.3, 0.3, 0.42, 0.6, "#7fae4c");
+  box(b.x + b.w / 2 - 1.15, b.y + b.d - 0.05, 2.3, 0.8, 1.3, 0.12, cols3("#6b5b95"));
+  winSW(b.x, b.y, b.d, 3.9, 0.02, 1.05, 1.25, "#3a2a4c");
+}
+function qTower(b, night, snow){
+  groundShadow(b.x, b.y, b.w, b.d);
+  box(b.x, b.y, b.w, b.d, 0, 3.0, cols3("#d9d4c5"));
+  const slate = { top: snow ? "#eef3f6" : "#4c5c6c", left: "#3d4c5c", right: "#2f3d4b" };
+  box(b.x + 0.4, b.y + 0.4, b.w - 0.8, b.d - 0.8, 3.0, 0.3, slate);
+  box(b.x + 0.9, b.y + 0.9, b.w - 1.8, b.d - 1.8, 3.3, 0.3, slate);
+  const win = night ? "#ffd76a" : "#7d99a8";
+  for(let i = 0; i < 4; i++) winSW(b.x, b.y, b.d, 0.8 + i * 2.5, 1.7, 0.95, 0.75, win);
+  for(let i = 0; i < 3; i++) winSE(b.x, b.y, b.w, 0.8 + i * 2.3, 1.7, 0.95, 0.75, win);
+  winSW(b.x, b.y, b.d, 1.2, 0.55, 0.95, 0.75, win);
+  winSW(b.x, b.y, b.d, 8.6, 0.55, 0.95, 0.75, win);
+  box(b.x + b.w / 2 - 1.5, b.y + b.d - 0.05, 3.0, 0.95, 1.45, 0.14, cols3("#b8b2a0"));
+  box(b.x + b.w / 2 - 1.4, b.y + b.d + 0.72, 0.16, 0.16, 0, 1.45, cols3("#b8b2a0"));
+  box(b.x + b.w / 2 + 1.24, b.y + b.d + 0.72, 0.16, 0.16, 0, 1.45, cols3("#b8b2a0"));
+  winSW(b.x, b.y, b.d, b.w / 2 - 0.75, 0.02, 1.5, 1.42, "#2e2118");
+  const cx = b.x + b.w / 2 - 1.3, cy = b.y + b.d / 2 - 1.3;
+  box(cx, cy, 2.6, 2.6, 3.2, 2.0, cols3("#d9d4c5"));
+  box(cx - 0.15, cy - 0.15, 2.9, 2.9, 5.2, 0.22, slate);
+  box(cx + 0.35, cy + 0.35, 1.9, 1.9, 5.42, 0.3, slate);
+  box(cx + 1.18, cy + 1.18, 0.24, 0.24, 5.72, 0.55, cols3("#8a8f96"));
+  Q.fx.clock = proj(cx + 1.3, cy + 2.63, 4.35);
+  Q.fx.flag = proj(cx + 1.42, cy + 1.3, 6.3);
+  Q.fx.statusDot = proj(cx + 1.3, cy + 1.3, 5.55);
+}
+function qTree(t, season){
+  const can = season === "winter" ? "#dfe7ec" : season === "fall" ? "#d9822b" : season === "spring" ? "#e79ec0" : "#3f7a34";
+  box(t[0] + 0.05, t[1] + 0.05, 0.9, 0.9, 0, 0.32, cols3("#8a6a52"));
+  box(t[0] + 0.41, t[1] + 0.41, 0.18, 0.18, 0.32, 0.55, cols3("#6b4a2b"));
+  box(t[0] - 0.08, t[1] - 0.08, 1.16, 1.16, 0.87, 0.75, cols3(can));
+  box(t[0] + 0.1, t[1] + 0.1, 0.8, 0.8, 1.62, 0.5, { top: season === "winter" ? "#f4f8fa" : qShade(can, 1.25), left: qShade(can, 0.95), right: qShade(can, 0.72) });
+}
+function qLamp(l, night){
+  box(l[0], l[1], 0.1, 0.1, 0, 1.5, cols3("#2b2f36"));
+  box(l[0] - 0.06, l[1] - 0.06, 0.22, 0.22, 1.5, 0.24, { top: "#3a4048", left: night ? "#ffd76a" : "#9aa4ac", right: night ? "#e0aa3e" : "#7e8891" });
+  if(night) (Q.fx.glows = Q.fx.glows || []).push(proj(l[0] + 0.05, l[1] + 0.05, 1.62));
+}
+function qBooth(bt, night){
+  groundShadow(bt.x, bt.y, 0.9, 0.9);
+  box(bt.x, bt.y, 0.9, 0.9, 0, 1.3, cols3("#2e4a3a"));
+  box(bt.x - 0.06, bt.y - 0.06, 1.02, 1.02, 1.3, 0.14, cols3("#22382b"));
+  box(bt.x + 0.14, bt.y + 0.14, 0.62, 0.62, 1.44, 0.22, cols3("#22382b"));
+  winSW(bt.x, bt.y, 0.9, 0.14, 0.55, 0.62, 0.6, night ? "#ffd76a" : "#9fc6d8");
+}
+function qStall(sx, sy, c1){
+  box(sx + 0.1, sy + 0.85, 2.0, 0.5, 0, 0.45, cols3("#8a6a52"));
+  [[0, 0], [1.95, 0], [0, 1.2], [1.95, 1.2]].forEach((p) => box(sx + p[0], sy + p[1], 0.1, 0.1, 0, 1.05, cols3("#6b4a2b")));
+  box(sx - 0.15, sy - 0.1, 2.4, 1.5, 1.05, 0.12, cols3(c1));
+  const goods = ["#7fae4c", "#e3c04a", "#c94f38", "#7fae4c"];
+  goods.forEach((g, i) => box(sx + 0.22 + i * 0.48, sy + 0.92, 0.36, 0.36, 0.45, 0.2, cols3(g)));
+}
+function qFountain(){
+  groundShadow(22.7, 16.7, 2.6, 2.6);
+  box(22.7, 16.7, 2.6, 2.6, 0, 0.3, cols3("#8f8a80"));
+  box(22.88, 16.88, 2.24, 2.24, 0.3, 0.07, { top: "#5799a8", left: "#3f7d8c", right: "#356a77" });
+  box(23.85, 17.85, 0.3, 0.3, 0.3, 0.65, cols3("#8f8a80"));
+  Q.fx.sparkle = proj(24, 18, 1.15);
+}
+function qAvatar(){
+  const a = Q.av, c = Q.ctx;
+  const sh = proj(a.x, a.y, 0);
+  c.globalAlpha = 0.25; c.fillStyle = "#0d1017";
+  c.beginPath(); c.ellipse(sh[0], sh[1], 9 * qS(), 4 * qS(), 0, 0, 7); c.fill(); c.globalAlpha = 1;
+  const bob = a.moving && !Q_REDUCED ? (a.f ? 0.06 : 0) : 0;
+  box(a.x - 0.16, a.y - 0.09, 0.13, 0.13, bob, 0.34, cols3("#33506e"));
+  box(a.x + 0.03, a.y - 0.09, 0.13, 0.13, bob ? 0 : (a.moving && !Q_REDUCED ? 0.06 : 0), 0.34, cols3("#2a4258"));
+  box(a.x - 0.21, a.y - 0.14, 0.42, 0.3, 0.34 + bob, 0.42, cols3("#33506e"));
+  box(a.x - 0.15, a.y - 0.11, 0.3, 0.24, 0.76 + bob, 0.3, cols3("#f2c894"));
+  box(a.x - 0.19, a.y - 0.15, 0.38, 0.32, 1.06 + bob, 0.07, cols3("#54422a"));
+}
+/* ---------- frame ---------- */
+function qGround(season){
+  const c = Q.ctx;
+  const cob = { spring: ["#9a938a", "#8d867d"], summer: ["#a39a90", "#948b80"], fall: ["#99917f", "#877e6a"], winter: ["#b9bcc0", "#a8adb2"] }[season];
+  c.fillStyle = "#565049"; c.fillRect(0, 0, VW, VH);
+  for(let ty = 0; ty < QH; ty++) for(let tx = 0; tx < QW; tx++){
+    const ctr = proj(tx + 0.5, ty + 0.5, 0);
+    if(ctr[0] < -46 || ctr[0] > VW + 46 || ctr[1] < -30 || ctr[1] > VH + 30) continue;
+    const plaza = tx >= 19 && tx < 30 && ty >= 14 && ty < 23;
+    let col;
+    if(plaza) col = (tx + ty) % 2 ? "#b3a893" : "#a29885";
+    else if(QBLOCK.has(qKey(tx, ty))) col = "#a49a88";
+    else col = qSeeded(tx * 57 + ty * 131) > 0.5 ? cob[0] : cob[1];
+    const A = proj(tx, ty, 0), B = proj(tx + 1, ty, 0), C = proj(tx + 1, ty + 1, 0), D = proj(tx, ty + 1, 0);
+    poly([A, B, C, D], col);
+    if(qSeeded(tx * 91 + ty * 37) > 0.72){ const d0 = proj(tx + 0.3, ty + 0.4, 0); poly([d0, [d0[0] + 2.5, d0[1] + 1], [d0[0] + 5, d0[1]], [d0[0] + 2.5, d0[1] - 1]], "rgba(0,0,0,.13)"); }
+  }
+}
+function qLabel(x, y, text){
+  const c = Q.ctx;
+  c.font = "bold 11px system-ui, sans-serif"; c.textBaseline = "top";
+  const tw = c.measureText(text).width;
+  c.fillStyle = "rgba(16,13,9,.78)";
+  c.beginPath(); c.roundRect(x - tw / 2 - 5, y, tw + 10, 15, 4); c.fill();
+  c.fillStyle = "#ffe9b0"; c.fillText(text, x - tw / 2, y + 2);
+}
+function qDraw(){
+  const c = Q.ctx, season = qSeason(), tod = qTod();
+  const night = tod === "night" || tod === "dusk", snow = season === "winter";
+  Q.fx = {}; Q.pick = []; Q.labels = [];
+  qGround(season);
+  const counts = qCounts();
+  const labelFor = {
+    market: "LEAD MARKET · " + counts.hqs + " HQS", forge: "THE FORGE · ASSET FOUNDRY",
+    works: "ENGINE WORKS · " + counts.legs + " LEGS", cafe: "HWCAFE · " + counts.hubs + " CLIENT HUBS",
+    shop: "AFFILIATE CORNER · " + counts.aff + " ON ROSTER", tower: "HW TOWER · " + counts.total + " ENTRIES",
+  };
+  const painters = { market: qMarket, forge: qForge, works: qWorks, cafe: qCafe, shop: qShop, tower: qTower };
+  const objs = [];
+  QB.forEach((b) => objs.push({ k: (b.x + b.w) + (b.y + b.d) - Math.min(b.w, b.d), fn: () => painters[b.id](b, night, snow) }));
+  Q_TREES.forEach((t) => objs.push({ k: t[0] + t[1] + 1.4, fn: () => qTree(t, season) }));
+  Q_LAMPS.forEach((l) => objs.push({ k: l[0] + l[1] + 0.4, fn: () => qLamp(l, night) }));
+  Q_BOOTH.forEach((bt) => objs.push({ k: bt.x + bt.y + 1.2, fn: () => qBooth(bt, night) }));
+  objs.push({ k: 41.5, fn: qFountain });
+  objs.push({ k: 44.6, fn: () => { qStall(19.4, 20.1, "#a34a3a"); qStall(25.6, 20.1, "#3f7a4e"); } });
+  objs.push({ k: Q.av.x + Q.av.y + 0.6, fn: qAvatar });
+  objs.sort((a, b2) => a.k - b2.k).forEach((o) => o.fn());
+  /* picking boxes + labels from projected volumes */
+  QB.forEach((b) => {
+    const cs = [];
+    [[b.x, b.y, 0], [b.x + b.w, b.y, 0], [b.x + b.w, b.y + b.d, 0], [b.x, b.y + b.d, 0],
+     [b.x, b.y, b.h], [b.x + b.w, b.y, b.h], [b.x + b.w, b.y + b.d, b.h], [b.x, b.y + b.d, b.h]].forEach((p) => cs.push(proj(p[0], p[1], p[2])));
+    const xs = cs.map((p) => p[0]), ys = cs.map((p) => p[1]);
+    Q.pick.push({ id: b.id, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+    const lp = proj(b.x + b.w / 2, b.y + b.d + 0.4, 0);
+    if(lp[0] > -70 && lp[0] < VW + 70 && lp[1] > -20 && lp[1] < VH + 10) Q.labels.push({ x: lp[0], y: lp[1] + 10, text: labelFor[b.id] });
+  });
+  Q_BOOTH.forEach((bt) => {
+    const lp = proj(bt.x + 0.45, bt.y + 1.3, 0);
+    if(lp[0] > -40 && lp[0] < VW + 40 && lp[1] < VH) Q.labels.push({ x: lp[0], y: lp[1] + 6, text: "HELP BOOTH" });
+  });
+  /* atmosphere tint */
+  if(tod === "night") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(10,14,48,.36)");
+  else if(tod === "dusk") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(120,50,90,.16)");
+  else if(tod === "morning") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(255,190,90,.07)");
+  /* glow + clock + flag + status + smoke + sparkle */
+  if(night && Q.fx.glows) Q.fx.glows.forEach((g) => { c.globalAlpha = 0.15; c.fillStyle = "#ffd76a"; c.beginPath(); c.arc(g[0], g[1], 15 * qS(), 0, 7); c.fill(); c.globalAlpha = 1; });
+  if(Q.fx.smoke && !Q_REDUCED){
+    for(let i = 0; i < 4; i++){
+      const ph = (Q.frame * 0.45 + i * 9) % 36;
+      c.globalAlpha = Math.max(0, 0.45 - ph * 0.012); c.fillStyle = "#cfd4d8";
+      const sx = Q.fx.smoke[0] + Math.sin((ph + i) * 0.7) * 3 + ph * 0.35, sy = Q.fx.smoke[1] - ph, sz = (3 + ph * 0.26) * qS();
+      c.fillRect(sx, sy, sz, sz * 0.7);
+    }
+    c.globalAlpha = 1;
+  }
+  if(Q.fx.sparkle){
+    c.fillStyle = "#cfeef4";
+    if(Q.frame % 2 === 0){ c.fillRect(Q.fx.sparkle[0] - 1, Q.fx.sparkle[1] - 5, 2, 2); c.fillRect(Q.fx.sparkle[0] - 4, Q.fx.sparkle[1] - 2, 2, 2); c.fillRect(Q.fx.sparkle[0] + 3, Q.fx.sparkle[1] - 3, 2, 2); }
+  }
+  if(Q.fx.clock){
+    const [cxp, cyp] = Q.fx.clock, r = 11 * qS();
+    c.fillStyle = "#f6f1de"; c.beginPath(); c.arc(cxp, cyp, r, 0, 7); c.fill();
+    c.strokeStyle = "#3d4c5c"; c.lineWidth = 1.5; c.beginPath(); c.arc(cxp, cyp, r, 0, 7); c.stroke();
+    const now = new Date(), ha = ((now.getHours() % 12) + now.getMinutes() / 60) / 12 * Math.PI * 2, ma = (now.getMinutes() + now.getSeconds() / 60) / 60 * Math.PI * 2;
+    c.strokeStyle = "#263238"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(cxp, cyp); c.lineTo(cxp + Math.sin(ha) * r * 0.45, cyp - Math.cos(ha) * r * 0.45); c.stroke();
+    c.lineWidth = 1.2; c.beginPath(); c.moveTo(cxp, cyp); c.lineTo(cxp + Math.sin(ma) * r * 0.72, cyp - Math.cos(ma) * r * 0.72); c.stroke();
+  }
+  if(Q.fx.flag){
+    c.fillStyle = "#c0392b";
+    const fw = (Q.frame % 24 < 12 ? 11 : 9) * qS();
+    c.fillRect(Q.fx.flag[0], Q.fx.flag[1], fw, 6 * qS());
+  }
+  if(Q.fx.statusDot){
+    const st = Q.status && Q.status.state ? Q.status.state : "operational";
+    c.fillStyle = st === "issue" ? "#ef5350" : st === "updates" ? "#f2b705" : "#3ecf6e";
+    c.beginPath(); c.arc(Q.fx.statusDot[0], Q.fx.statusDot[1], 3.2 * qS(), 0, 7); c.fill();
+  }
+  if(Q.fx.beacon && Q.frame % 40 < 20){ c.fillStyle = "#e0483e"; c.beginPath(); c.arc(Q.fx.beacon[0], Q.fx.beacon[1], 2.6 * qS(), 0, 7); c.fill(); }
+  if(season !== "summer" && !Q_REDUCED){
+    if(!Q.parts.length) for(let i = 0; i < 26; i++) Q.parts.push({ x: Math.random() * VW, y: Math.random() * VH, v: 0.4 + Math.random() * 0.8, ph: Math.random() * 6 });
+    Q.parts.forEach((p) => {
+      p.y += p.v; p.x += Math.sin(p.ph += 0.02) * 0.3;
+      if(p.y > VH){ p.y = -4; p.x = Math.random() * VW; }
+      c.fillStyle = season === "winter" ? "rgba(255,255,255,.9)" : season === "spring" ? "rgba(246,184,208,.9)" : "rgba(217,130,43,.9)";
+      c.fillRect(p.x, p.y, season === "winter" ? 2 : 3, 2);
+    });
+  }
+  Q.labels.forEach((l) => qLabel(l.x, l.y, l.text));
+}
+/* ---------- movement + camera (locked follow) ---------- */
+function qNearestFree(x, y){
+  if(!qBlocked(x, y)) return [x, y];
+  for(let r = 0.4; r <= 2.2; r += 0.4)
+    for(let a = 0; a < 8; a++){
+      const nx = x + Math.cos(a * Math.PI / 4) * r, ny = y + Math.sin(a * Math.PI / 4) * r;
+      if(!qBlocked(nx, ny)) return [nx, ny];
+    }
+  return [Q.av.x, Q.av.y];
+}
+function qWalkTo(x, y, target){
+  const [fx, fy] = qNearestFree(x, y);
+  Q.av.tx = fx; Q.av.ty = fy; Q.av.target = target || null;
+  Q.av.moving = true;
+  if(Q_REDUCED){
+    Q.av.x = fx; Q.av.y = fy; Q.av.moving = false;
+    if(Q.av.target){ const t = Q.av.target; Q.av.target = null; qOpenTarget(t); }
+  }
+}
+function qUpdate(dt){
+  const a = Q.av;
+  if(a.moving){
+    const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy), step = 6.5 * dt;
+    if(d < 0.09){
+      a.x = a.tx; a.y = a.ty; a.moving = false;
+      if(a.target){ const t = a.target; a.target = null; qOpenTarget(t); }
+    }else{
+      const mx = dx / d * Math.min(step, d), my = dy / d * Math.min(step, d);
+      if(!qBlocked(a.x + mx, a.y)) a.x += mx;
+      if(!qBlocked(a.x, a.y + my)) a.y += my;
+      a.f = a.f ? 0 : 1;
+    }
+  }
+  const s = qS();
+  let tx, ty;
+  if(Q.overview){
+    tx = (24 - 18) * TW * s / 2 - VW / 2; ty = (24 + 18) * TH * s / 2 - VH / 2;
+  }else{
+    tx = (a.x - a.y) * TW * s / 2 - VW / 2; ty = (a.x + a.y) * TH * s / 2 - 0.8 * ZH * s - VH / 2;
+  }
+  if(!Q.cam.init || Q_REDUCED){ Q.cam.x = tx; Q.cam.y = ty; Q.cam.init = true; }
+  else{
+    const k = Math.min(1, dt * 4.5);
+    Q.cam.x += (tx - Q.cam.x) * k; Q.cam.y += (ty - Q.cam.y) * k;
+  }
+}
+function qStep(ts){
+  if(!Q.running) return;
+  const dt = Q.last ? Math.min(0.05, (ts - Q.last) / 1000) : 0.016;
+  Q.last = ts; Q.frame++;
+  try{
+    qUpdate(dt);
+    qDraw();
+  }catch(e){
+    Q.failed = true; Q.running = false;
+    $("q-voxel-error").classList.remove("hidden");
+    $("q-c").classList.add("hidden");
+    return;
+  }
+  Q.raf = requestAnimationFrame(qStep);
+}
+function startQuarter(){
+  if(Q.failed) return;
+  if(!Q.ctx){
+    try{
+      Q.ctx = $("q-c").getContext("2d");
+      if(!Q.ctx) throw new Error("no 2d context");
+      qBuildBlocked();
+      qDraw();
+    }catch(e){
+      Q.failed = true;
+      $("q-voxel-error").classList.remove("hidden");
+      $("q-c").classList.add("hidden");
+      return;
+    }
+  }
+  if(Q.running) return;
+  Q.running = true; Q.last = 0;
+  Q.raf = requestAnimationFrame(qStep);
+}
+function stopQuarter(){
+  Q.running = false;
+  if(Q.raf) cancelAnimationFrame(Q.raf);
+}
+/* ---------- entering features ---------- */
+function openDirectoryFiltered(type){
+  backDest = "quarter";
+  show("directory");
+  $("dir-type").value = type;
+  if(directoryData) renderDirectory();
+  else loadDirectory().then(() => { $("dir-type").value = type; renderDirectory(); });
+}
+function qOpenTarget(id){
+  if(id === "booth"){
+    $("q-booth").classList.remove("hidden");
+    $("q-booth").scrollIntoView({ behavior: Q_REDUCED ? "auto" : "smooth", block: "nearest" });
+    return;
+  }
+  if(id === "cafe") openDirectoryFiltered("client_hub");
+  else if(id === "market") openDirectoryFiltered("hq_all");
+  else if(id === "shop") openDirectoryFiltered("affiliate_hub");
+  else if(id === "tower") openDirectoryFiltered("all");
+  else if(id === "works"){ backDest = "quarter"; show("engines"); loadEngines(); }
+  else if(id === "forge"){
+    const f = directoryData && directoryData.assetFoundry && directoryData.assetFoundry[0];
+    if(!demoMode && f && f.url && f.url !== "#") window.open(f.url, "_blank", "noopener");
+    else openDirectoryFiltered("asset_foundry");
+  }
+}
+async function loadQuarter(){
+  if(demoMode){
+    Q.engines = DEMO_ENGINES;
+    Q.status = { state: "operational", headline: "Demo data: sample systems operational." };
+    $("q-status-line").textContent = "Tower status: " + Q.status.headline;
+    return;
+  }
+  const notes = [];
+  try{ directoryData = await api("/api/directory"); }catch{ notes.push("Directory counts could not load, so building labels show zero until it recovers."); }
+  try{ Q.engines = await api("/api/engines"); }catch{ notes.push("Engine states could not load, so Engine Works panes stay dark."); }
+  try{
+    const r = await fetch(FN + "/api/app-status");
+    Q.status = await r.json();
+  }catch{ Q.status = null; notes.push("App status could not load."); }
+  $("q-status-line").textContent = (Q.status && Q.status.headline ? "Tower status: " + Q.status.headline + " " : "") + notes.join(" ");
+}
+$("q-c").addEventListener("click", (e) => {
+  if(Q.failed || currentView !== "quarter") return;
+  const rect = $("q-c").getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * VW / rect.width, my = (e.clientY - rect.top) * VH / rect.height;
+  let best = null, bestArea = Infinity;
+  Q.pick.forEach((p) => {
+    if(mx >= p.x0 && mx <= p.x1 && my >= p.y0 && my <= p.y1){
+      const area = (p.x1 - p.x0) * (p.y1 - p.y0);
+      if(area < bestArea){ bestArea = area; best = p.id; }
+    }
+  });
+  $("q-booth").classList.add("hidden");
+  if(best){
+    const b = QB.find((x) => x.id === best);
+    qWalkTo(b.door[0], b.door[1], best);
+    return;
+  }
+  const bt = Q_BOOTH.find((b) => {
+    const p = proj(b.x + 0.45, b.y + 0.45, 0.7);
+    return Math.abs(mx - p[0]) < 20 && Math.abs(my - p[1]) < 26;
+  });
+  if(bt){ qWalkTo(bt.door[0], bt.door[1], "booth"); return; }
+  const s = qS();
+  const u = (mx + Q.cam.x) / (TW * s / 2), v = (my + Q.cam.y) / (TH * s / 2);
+  qWalkTo((u + v) / 2, (v - u) / 2, null);
+});
+document.addEventListener("keydown", (e) => {
+  if(currentView !== "quarter" || Q.failed) return;
+  if(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const step = 2.4; let used = true;
+  if(e.key === "ArrowLeft") qWalkTo(Q.av.x - step, Q.av.y, null);
+  else if(e.key === "ArrowRight") qWalkTo(Q.av.x + step, Q.av.y, null);
+  else if(e.key === "ArrowUp") qWalkTo(Q.av.x, Q.av.y - step, null);
+  else if(e.key === "ArrowDown") qWalkTo(Q.av.x, Q.av.y + step, null);
+  else if(e.key === "Enter"){
+    const all = QB.map((b) => [b.id, b.door]).concat(Q_BOOTH.map((b) => ["booth", b.door]));
+    const near = all.find(([, d]) => Math.abs(d[0] - Q.av.x) < 1.7 && Math.abs(d[1] - Q.av.y) < 1.7);
+    if(near) qOpenTarget(near[0]);
+  }
+  else used = false;
+  if(used) e.preventDefault();
+});
+$("q-overview").addEventListener("click", () => {
+  Q.overview = !Q.overview;
+  $("q-overview").textContent = Q.overview ? "Follow view" : "Overview";
+});
+$("q-booth-close").addEventListener("click", () => $("q-booth").classList.add("hidden"));
 /* Standard 5: App Status + Report */
 async function loadStatus(){
   try{
