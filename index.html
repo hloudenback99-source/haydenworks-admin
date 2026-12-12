@@ -62,6 +62,52 @@
   @media (hover:hover){.ladder-wrap:hover .ladder-meta{opacity:1;visibility:visible}}
   .ladder-wrap.show .ladder-meta{opacity:1;visibility:visible}
   .toolbar{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:0 0 8px}
+  /* Engine Controls merged into Engines (ADMIN-0002, Phase 29 shape):
+     the emblem carousel, the status strip, LEG STATUS, the reset popup. */
+  .cmd-emblems{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 6px;align-items:center}
+  .cmd-emblem{flex:none;display:flex;align-items:center;height:46px;min-width:46px;padding:0 11px;border-radius:999px;
+    background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-family:inherit}
+  .cmd-emblem .glyph{display:flex;flex:none}
+  .cmd-emblem .glyph svg{width:22px;height:22px;display:block}
+  .cmd-emblem .mono{font-size:13px;font-weight:700;letter-spacing:.5px}
+  .cmd-emblem .emblem-name{display:none;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;margin-left:8px}
+  .cmd-emblem.on{border-color:var(--accent);box-shadow:0 0 14px rgba(242,160,7,.35)}
+  .cmd-emblem.on .emblem-name{display:inline}
+  .cmd-emblem.st-active .glyph{color:#f2b544}
+  .cmd-emblem.st-finished .glyph{color:var(--ok)}
+  .cmd-emblem.st-bugged .glyph{color:var(--bad)}
+  .cmd-emblem.st-stuck .glyph{color:#f59e0b}
+  .cmd-emblem.st-queued{outline:1px solid #5b7ca6;outline-offset:2px}
+  .cmd-emblem.st-paused .glyph{color:#56c8f5}
+  .cmd-emblem.st-stopped{opacity:.55}
+  .cmd-emblem:disabled{opacity:.45;cursor:default}
+  .cmd-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .cmd-strip .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+  .ls-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .ls-row:last-child{border-bottom:none}
+  .ls-emblem{flex:none;width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .ls-emblem svg{width:19px;height:19px;display:block}
+  .ls-emblem .mono{font-size:11px;font-weight:700}
+  .ls-emblem.st-active{border-color:#f2b544;color:#f2b544}
+  .ls-emblem.st-finished{color:var(--ok)}
+  .ls-emblem.st-bugged{color:var(--bad)}
+  .ls-emblem.st-stuck{color:#f59e0b}
+  .ls-emblem.st-paused{color:#56c8f5}
+  .ls-emblem.st-stopped{opacity:.55}
+  .ls-who{flex:1;min-width:0}
+  .ls-name{font-weight:600;font-size:14px}
+  .ls-state{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .ls-controls{display:flex;gap:8px;flex:none}
+  .ls-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
+    color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .ls-btn svg{width:19px;height:19px;display:block}
+  .ls-btn:hover{border-color:var(--accent)}
+  .ls-btn:disabled{opacity:.38;cursor:default}
+  .ls-btn.reset{color:var(--warn)}
+  .modal-wrap{position:fixed;inset:0;background:rgba(4,8,16,.66);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:440px;width:100%}
+  .modal h3{margin:0 0 8px;font-size:17px}
   @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
   /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
      Back sits bottom left so the two never cover each other. */
@@ -126,8 +172,7 @@
     <div class="crash" id="crash-board"><p class="muted" style="margin:0">Loading…</p></div>
     <div class="gate">
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
-      <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level.</span></a>
-      <a href="#" data-nav="controls"><strong>Engine Controls</strong><span>Issue commands into an engine or a leg, and watch the command ledger.</span></a>
+      <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level. Preview one to command and control it.</span></a>
       <a href="#" data-nav="insights"><strong>Insights</strong><span>Per-engine and per-leg insight cards, plus the collective rollups across all of them.</span></a>
       <a href="#" data-nav="connections"><strong>Connections</strong><span>Every channel, platform, scheduler, and tool your systems leverage, with its recorded state.</span></a>
       <a href="#" data-nav="webapps"><strong>Webapps</strong><span>A live preview of every HaydenWorks webapp, with a door into each one.</span></a>
@@ -170,35 +215,6 @@
   <section id="view-engines" class="hidden">
     <h2>Engines</h2>
     <div id="engine-list"><p class="muted">Loading…</p></div>
-  </section>
-
-  <!-- Engine Controls (Phase 2, ADMIN-0002) -->
-  <section id="view-controls" class="hidden">
-    <h2>Engine Controls</h2>
-    <label for="ec-engine">Engine</label>
-    <select id="ec-engine" aria-label="Choose an engine"></select>
-    <div class="card" style="margin-top:14px">
-      <h2 style="font-size:16px">Legs</h2>
-      <div id="ec-legs"><p class="muted">Loading…</p></div>
-    </div>
-    <div class="card">
-      <h2 style="font-size:16px">New command</h2>
-      <label for="ec-target">Target</label>
-      <select id="ec-target" aria-label="Command target"></select>
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn ghost small ec-tpl" data-template="Run scan now" data-text="Run the scan now and stage any new finds for my gate.">Run scan now</button>
-        <button type="button" class="btn ghost small ec-tpl" data-template="Weekly report" data-text="Produce the weekly performance report and post it to my board.">Weekly report</button>
-        <button type="button" class="btn ghost small ec-tpl" data-template="Escalate" data-text="Escalate your current blocker to Hayden with full context.">Escalate</button>
-      </div>
-      <label for="ec-text">Command</label>
-      <textarea id="ec-text" placeholder="Type the command exactly as the leg should receive it"></textarea>
-      <div style="margin-top:12px"><button type="button" class="btn" id="ec-issue">Issue command</button></div>
-      <div class="error" id="ec-msg" role="alert"></div>
-    </div>
-    <div class="card">
-      <h2 style="font-size:16px">Command ledger</h2>
-      <div id="ec-ledger"><p class="muted">Loading…</p></div>
-    </div>
   </section>
 
   <!-- Insights (Phase 2 module 7, ADMIN-0004) -->
@@ -276,7 +292,7 @@
     <canvas class="q-c" id="q-c" width="640" height="360" aria-label="The HaydenWorks Quarter: a walkable 3D voxel town where each building opens a console feature"></canvas>
     <div class="card hidden" id="q-voxel-error" role="alert">
       <strong>The Quarter's 3D voxel view could not start on this device.</strong>
-      <p class="muted" style="margin:6px 0 0">Nothing was substituted in its place. The classic views still work: use Back and pick Directory, Engines, or Engine Controls.</p>
+      <p class="muted" style="margin:6px 0 0">Nothing was substituted in its place. The classic views still work: use Back and pick Directory or Engines.</p>
     </div>
     <p class="q-hint">Click or tap a building and you stroll to its door; the view stays with you as you walk. Arrow keys walk; Enter at a door opens it. The tower clock shows your real time.</p>
     <div style="margin-top:8px"><button type="button" class="btn ghost small" id="q-overview">Overview</button></div>
@@ -317,6 +333,18 @@
   </form>
 </div>
 
+<div class="modal-wrap hidden" id="leg-reset-pop" role="dialog" aria-modal="true" aria-labelledby="leg-reset-title">
+  <div class="modal">
+    <h3 id="leg-reset-title">Reset leg?</h3>
+    <p id="leg-reset-text" style="margin:0 0 14px"></p>
+    <p class="error hidden" id="leg-reset-demo" role="alert" style="color:var(--warn);margin:0 0 14px"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" class="btn ghost" id="leg-reset-cancel">Cancel</button>
+      <button type="button" class="btn" id="leg-reset-confirm">Reset the leg</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const FN = "https://fafowzslfscgtahqokpu.supabase.co/functions/v1/admin";
 const $ = (id) => document.getElementById(id);
@@ -336,9 +364,10 @@ async function api(path){
 let currentView = "login";
 let backDest = "gate";
 function show(view){
+  if(view === "controls") view = "engines";
   currentView = view;
-  for(const v of ["login","gate","directory","engines","controls","quarter","insights","connections","webapps","approvals","floorfeed","system"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system"));
+  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
@@ -396,8 +425,6 @@ async function enter(){
     $("gate-who").textContent = me.email || "";
     $("engine-list").innerHTML = "";
     $("dir-list").innerHTML = "";
-    $("ec-legs").innerHTML = "";
-    $("ec-ledger").innerHTML = "";
     $("ins-body").innerHTML = "";
     $("con-body").innerHTML = "";
     $("appr-body").innerHTML = "";
@@ -425,7 +452,6 @@ document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click
   show(target);
   if(target === "directory") loadDirectory();
   if(target === "engines") loadEngines();
-  if(target === "controls") loadControls();
   if(target === "insights") loadInsights();
   if(target === "connections") loadConnections();
   if(target === "approvals") loadApprovals();
@@ -483,24 +509,194 @@ document.addEventListener("click", (ev) => {
   if(ladderTimer) clearTimeout(ladderTimer);
   ladderTimer = setTimeout(() => wrap.classList.remove("show"), 3000);
 });
+/* ---- Engines, with Engine Controls merged in (ADMIN-0002,
+   Hayden's ruling Dec 11, 2026) ----
+   The standalone Engine Controls view is retired. The Engines
+   list stays the list; opening an engine's preview brings up
+   that engine's controls only, in the engine surface's Phase
+   29 shape, the same shape, not an Admin variant: the New
+   Command tool bar (preset buttons, a carousel of target
+   emblems, the custom command box), the issued-command status
+   strip under the bar, and the LEG STATUS block (collapsed by
+   default) with Stop, Pause, Play, and Reset per leg. */
+let enginesData = null;
+let previewCode = null;
+let pvTarget = "master";
+let pvTemplate = null;
+let pvCommands = null;
+let pvProvisioned = null;
+let lsOpen = false;
+
+/* Leg glyphs, ported from the engine surface (Phase 24): one
+   glyph per leg function, derived from the leg key alone,
+   first matching rule wins, and a key no rule claims falls
+   back to the plain dot there. Admin's one addition, per the
+   Dec 11 ruling: where no glyph is claimed, the emblem
+   carries the leg's monogram instead of the plain dot. A
+   symbol the leg's own config carries (resolved server-side
+   into leg.symbol) wins over the key derivation. */
+const GLYPH_PATHS = {
+  core: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8.2" stroke-dasharray="3.5 4.6"/><circle cx="18.6" cy="6.8" r="1.7" fill="currentColor" stroke="none"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>',
+  snapshot: '<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.2-2.5h4.6L15.5 7"/>',
+  health: '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+  queue: '<path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><circle cx="4" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.1" fill="currentColor" stroke="none"/>',
+  outreach: '<path d="M21 3L10.5 13.5"/><path d="M21 3l-6.8 18-3.7-7.5L3 9.8 21 3z"/>',
+  hub: '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.8l6.9-4M8.3 13.2l6.9 4"/>',
+  foundation: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3.6 13.4L12 18l8.4-4.6"/>',
+  calibration: '<path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v10M18 18v2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="18" cy="16" r="2"/>',
+  board: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17"/>',
+  helpdesk: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.8"/><path d="M6.2 6.2l3.4 3.4M14.4 14.4l3.4 3.4M17.8 6.2l-3.4 3.4M9.6 14.4l-3.4 3.4"/>',
+  assistant: '<path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9L12 3z"/>',
+  closing: '<path d="M5.5 21.5v-17"/><path d="M5.5 4.5H18l-2.6 3.8L18 12H5.5"/>',
+  reporting: '<path d="M4 20.5h16.5"/><path d="M7 20.5v-6M11.5 20.5V9M16 20.5v-9.5M20.5 20.5V6"/>',
+  intake: '<path d="M4 13.5l2.2-8h11.6l2.2 8V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-5.5z"/><path d="M4 13.5h5l1.2 2.5h3.6l1.2-2.5h5"/>',
+  research: '<path d="M6.5 3.5H14L18.5 8v12.5h-12z"/><path d="M13.5 4v5h5"/><path d="M9.3 13.5h5.4M9.3 17h5.4"/>',
+  relay: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M21 3.5v4h-4"/>',
+  content: '<path d="M4 20l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/>',
+  coordinator: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  build: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  social: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M15.5 5.7a3.2 3.2 0 0 1 0 5.9M17.8 15.3c1.5.7 2.4 2 2.7 4.2"/>',
+  comms: '<path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5z"/>',
+  audit: '<rect x="5.5" y="4.5" width="13" height="17" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9 13.5l2.2 2.2 4-4.2"/>',
+  brand: '<path d="M3.5 3.5H11L20.5 13a2 2 0 0 1 0 2.8l-4.7 4.7a2 2 0 0 1-2.8 0L3.5 11z"/><circle cx="8" cy="8" r="1.4"/>',
+  web: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 3.7 5.2 3.7 8.5s-1.2 6.1-3.7 8.5c-2.5-2.4-3.7-5.2-3.7-8.5s1.2-6.1 3.7-8.5z"/>',
+  data: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
+  approval: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>',
+  booking: '<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/><path d="M9 15.5l2 2 4-4"/>',
+  scheduler: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  reminder: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  dot: '<circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/>'
+};
+const GLYPH_RULES = [
+  ["command-queue", "queue"], ["queue", "queue"],
+  ["help-desk", "helpdesk"], ["helpdesk", "helpdesk"], ["help", "helpdesk"],
+  ["lane-m", "relay"], ["relay", "relay"],
+  ["discovery", "search"], ["search", "search"],
+  ["snapshot", "snapshot"],
+  ["health", "health"],
+  ["calibration", "calibration"],
+  ["foundation", "foundation"],
+  ["outreach", "outreach"],
+  ["packet", "research"], ["research", "research"],
+  ["intake", "intake"],
+  ["closing", "closing"],
+  ["reporting", "reporting"], ["report", "reporting"],
+  ["coordinator", "coordinator"],
+  ["engine-build", "build"], ["build", "build"],
+  ["approval", "approval"],
+  ["booking", "booking"],
+  ["reminder", "reminder"],
+  ["scheduler", "scheduler"], ["schedule", "scheduler"],
+  ["writer", "content"], ["content", "content"],
+  ["master", "assistant"], ["assistant", "assistant"],
+  ["social", "social"],
+  ["comms", "comms"], ["message", "comms"],
+  ["audit", "audit"],
+  ["brand", "brand"],
+  ["data", "data"],
+  ["web", "web"],
+  ["hub", "hub"],
+  ["hq", "board"], ["board", "board"]
+];
+function glyphFamilyFor(legKey){
+  const k = String(legKey || "").toLowerCase();
+  for(const [token, family] of GLYPH_RULES){ if(k.includes(token)) return family; }
+  return "dot";
+}
+function glyphSVG(family){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + (GLYPH_PATHS[family] || GLYPH_PATHS.dot) + "</svg>";
+}
+const CONTROL_GLYPHS = {
+  stop: '<circle cx="12" cy="12" r="8.5"/><rect x="8.6" y="8.6" width="6.8" height="6.8" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="7.2" y="5.8" width="3.4" height="12.4" fill="currentColor" stroke="none"/><rect x="13.4" y="5.8" width="3.4" height="12.4" fill="currentColor" stroke="none"/>',
+  play: '<path d="M8.5 5.8l10.5 6.2-10.5 6.2z" fill="currentColor" stroke="none"/>',
+  reset: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M21 3.5v4h-4"/>'
+};
+function controlGlyphSVG(name){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + (CONTROL_GLYPHS[name] || "") + "</svg>";
+}
+function monogram(name){
+  const words = String(name || "?").trim().split(/\s+/).filter(Boolean);
+  if(!words.length) return "?";
+  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+}
+function legGlyphHtml(leg){
+  const sym = leg.symbol || null;
+  if(sym && sym.family) return glyphSVG(sym.family);
+  if(sym && sym.text) return `<span class="mono">${sym.text}</span>`;
+  if(sym) return `<span class="mono">${monogram(leg.name)}</span>`;
+  const fam = glyphFamilyFor(leg.legKey);
+  return fam === "dot" ? `<span class="mono">${monogram(leg.name)}</span>` : glyphSVG(fam);
+}
+function emblemStateClass(t){
+  if(t.halt === "stopped") return "st-stopped";
+  if(t.halt === "paused") return "st-paused";
+  return t.state ? "st-" + t.state : "";
+}
+function legHaltState(l){
+  return l.haltState || (l.stopped ? "stopped" : l.paused ? "paused" : "running");
+}
+function legStateWord(l){
+  const halt = legHaltState(l);
+  if(halt === "stopped") return "stopped" + (l.stopSource ? " (" + l.stopSource + ")" : "");
+  if(halt === "paused") return "paused" + (l.pauseSource ? " (" + l.pauseSource + ")" : "");
+  return l.state || "no state yet";
+}
+function engineByCode(code){
+  return ((enginesData && enginesData.engines) || []).find((e) => e.code === code) || null;
+}
 async function loadEngines(){
   try{
     const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
-    $("engine-list").innerHTML = b.engines.length ? b.engines.map((e) => `
-      <div class="card">
-        <div class="row" style="border:none;padding:0">
-          <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
-          ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
-          <a class="btn ghost small" href="${e.url}" target="_blank" rel="noopener">Open</a>
-        </div>
-        <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.state || "no state yet"}</span>${ladderHtml(l.level, l.label, l.derived)}</li>`).join("")}</ul>
-      </div>`).join("")
-      : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
+    enginesData = b;
+    renderEngines();
+    if(previewCode && engineByCode(previewCode)) loadPreviewLedger();
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
 }
-/* ---- Engine Controls (Phase 2, ADMIN-0002) ---- */
-let controlsEngines = null;
-let ecTemplate = null;
+function renderEngines(){
+  const b = enginesData;
+  if(!b) return;
+  const draftEl = $("pv-text");
+  const draft = draftEl ? draftEl.value : null;
+  $("engine-list").innerHTML = b.engines.length ? b.engines.map((e) => `
+    <div class="card">
+      <div class="row" style="border:none;padding:0">
+        <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
+        ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
+        <span style="display:flex;gap:8px;flex:none">
+          <button type="button" class="btn ghost small pv-toggle" data-code="${e.code}">${previewCode === e.code ? "Close preview" : "Preview"}</button>
+          <a class="btn ghost small" href="${e.url}" target="_blank" rel="noopener">Open</a>
+        </span>
+      </div>
+      <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${legStateWord(l)}</span>${ladderHtml(l.level, l.label, l.derived)}</li>`).join("")}</ul>
+      ${previewCode === e.code ? `<div id="pv-host"></div>` : ""}
+    </div>`).join("")
+    : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
+  document.querySelectorAll(".pv-toggle").forEach((btn) => btn.addEventListener("click", () => {
+    const code = btn.dataset.code;
+    if(previewCode === code){ previewCode = null; renderEngines(); return; }
+    previewCode = code; pvTarget = "master"; pvTemplate = null; pvCommands = null; pvProvisioned = null; lsOpen = false;
+    renderEngines();
+    loadPreviewLedger();
+  }));
+  if(previewCode && engineByCode(previewCode)) renderPreview(draft);
+}
+/* ---- The preview's tool bar, strip, and LEG STATUS ---- */
+/* The standing presets Admin has always carried. A preset
+   fills the command box and locks its target emblem; nothing
+   issues from a preset tap alone. The operator reads the
+   exact text and issues it (the Dec 10 design rule).
+   Engine-specific presets ride the payload: the function
+   derives them from the engine's own leg records, the Phase
+   29 default set, and offers none whose leg is absent. */
+const STANDING_PRESETS = [
+  { label: "Run scan now", target: "master", template: "Run scan now", text: "Run the scan now and stage any new finds for my gate." },
+  { label: "Weekly report", target: "master", template: "Weekly report", text: "Produce the weekly performance report and post it to my board." },
+  { label: "Escalate", target: "master", template: "Escalate", text: "Escalate your current blocker to Hayden with full context." },
+];
 const CMD_STEPS = ["issued","delivered","acknowledged","executing","done"];
 function cmdStatusHtml(c){
   if(c.status === "blocked") return '<span class="tag" style="color:var(--bad);border-color:var(--bad)">Blocked</span>';
@@ -512,95 +708,252 @@ function cmdStatusHtml(c){
   }).join(' <span class="muted">›</span> ');
   return steps + (c.stale ? ' <span class="tag" style="color:var(--warn);border-color:var(--warn)">Stale: unacknowledged</span>' : "");
 }
-function renderLedger(commands){
-  $("ec-ledger").innerHTML = commands.length ? commands.map((c) => `
+/* One idempotency key per intended command: the same compose
+   action (same engine, target, template, and text) keeps its
+   key across a retry, so a re-sent attempt lands on the
+   stored command instead of issuing a second one. */
+let pvPendingKey = null, pvPendingSig = "";
+function pvKeyFor(sig){
+  if(pvPendingKey && pvPendingSig === sig) return pvPendingKey;
+  pvPendingKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "k-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  pvPendingSig = sig;
+  return pvPendingKey;
+}
+function setPvMsg(t){ const el = $("pv-msg"); if(el) el.textContent = t || ""; }
+function setLsMsg(t){ const el = $("ls-msg"); if(el) el.textContent = t || ""; }
+function targetName(target){
+  if(target === "master") return "Master Assistant";
+  const e = engineByCode(previewCode);
+  const leg = e && e.legs.find((l) => l.legKey === target);
+  return leg ? leg.name : target;
+}
+function renderPreview(draft){
+  const e = engineByCode(previewCode);
+  const host = $("pv-host");
+  if(!e || !host) return;
+  const targets = [{ target: "master", name: "Master Assistant", state: null, halt: "running" },
+    ...e.legs.map((l) => ({ target: l.legKey, name: l.name, leg: l, state: l.state, halt: legHaltState(l) }))];
+  if(!targets.some((t) => t.target === pvTarget)) pvTarget = "master";
+  const presets = [...STANDING_PRESETS, ...(e.presets || [])];
+  host.innerHTML = `
+    <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
+      <h3 style="margin:0;font-size:16px">New command</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        ${presets.map((p, i) => `<button type="button" class="btn ghost small pv-preset" data-i="${i}">${p.label}</button>`).join("")}
+      </div>
+      <div class="cmd-emblems" role="listbox" aria-label="Command target">
+        ${targets.map((t) => `<button type="button" class="cmd-emblem ${emblemStateClass(t)}${t.target === pvTarget ? " on" : ""}" role="option" aria-selected="${t.target === pvTarget ? "true" : "false"}" data-target="${t.target}" title="${t.name}" aria-label="Command target: ${t.name}"><span class="glyph">${t.target === "master" ? glyphSVG("core") : legGlyphHtml(t.leg)}</span><span class="emblem-name">${t.name}</span></button>`).join("")}
+      </div>
+      <label for="pv-text">Command</label>
+      <textarea id="pv-text" placeholder="Type the command exactly as the leg should receive it"></textarea>
+      <div style="margin-top:12px"><button type="button" class="btn" id="pv-issue">Issue command</button></div>
+      <div class="error" id="pv-msg" role="alert"></div>
+      <div id="pv-strip"></div>
+      <div id="pv-ledger"></div>
+      <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:12px">
+        <button type="button" class="btn ghost small" id="ls-toggle" aria-expanded="${lsOpen ? "true" : "false"}">Leg Status</button>
+        <div id="ls-body" class="${lsOpen ? "" : "hidden"}" style="margin-top:6px"></div>
+        <div class="error" id="ls-msg" role="alert"></div>
+      </div>
+    </div>`;
+  if(draft != null) $("pv-text").value = draft;
+  host.querySelectorAll(".pv-preset").forEach((btn) => btn.addEventListener("click", () => {
+    const p = presets[Number(btn.dataset.i)];
+    pvTemplate = p.template || null;
+    if(p.target && p.target !== pvTarget){ pvTarget = p.target; syncEmblemSelection(); }
+    $("pv-text").value = p.text;
+    $("pv-text").focus();
+  }));
+  host.querySelectorAll(".cmd-emblem").forEach((b) => b.addEventListener("click", () => {
+    pvTarget = b.dataset.target;
+    syncEmblemSelection();
+    if(typeof b.scrollIntoView === "function") b.scrollIntoView({ block: "nearest", inline: "center" });
+  }));
+  $("pv-issue").addEventListener("click", issuePreviewCommand);
+  $("ls-toggle").addEventListener("click", () => { lsOpen = !lsOpen; renderLegStatus(); });
+  renderStrip();
+  renderPvLedger();
+  renderLegStatus();
+}
+/* Selecting a target never issues anything; it only locks
+   the emblem in. Exactly one emblem is selected at all times,
+   and selecting never rebuilds the bar, so a half-typed
+   command survives it. */
+function syncEmblemSelection(){
+  document.querySelectorAll(".cmd-emblem").forEach((b) => {
+    const on = b.dataset.target === pvTarget;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+}
+const CMD_STATUS_ORDER = ["issued","delivered","acknowledged","executing","done","failed","blocked"];
+function renderStrip(){
+  const host = $("pv-strip");
+  if(!host) return;
+  if(pvProvisioned === false){
+    host.innerHTML = '<p class="muted" style="margin:12px 0 0">The command store is not provisioned yet (engine migration 008 pending). Commands cannot be issued or recorded yet; leg control actions still take effect, and their ledger entries are recorded when the store lands.</p>';
+    return;
+  }
+  if(!pvCommands){ host.innerHTML = '<p class="muted" style="margin:12px 0 0">Loading recent commands…</p>'; return; }
+  const counts = {};
+  for(const c of pvCommands) counts[c.status] = (counts[c.status] || 0) + 1;
+  host.innerHTML = `<div class="cmd-strip"><span class="lbl">Commands for this engine:</span>${CMD_STATUS_ORDER.map((s) => {
+    const n = counts[s] || 0;
+    const hot = (s === "failed" || s === "blocked") && n > 0;
+    return `<span class="tag" ${hot ? 'style="color:var(--bad);border-color:var(--bad)"' : ""}>${s[0].toUpperCase() + s.slice(1)} ${n}</span>`;
+  }).join("")}</div>`;
+}
+function renderPvLedger(){
+  const host = $("pv-ledger");
+  if(!host) return;
+  if(pvProvisioned === false || !pvCommands){ host.innerHTML = ""; return; }
+  host.innerHTML = `<h3 style="margin:16px 0 4px;font-size:15px">Command ledger</h3>` + (pvCommands.length ? pvCommands.map((c) => `
     <div class="row">
-      <div><span class="tag">${c.target === "master" ? "Master Assistant" : c.target}</span>
+      <div><span class="tag">${targetName(c.target)}</span>
       <div style="margin-top:6px"><strong style="font-weight:600">${c.text}</strong></div>
       <div class="meta">Issued by ${c.issuedBy || "unknown"}${c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : ""}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
       <div style="margin-top:6px">${cmdStatusHtml(c)}</div></div>
     </div>`).join("")
-    : '<p class="muted">No commands yet for this engine.</p>';
+    : '<p class="muted">No commands yet for this engine.</p>');
 }
-async function loadLedger(){
-  const code = $("ec-engine").value;
-  if(demoMode){ renderLedger(DEMO_COMMANDS); return; }
+async function loadPreviewLedger(){
+  if(!previewCode) return;
+  if(demoMode){ pvProvisioned = true; pvCommands = DEMO_COMMANDS; renderStrip(); renderPvLedger(); return; }
   try{
-    const b = await api("/api/commands?engine=" + encodeURIComponent(code));
-    renderLedger(b.commands || []);
-  }catch(e){
-    if(e.status === 503){
-      $("ec-ledger").innerHTML = '<p class="muted">The command store is not provisioned yet. Engine migration 008 is staged with the AI Engine lane; commands will land here the day it runs.</p>';
-    }else{
-      $("ec-ledger").innerHTML = '<p class="muted">The ledger could not load. Try again in a moment.</p>';
-    }
+    const b = await api("/api/commands?engine=" + encodeURIComponent(previewCode));
+    pvProvisioned = true; pvCommands = b.commands || [];
+  }catch(err){
+    if(err.status === 503){ pvProvisioned = false; pvCommands = []; }
+    else { pvProvisioned = null; pvCommands = null; }
   }
+  renderStrip();
+  renderPvLedger();
 }
-function currentEngine(){
-  return (controlsEngines || []).find((e) => e.code === $("ec-engine").value) || null;
-}
-function renderControlsLegs(){
-  const e = currentEngine();
-  if(!e){ $("ec-legs").innerHTML = '<p class="muted">No engines are on record yet.</p>'; return; }
-  $("ec-legs").innerHTML = e.legs.map((l) => `
-    <div class="row">
-      <div><strong>${l.name}</strong><span class="tag">${l.paused ? "paused" + (l.pauseSource ? " (" + l.pauseSource + ")" : "") : (l.state || "no state yet")}</span>${ladderHtml(l.level, l.label, l.derived)}</div>
-      ${demoMode ? "" : `<button type="button" class="btn ghost small ec-pause" data-leg="${l.legKey}" data-paused="${l.paused ? "1" : ""}">${l.paused ? "Resume" : "Pause"}</button>`}
-    </div>`).join("");
-  document.querySelectorAll(".ec-pause").forEach((b) => b.addEventListener("click", async () => {
-    b.disabled = true;
-    try{
-      await apiPost("/api/legs/pause", { engine_code: e.code, leg_key: b.dataset.leg, paused: !b.dataset.paused });
-      controlsEngines = null;
-      await loadControls(true);
-    }catch{ $("ec-msg").textContent = "The pause change did not go through. Try again in a moment."; b.disabled = false; }
-  }));
-  $("ec-target").innerHTML = `<option value="master">Master Assistant</option>` +
-    e.legs.map((l) => `<option value="${l.legKey}">${l.name}</option>`).join("");
-}
-async function loadControls(keepEngine){
-  try{
-    if(demoMode){
-      controlsEngines = DEMO_ENGINES.engines.map((e) => ({ ...e, legs: e.legs.map((l) => ({ ...l, legKey: l.name, paused: false, pauseSource: null })) }));
-    }else if(!controlsEngines){
-      const b = await api("/api/engines");
-      controlsEngines = b.engines;
-    }
-    const prev = keepEngine ? $("ec-engine").value : "";
-    $("ec-engine").innerHTML = (controlsEngines || []).map((e) => `<option value="${e.code}">${e.name} · ${e.code}</option>`).join("");
-    if(prev) $("ec-engine").value = prev;
-    renderControlsLegs();
-    await loadLedger();
-  }catch{ $("ec-legs").innerHTML = '<p class="muted">Engine Controls could not load. Try again in a moment.</p>'; }
-}
-$("ec-engine").addEventListener("change", () => { renderControlsLegs(); loadLedger(); });
-document.querySelectorAll(".ec-tpl").forEach((b) => b.addEventListener("click", () => {
-  ecTemplate = b.dataset.template;
-  $("ec-text").value = b.dataset.text;
-  $("ec-text").focus();
-}));
-$("ec-issue").addEventListener("click", async () => {
-  $("ec-msg").textContent = "";
-  const text = $("ec-text").value.trim();
-  if(!text){ $("ec-msg").textContent = "Write the command first."; return; }
-  if(demoMode){ $("ec-msg").textContent = "Demo mode: commands are off. Sign in to work the real console."; return; }
-  const e = currentEngine();
+async function issuePreviewCommand(){
+  setPvMsg("");
+  const text = $("pv-text").value.trim();
+  if(!text){ setPvMsg("Write the command first."); return; }
+  if(demoMode){ setPvMsg("Demo mode: commands are off. Sign in to work the real console."); return; }
+  if(pvProvisioned === false){ setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); return; }
+  const e = engineByCode(previewCode);
   if(!e) return;
   try{
-    const key = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "k-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    const key = pvKeyFor(e.code + "|" + pvTarget + "|" + (pvTemplate || "") + "|" + text);
     await apiPost("/api/commands", {
       engine_code: e.code,
-      target: $("ec-target").value,
+      target: pvTarget,
       command_text: text,
-      template: ecTemplate,
+      template: pvTemplate,
       idempotency_key: key,
     });
-    $("ec-text").value = ""; ecTemplate = null;
-    await loadLedger();
+    pvPendingKey = null; pvPendingSig = "";
+    $("pv-text").value = ""; pvTemplate = null;
+    await loadPreviewLedger();
   }catch(err){
-    if(err.status === 503) $("ec-msg").textContent = "The command store is not provisioned yet (engine migration 008 pending). Nothing was issued.";
-    else $("ec-msg").textContent = "The command did not issue. Try again in a moment.";
+    if(err.status === 503){ pvProvisioned = false; pvCommands = []; renderStrip(); renderPvLedger(); setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); }
+    else setPvMsg("The command did not issue. Try again in a moment.");
   }
+}
+/* LEG STATUS: the four controls' enablement follows the
+   engine surface's own rule. Pause while running, Play while
+   paused or stopped, Stop while not stopped, Reset only
+   while a calibration baseline is on file (its reason rides
+   the row when there is none). */
+const LS_ACTIONS = [
+  { action: "stop", label: "Stop" },
+  { action: "pause", label: "Pause" },
+  { action: "play", label: "Play" },
+  { action: "reset", label: "Reset" },
+];
+function legControlEnablement(l){
+  const state = legHaltState(l);
+  return { state, stop: state !== "stopped", pause: state === "running", play: state !== "running", reset: !!l.hasBaseline };
+}
+function renderLegStatus(){
+  const body = $("ls-body");
+  const toggle = $("ls-toggle");
+  if(!body || !toggle) return;
+  toggle.setAttribute("aria-expanded", lsOpen ? "true" : "false");
+  body.classList.toggle("hidden", !lsOpen);
+  if(!lsOpen) return;
+  const e = engineByCode(previewCode);
+  if(!e){ body.innerHTML = '<p class="muted">No engines are on record yet.</p>'; return; }
+  body.innerHTML = e.legs.map((l) => {
+    const en = legControlEnablement(l);
+    const stateWord = l.state ? l.state[0].toUpperCase() + l.state.slice(1) : "No report yet";
+    const haltWord = en.state === "running" ? "Running" : en.state === "paused" ? "Paused" : "Stopped";
+    let line = `${stateWord} · ${haltWord}`;
+    if(en.state === "paused" && l.pauseBy) line += ` · by ${l.pauseBy}${l.pauseSource ? " (" + l.pauseSource + ")" : ""}`;
+    if(en.state === "stopped" && l.stopBy) line += ` · by ${l.stopBy}${l.stopSource ? " (" + l.stopSource + ")" : ""}`;
+    if(!en.reset) line += " · No calibration baseline on file";
+    return `<div class="ls-row">
+      <span class="ls-emblem ${emblemStateClass({ state: l.state, halt: en.state })}">${legGlyphHtml(l)}</span>
+      <div class="ls-who"><div class="ls-name">${l.name}</div><div class="ls-state">${line}</div></div>
+      <div class="ls-controls">${LS_ACTIONS.map((a) => `<button type="button" class="ls-btn ${a.action === "reset" ? "reset" : ""}" data-leg="${l.legKey}" data-action="${a.action}" ${en[a.action] ? "" : "disabled"} title="${a.label} ${l.name}${a.action === "reset" && !en.reset ? " (no calibration baseline on file)" : ""}" aria-label="${a.label} ${l.name}">${controlGlyphSVG(a.action)}</button>`).join("")}</div>
+    </div>`;
+  }).join("");
+  body.querySelectorAll(".ls-btn").forEach((b) => b.addEventListener("click", () => onLegControl(b.dataset.leg, b.dataset.action)));
+}
+function onLegControl(legKey, action){
+  if(action === "reset"){ openLegReset(legKey); return; }
+  applyLegControl(legKey, action);
+}
+async function applyLegControl(legKey, action){
+  const e = engineByCode(previewCode);
+  if(!e) return;
+  setLsMsg("");
+  if(demoMode){ setLsMsg("Demo mode: engine controls are off. Sign in to work the real console."); return; }
+  try{
+    const b = await apiPost("/api/legs/control", { engine_code: e.code, leg_key: legKey, action });
+    let note = "";
+    if(b.ledger === "pending_migration_008") note = `Done. The ${action} is in effect now; its ledger entry waits on engine migration 008.`;
+    else if(b.ledger === "failed") note = `Done. The ${action} is in effect, but its ledger entry could not be written.`;
+    await refreshEngines();
+    await loadPreviewLedger();
+    if(note) setLsMsg(note);
+  }catch(err){
+    if(err.status === 409) setLsMsg("No calibration baseline on file for that leg. Nothing was reset.");
+    else setLsMsg("That control did not go through. Try again in a moment.");
+  }
+}
+async function refreshEngines(){
+  try{
+    const b = await api("/api/engines");
+    enginesData = b;
+    renderEngines();
+  }catch{ /* keep the last good render */ }
+}
+/* The reset second chance. Opening the popup writes nothing;
+   Cancel and a backdrop tap close it writing nothing; only
+   the confirm calls the route. In demo the popup opens and
+   its confirm answers with the demo notice, inert. */
+let resetPending = null;
+function openLegReset(legKey){
+  const e = engineByCode(previewCode);
+  const leg = e && e.legs.find((l) => l.legKey === legKey);
+  if(!leg) return;
+  resetPending = { code: e.code, legKey, name: leg.name };
+  $("leg-reset-title").textContent = `Reset ${leg.name}?`;
+  $("leg-reset-text").textContent = `Reset is an advanced control. ${leg.name} will be reset to its original calibration: its autonomy record restored from the stored calibration baseline, exactly as first calibrated. Any pause or stop on the leg is cleared.`;
+  $("leg-reset-demo").classList.add("hidden");
+  $("leg-reset-pop").classList.remove("hidden");
+}
+function closeLegReset(){
+  resetPending = null;
+  $("leg-reset-pop").classList.add("hidden");
+}
+$("leg-reset-cancel").addEventListener("click", closeLegReset);
+$("leg-reset-pop").addEventListener("click", (ev) => { if(ev.target === $("leg-reset-pop")) closeLegReset(); });
+$("leg-reset-confirm").addEventListener("click", async () => {
+  if(!resetPending) return;
+  if(demoMode){
+    $("leg-reset-demo").textContent = "Demo mode: controls are off. Sign in to work the real console.";
+    $("leg-reset-demo").classList.remove("hidden");
+    return;
+  }
+  const legKey = resetPending.legKey;
+  closeLegReset();
+  await applyLegControl(legKey, "reset");
 });
 const DEMO_COMMANDS = [
   { target: "master", text: "Run the borrower scan now and stage any new finds for my gate.", issuedBy: "demo@example.com", issuedAt: "2026-12-10 09:12", status: "done", resultNote: "Leg report: 3 finds staged.", stale: false, trail: [] },
@@ -625,11 +978,15 @@ const DEMO_DIRECTORY = {
   ],
 };
 const DEMO_ENGINES = { engines: [
-  { code: "DEMO-001", name: "Sample Delivery Engine", url: "#", headlineLevel: 2, headlineLabel: "Daily packet", legs: [
-    { name: "Sample intake leg", state: "idle", level: 3, label: "Weekly gate", derived: false },
-    { name: "Sample review leg", state: "running", level: 2, label: "Daily packet", derived: false } ] },
-  { code: "DEMO-002", name: "Sample Outreach Engine", url: "#", headlineLevel: 1, headlineLabel: "Micro-managed", legs: [
-    { name: "Sample scan leg", state: "idle", level: 1, label: "Micro-managed", derived: true } ] },
+  { code: "DEMO-001", name: "Sample Delivery Engine", url: "#", headlineLevel: 2, headlineLabel: "Daily packet",
+    presets: [ { label: "Run a coordination cycle", target: "master", template: "coordination-cycle", text: "Run a coordination cycle now." } ],
+    legs: [
+      { legKey: "sample-intake", name: "Sample intake leg", state: "idle", level: 3, label: "Weekly gate", derived: false, haltState: "stopped", stopped: true, stopSource: "panel", stopBy: "demo@example.com", hasBaseline: true, symbol: { family: "intake", text: null } },
+      { legKey: "sample-review", name: "Sample review leg", state: "running", level: 2, label: "Daily packet", derived: false, haltState: "paused", paused: true, pauseSource: "panel", pauseBy: "demo@example.com", hasBaseline: false, symbol: { family: null, text: null } } ] },
+  { code: "DEMO-002", name: "Sample Outreach Engine", url: "#", headlineLevel: 1, headlineLabel: "Micro-managed",
+    presets: [ { label: "Run a coordination cycle", target: "master", template: "coordination-cycle", text: "Run a coordination cycle now." } ],
+    legs: [
+      { legKey: "sample-scan", name: "Sample scan leg", state: "idle", level: 1, label: "Micro-managed", derived: true, haltState: "running", hasBaseline: false, symbol: { family: null, text: null } } ] },
 ]};
 const DEMO_APPROVALS = [
   "Sample brand concept pick · Harbor Lane Capital · sam@example.com · (555) 0101",
@@ -656,8 +1013,6 @@ $("exit-demo").addEventListener("click", () => {
   $("demo-notice").textContent = "";
   $("engine-list").innerHTML = "";
   $("dir-list").innerHTML = "";
-  $("ec-legs").innerHTML = "";
-  $("ec-ledger").innerHTML = "";
   $("ins-body").innerHTML = "";
   $("con-body").innerHTML = "";
   $("appr-body").innerHTML = "";
@@ -669,7 +1024,8 @@ $("exit-demo").addEventListener("click", () => {
   approvalsData = null;
   floorData = null;
   systemData = null;
-  controlsEngines = null;
+  enginesData = null;
+  previewCode = null;
   insightsData = null;
   connectionsData = null;
   show("login");
@@ -714,8 +1070,8 @@ function renderInsights(b){
     parts.push(`<div class="card">
       <h2 style="font-size:16px">Waiting now</h2>
       <p class="meta" style="margin:0 0 6px">Partial by construction: paused and queued legs only. The full gates rollup arrives with the Phase 2 Approvals inbox.</p>
-      ${c.waitingNow.map((w) => `<div class="row"><div><strong>${w.legName}</strong><span class="tag">${w.engineCode || ""}</span><span class="tag">${w.kind === "paused" ? "Paused" : "Queued"}</span>
-      <div class="meta">${w.kind === "paused" ? `Paused by ${w.by || "unknown"}${w.reason ? " · " + w.reason : ""}` : "Waiting in queue"}${w.ageSeconds != null ? " · " + fmtAge(w.ageSeconds) + " so far" : ""}</div></div></div>`).join("")}
+      ${c.waitingNow.map((w) => `<div class="row"><div><strong>${w.legName}</strong><span class="tag">${w.engineCode || ""}</span><span class="tag">${w.kind === "paused" ? "Paused" : w.kind === "stopped" ? "Stopped" : "Queued"}</span>
+      <div class="meta">${w.kind === "paused" ? `Paused by ${w.by || "unknown"}${w.reason ? " · " + w.reason : ""}` : w.kind === "stopped" ? `Stopped by ${w.by || "unknown"}${w.reason ? " · " + w.reason : ""}` : "Waiting in queue"}${w.ageSeconds != null ? " · " + fmtAge(w.ageSeconds) + " so far" : ""}</div></div></div>`).join("")}
     </div>`);
   }
   if(c.attentionLegs.length){
@@ -954,7 +1310,7 @@ async function loadWebapps(){
 let approvalsData = null;
 let floorData = null;
 let systemData = null;
-const APPR_KIND = { paused_leg: "Paused leg", attention_leg: "Needs attention", blocked_command: "Blocked command", failed_command: "Failed command" };
+const APPR_KIND = { paused_leg: "Paused leg", stopped_leg: "Stopped leg", attention_leg: "Needs attention", blocked_command: "Blocked command", failed_command: "Failed command" };
 function renderApprovals(b){
   const cov = b.coverage;
   const cmdLine = cov.commands.live
@@ -964,7 +1320,7 @@ function renderApprovals(b){
       : "Engine commands: could not be checked this time.");
   $("appr-coverage").innerHTML = `
     <h2 style="font-size:16px">What this inbox covers</h2>
-    <p style="margin:0 0 6px">Live now: paused legs and legs in stuck or bugged states, read from the engine records. ${cmdLine}</p>
+    <p style="margin:0 0 6px">Live now: paused legs, stopped legs, and legs in stuck or bugged states, read from the engine records. ${cmdLine}</p>
     ${cov.notCovered.map((n) => `<p class="meta" style="margin:0 0 4px">Not covered: ${n}</p>`).join("")}`;
   $("appr-body").innerHTML = b.items.length ? b.items.map((i) => `
     <div class="card">
@@ -975,6 +1331,10 @@ function renderApprovals(b){
           ? (demoMode
             ? `<button type="button" class="btn ghost small appr-resume-demo">Resume</button>`
             : `<button type="button" class="btn ghost small appr-resume" data-engine="${i.engineCode}" data-leg="${i.legKey}">Resume</button>`)
+          : i.action === "play"
+          ? (demoMode
+            ? `<button type="button" class="btn ghost small appr-play-demo">Play</button>`
+            : `<button type="button" class="btn ghost small appr-play" data-engine="${i.engineCode}" data-leg="${i.legKey}">Play</button>`)
           : `<a class="btn ghost small" href="${i.url || "https://engine.haydenworks.us"}" target="_blank" rel="noopener">Open</a>`}
       </div>
     </div>`).join("")
@@ -984,12 +1344,24 @@ function renderApprovals(b){
     $("appr-msg").textContent = "";
     try{
       await apiPost("/api/legs/pause", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, paused: false });
-      controlsEngines = null;
       approvalsData = null;
       await loadApprovals();
     }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; }
   }));
   document.querySelectorAll(".appr-resume-demo").forEach((btn) => btn.addEventListener("click", () => {
+    $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
+  }));
+  document.querySelectorAll(".appr-play").forEach((btn) => btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    $("appr-msg").textContent = "";
+    try{
+      const b = await apiPost("/api/legs/control", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, action: "play" });
+      approvalsData = null;
+      await loadApprovals();
+      if(b.ledger === "pending_migration_008") $("appr-msg").textContent = "The leg is playing again. Its ledger entry waits on engine migration 008.";
+    }catch{ $("appr-msg").textContent = "The play did not go through. Try again in a moment."; btn.disabled = false; }
+  }));
+  document.querySelectorAll(".appr-play-demo").forEach((btn) => btn.addEventListener("click", () => {
     $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
   }));
 }
@@ -1056,7 +1428,7 @@ async function loadSystem(){
 const DEMO_APPROVALS_INBOX = {
   asOf: "2026-12-10T16:00:00Z",
   coverage: {
-    pausedLegs: { live: true }, attentionLegs: { live: true },
+    pausedLegs: { live: true }, stoppedLegs: { live: true }, attentionLegs: { live: true },
     commands: { live: true, provisioned: true, note: null },
     notCovered: [
       "Weekly packets and staged lead batches wait in their owning lanes; no shared approvals store exists yet, so they are not listed here.",
@@ -1066,6 +1438,7 @@ const DEMO_APPROVALS_INBOX = {
   items: [
     { kind: "blocked_command", status: "blocked", engineCode: "DEMO-001", engineName: "Sample Delivery Engine", legKey: null, legName: null, target: "master", title: "Renew the sample data subscription for $240.", detail: "Blocked at the money wall. Awaiting release.", by: "demo@example.com", at: "2026-12-10T10:20:00Z", ageSeconds: 20400, source: "engine_commands", action: "deeplink", commandId: "demo-c1", url: "#" },
     { kind: "paused_leg", status: "paused", engineCode: "DEMO-001", engineName: "Sample Delivery Engine", legKey: "sample-review", legName: "Sample review leg", title: "Sample review leg is paused", detail: "Sample gate review", by: "demo@example.com", at: "2026-12-10T14:00:00Z", ageSeconds: 7200, source: "panel", action: "resume", url: "#" },
+    { kind: "stopped_leg", status: "stopped", engineCode: "DEMO-001", engineName: "Sample Delivery Engine", legKey: "sample-intake", legName: "Sample intake leg", title: "Sample intake leg is stopped", detail: "Sample hard halt", by: "demo@example.com", at: "2026-12-10T08:30:00Z", ageSeconds: 27000, source: "panel", action: "play", url: "#" },
     { kind: "attention_leg", status: "stuck", engineCode: "DEMO-002", engineName: "Sample Outreach Engine", legKey: "sample-scan", legName: "Sample scan leg", title: "Sample scan leg is stuck", detail: null, by: null, at: "2026-12-10T07:00:00Z", ageSeconds: 32400, source: "leg_current_state", action: "deeplink", url: "#" },
   ],
 };
@@ -1118,13 +1491,14 @@ function crashEngines(ins){
   const stuck = c.attentionLegs.filter((a) => a.state === "stuck").length;
   const bugged = c.attentionLegs.filter((a) => a.state === "bugged").length;
   const other = c.attentionLegs.length - stuck - bugged;
-  const total = c.attentionLegs.length + (c.pausedLegs || 0);
+  const total = c.attentionLegs.length + (c.pausedLegs || 0) + (c.stoppedLegs || 0);
   const bits = [];
   if(stuck) bits.push(stuck + " stuck");
   if(bugged) bits.push(bugged + " bugged");
   if(other) bits.push(other + " needing attention");
   if(c.pausedLegs) bits.push(c.pausedLegs + " paused");
-  const lines = [total ? bits.join(" · ") + "." : "No legs stuck, bugged, or paused."];
+  if(c.stoppedLegs) bits.push(c.stoppedLegs + " stopped");
+  const lines = [total ? bits.join(" · ") + "." : "No legs stuck, bugged, paused, or stopped."];
   const noRep = (c.stateCounts && c.stateCounts.no_report) || 0;
   if(noRep) lines.push(noRep + (noRep === 1 ? " leg has" : " legs have") + " not reported yet.");
   lines.push(`${c.engineCount} engines · ${c.legCount} legs · as of ${fmtWhen(ins.asOf)}`);
