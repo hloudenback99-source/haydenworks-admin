@@ -907,7 +907,17 @@ async function loadWebapps(){
    dormers, a taller clock tower with a rimmed clock, ground light
    pools and festoon lights at night, three-tone cobble with seasonal
    dressing, long morning/dusk shadows, an articulated walker, and
-   the follow camera framed below centre. No behavior changed. */
+   the follow camera framed below centre. No behavior changed.
+   Pass 3 (Dec 11, 2026): a deeper visual pass only. Higher-contrast
+   cobble with grout lines, an avenue band and a trimmed plaza border,
+   contact shading and an island shadow over a deeper void, facades
+   enriched per building (forge brick courses, quoins and a hanging
+   sign; tower cornice, string course and denser windows; cafe
+   storefront sign and ground-floor windows; works entrance canopy;
+   shop door canopy, bay window and hanging sign), seasonal tree
+   canopies (in winter the snow sits on the top faces only), more
+   props in the in-between spaces, and labels de-collided so they no
+   longer sit on roofs. No behavior changed. */
 const Q = {
   ctx: null, failed: false, running: false, raf: 0, last: 0, frame: 0,
   engines: null, status: null,
@@ -1089,6 +1099,18 @@ function qMarket(b, night, snow){
     c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p1[0] + 5, p1[1] + 1); c.lineTo(p1[0] + 2, p1[1] + 5); c.closePath();
     c.fillStyle = i % 2 ? "#e3c04a" : "#c94f38"; c.fill();
   }
+  /* pass 3: lanterns under the canopy edge, and a loaded hand cart */
+  [2.2, 6.2, 10.2].forEach((ux) => box(b.x + ux, b.y + b.d + 1.02, 0.13, 0.13, 0.72, 0.2, { top: "#3a2c1c", left: night ? "#ffd76a" : "#c9a86a", right: night ? "#e0aa3e" : "#a8894f" }));
+  box(b.x + 11.2, b.y + b.d + 1.75, 1.0, 0.55, 0.3, 0.12, cols3("#8a6a52"));
+  box(b.x + 11.28, b.y + b.d + 1.82, 0.4, 0.4, 0.42, 0.22, cols3("#7fae4c"));
+  box(b.x + 11.75, b.y + b.d + 1.85, 0.35, 0.35, 0.42, 0.18, cols3("#e3c04a"));
+  box(b.x + 11.05, b.y + b.d + 1.6, 0.1, 0.1, 0, 0.34, cols3("#54422a"));
+  box(b.x + 12.05, b.y + b.d + 2.14, 0.1, 0.1, 0, 0.34, cols3("#54422a"));
+  [[b.x + 11.32, b.y + b.d + 2.32], [b.x + 11.95, b.y + b.d + 1.68]].forEach((wp) => {
+    const pc = proj(wp[0], wp[1], 0.16);
+    c.fillStyle = "#3a2c1c"; c.beginPath(); c.arc(pc[0], pc[1], 4.6 * qS(), 0, 7); c.fill();
+    c.fillStyle = "#8a6a52"; c.beginPath(); c.arc(pc[0], pc[1], 1.8 * qS(), 0, 7); c.fill();
+  });
 }
 function qForge(b, night){
   groundShadow(b.x, b.y, b.w, b.d);
@@ -1097,17 +1119,42 @@ function qForge(b, night){
     const u = 0.3 + qSeeded(b.x * 31 + i * 7) * (b.w - 0.8), v = 0.25 + qSeeded(i * 13 + 4) * 1.4;
     winSW(b.x, b.y, b.d, u, v, 0.16, 0.1, "rgba(0,0,0,.20)");
   }
+  /* pass 3: a soot-darkened base, brick courses and stone quoins */
+  winSW(b.x, b.y, b.d, -0.02, 0, b.w + 0.04, 0.52, "rgba(28,24,20,.38)");
+  winSE(b.x, b.y, b.w, -0.02, 0, b.d + 0.04, 0.52, "rgba(28,24,20,.30)");
+  [0.68, 1.14, 1.6].forEach((v) => {
+    winSW(b.x, b.y, b.d, 0.12, v, b.w - 0.24, 0.05, "rgba(0,0,0,.17)");
+    winSE(b.x, b.y, b.w, 0.12, v, b.d - 0.24, 0.05, "rgba(0,0,0,.15)");
+  });
+  for(let i = 0; i < 4; i++){
+    winSW(b.x, b.y, b.d, 0.07, 0.18 + i * 0.44, 0.4, 0.32, i % 2 ? "#9d968a" : "#847e72");
+    winSW(b.x, b.y, b.d, b.w - 0.47, 0.18 + i * 0.44, 0.4, 0.32, i % 2 ? "#847e72" : "#9d968a");
+  }
   box(b.x - 0.15, b.y - 0.15, b.w + 0.3, b.d + 0.3, 1.9, 0.18, cols3("#4c4a48"));
   box(b.x + 0.55, b.y + 0.55, b.w - 1.1, b.d - 1.1, 2.08, 0.2, cols3("#555350"));
   box(b.x + b.w - 2.05, b.y + 0.6, 1.1, 1.1, 1.9, 1.95, cols3("#767168"));
   box(b.x + b.w - 2.2, b.y + 0.45, 1.4, 1.4, 3.85, 0.16, cols3("#5a564f"));
+  box(b.x + b.w - 1.85, b.y + 0.8, 0.7, 0.7, 4.01, 0.22, cols3("#6e675c"));
   Q.fx.smoke = proj(b.x + b.w - 1.5, b.y + 1.15, 4.15);
+  winSW(b.x, b.y, b.d, 0.62, 0, 1.86, 1.78, "#26221e");
   winSW(b.x, b.y, b.d, 0.72, 0.02, 1.66, 1.6, "#2b2320");
   winSW(b.x, b.y, b.d, 0.8, 0.05, 1.5, 1.5, night ? "#f09a3e" : "#d97f2e");
   winSW(b.x, b.y, b.d, 1.05, 0.3, 1.0, 1.0, "#ffc46a");
   if(night) glowPool(b.x + 1.55, b.y + b.d + 1.0, 22);
-  winFramed(b.x, b.y, b.d, 3.6, 0.6, 0.7, 0.8, "#ffd76a", { frame: "#3a3f45", sill: "#6e675c" });
-  winFramedSE(b.x, b.y, b.w, 1.6, 0.6, 0.7, 0.8, "#ffd76a", { frame: "#3a3f45", sill: "#6e675c" });
+  winFramed(b.x, b.y, b.d, 3.6, 0.6, 0.7, 0.8, night ? "#ffd76a" : "#a8c4d2", { frame: "#3a3f45", sill: "#6e675c" });
+  winFramedSE(b.x, b.y, b.w, 1.6, 0.6, 0.7, 0.8, night ? "#ffd76a" : "#a8c4d2", { frame: "#3a3f45", sill: "#6e675c" });
+  /* pass 3: two more windows, a wall lantern by the arch, embers at its base */
+  winFramed(b.x, b.y, b.d, 5.5, 0.6, 0.7, 0.8, night ? "#ffd76a" : "#a8c4d2", { frame: "#3a3f45", sill: "#6e675c" });
+  winFramedSE(b.x, b.y, b.w, 3.3, 0.6, 0.7, 0.8, night ? "#ffd76a" : "#a8c4d2", { frame: "#3a3f45", sill: "#6e675c" });
+  winSW(b.x, b.y, b.d, 2.66, 1.24, 0.1, 0.3, "#3a3f45");
+  winSW(b.x, b.y, b.d, 2.6, 1.3, 0.22, 0.2, night ? "#ffd76a" : "#9aa4ac");
+  for(let i = 0; i < 5; i++)
+    topQuad(b.x + 0.95 + qSeeded(i * 7 + 2) * 1.2, b.y + b.d + 0.18 + qSeeded(i * 3 + 5) * 0.3, 0.09, 0.09, 0.01, i % 2 ? "rgba(240,154,62,.85)" : "rgba(255,196,106,.85)");
+  /* pass 3: a hanging sign on a post by the door */
+  box(b.x + 6.55, b.y + b.d + 0.3, 0.13, 0.13, 0, 1.62, cols3("#3a2c1c"));
+  box(b.x + 5.95, b.y + b.d + 0.32, 0.72, 0.1, 1.5, 0.09, cols3("#3a2c1c"));
+  box(b.x + 6.0, b.y + b.d + 0.28, 0.6, 0.07, 0.98, 0.48, cols3("#7a4a26"));
+  winSW(b.x + 6.0, b.y + b.d + 0.28, 0.07, 0.11, 1.1, 0.38, 0.26, "#e3c04a");
   box(b.x + 3.4, b.y + b.d + 0.45, 0.55, 0.4, 0, 0.32, cols3("#3a3f4a"));
   box(b.x + 5.6, b.y + b.d + 0.4, 0.6, 0.6, 0, 0.75, cols3("#6b4a2b"));
   box(b.x + 4.35, b.y + b.d + 0.42, 0.7, 0.55, 0, 0.3, cols3("#23262b"));
@@ -1120,7 +1167,7 @@ function qWorks(b, night){
   box(b.x, b.y, b.w, b.d, 0, 3.4, { top: "#39424c", left: "#232a33", right: "#171d24" });
   const legs = qLegsFlat();
   let idx = 0;
-  const pane = (lit, n) => lit ? "#ffd76a" : (night ? (qSeeded(n * 7 + 3) > 0.5 ? "#2c3e4a" : "#25343f") : (qSeeded(n * 7 + 3) > 0.5 ? "#6d8fa1" : "#628194"));
+  const pane = (lit, n) => lit ? "#ffd76a" : (night ? (qSeeded(n * 7 + 3) > 0.66 ? "#31434f" : qSeeded(n * 7 + 3) > 0.33 ? "#2a3c48" : "#212d36") : (qSeeded(n * 7 + 3) > 0.66 ? "#7ba0b3" : qSeeded(n * 7 + 3) > 0.33 ? "#6d8fa1" : "#59788c"));
   for(let r = 0; r < 4; r++) for(let cI = 0; cI < 6; cI++){
     const leg = legs[idx++];
     winSW(b.x, b.y, b.d, 0.3 + cI * ((b.w - 0.6) / 6), 0.35 + r * 0.72, (b.w - 0.6) / 6 - 0.18, 0.55, pane(leg ? qLegWorking(leg) : false, idx));
@@ -1135,6 +1182,16 @@ function qWorks(b, night){
   }
   winSW(b.x, b.y, b.d, b.w / 2 - 0.85, 0.02, 1.7, 1.05, "#9fc6d8");
   if(night) glowPool(b.x + b.w / 2, b.y + b.d + 0.8, 20);
+  /* pass 3: an entrance canopy on posts, banded bollards, a corner pipe run */
+  box(b.x + b.w / 2 - 1.2, b.y + b.d - 0.04, 2.4, 0.95, 1.2, 0.1, cols3("#46525e"));
+  box(b.x + b.w / 2 - 1.05, b.y + b.d + 0.72, 0.12, 0.12, 0, 1.2, cols3("#39424c"));
+  box(b.x + b.w / 2 + 0.93, b.y + b.d + 0.72, 0.12, 0.12, 0, 1.2, cols3("#39424c"));
+  [-1.55, 1.42].forEach((ux) => {
+    box(b.x + b.w / 2 + ux, b.y + b.d + 0.5, 0.15, 0.15, 0, 0.52, cols3("#59636e"));
+    winSW(b.x + b.w / 2 + ux, b.y + b.d + 0.5, 0.15, 0.01, 0.34, 0.13, 0.08, "#e3c04a");
+  });
+  box(b.x + b.w - 0.06, b.y + 0.3, 0.2, 0.2, 0, 3.3, cols3("#4a5560"));
+  box(b.x + b.w - 0.06, b.y + 0.3, 0.2, 0.75, 3.3, 0.14, cols3("#39424c"));
   box(b.x - 0.15, b.y - 0.15, b.w + 0.3, b.d + 0.3, 3.4, 0.16, cols3("#39424c"));
   box(b.x + 0.18, b.y + 0.18, b.w - 0.36, b.d - 0.36, 3.56, 0.09, cols3("#46525e"));
   box(b.x + 0.7, b.y + 0.7, 1.6, 1.2, 3.65, 0.4, cols3("#4a5560"));
@@ -1157,8 +1214,18 @@ function qCafe(b, night, snow){
     box(b.x + 0.1 + i * ((b.w - 0.2) / 8), b.y + b.d - 0.05, (b.w - 0.2) / 8, 1.0, 1.22, 0.13, cols3(i % 2 ? "#f6efe0" : "#a34a3a"));
   box(b.x + 0.1, b.y + b.d + 0.28, b.w - 0.2, 0.72, 1.04, 0.1, cols3("#8a4433"));
   Q.fx.festoon = [proj(b.x + 0.3, b.y + b.d + 1.02, 1.18), proj(b.x + b.w - 0.3, b.y + b.d + 1.02, 1.18)];
+  /* pass 3: ground-floor windows with planters on the street face */
+  [0.7, 2.9, 7.0].forEach((ux) => {
+    winFramed(b.x, b.y, b.d, ux, 0.3, 1.0, 0.62, win, { frame: "#6e5138", shut: "#a34a3a", sill: "#f6efe0" });
+    box(b.x + ux - 0.04, b.y + b.d + 0.03, 1.08, 0.2, 0.1, 0.17, cols3("#7a5340"));
+    box(b.x + ux + 0.03, b.y + b.d + 0.06, 0.94, 0.15, 0.27, 0.16, cols3(qFoliage()));
+  });
   winSE(b.x, b.y, b.w, 0.7, 0.12, 4.6, 1.05, night ? "#ffca55" : "#b9d6de");
   for(let i = 1; i <= 3; i++) winSE(b.x, b.y, b.w, 0.7 + i * 1.15, 0.12, 0.07, 1.05, "#5d7d8c");
+  /* pass 3: a proud sign board over the storefront, lanterns at its ends */
+  box(b.x + b.w - 0.05, b.y + 0.5, 0.16, 5.3, 1.34, 0.52, cols3("#7e3527"));
+  winSE(b.x, b.y, b.w + 0.09, 0.82, 1.45, 4.66, 0.3, "#f6efe0");
+  [0.32, 5.62].forEach((uy) => winSE(b.x, b.y, b.w, uy, 0.98, 0.17, 0.26, night ? "#ffd76a" : "#5d7d8c"));
   if(night) glowPool(b.x + b.w + 0.6, b.y + 3.2, 20);
   winSW(b.x, b.y, b.d, b.w / 2 - 0.7, 0.02, 1.4, 1.2, "#4a3220");
   /* terrace: tables and umbrella pyramids east of the cafe */
@@ -1171,6 +1238,11 @@ function qCafe(b, night, snow){
   });
   box(13.35, 31.8, 3.7, 0.5, 0, 0.4, cols3("#7a5a38"));
   box(13.5, 31.88, 3.4, 0.34, 0.4, 0.3, cols3(qFoliage()));
+  /* pass 3: a low fence along the terrace and a menu board by the path */
+  for(let i = 0; i < 5; i++) box(13.4 + i * 0.88, 32.42, 0.09, 0.09, 0, 0.44, cols3("#6e5138"));
+  box(13.36, 32.44, 3.66, 0.06, 0.36, 0.07, cols3("#8a6a52"));
+  box(12.3, 29.7, 0.52, 0.07, 0, 0.6, cols3("#54422a"));
+  winSW(12.3, 29.7, 0.07, 0.08, 0.1, 0.36, 0.38, "#f6efe0");
 }
 function qShop(b, night, snow){
   groundShadow(b.x, b.y, b.w, b.d);
@@ -1183,6 +1255,11 @@ function qShop(b, night, snow){
   winFramed(b.x, b.y, b.d, 0.6, 1.5, 0.85, 0.7, win, { frame: "#54467a", shut: "#6b5b95", sill: "#efe9f6" });
   winFramed(b.x, b.y, b.d, 3.5, 1.5, 0.85, 0.7, win, { frame: "#54467a", shut: "#6b5b95", sill: "#efe9f6" });
   winFramedSE(b.x, b.y, b.w, 0.8, 1.5, 0.85, 0.7, win, { frame: "#54467a", shut: "#6b5b95", sill: "#efe9f6" });
+  /* pass 3: a bay window on the side face */
+  box(b.x + b.w - 0.02, b.y + 2.3, 0.5, 1.5, 0.22, 1.2, cols3("#cdbfe0"));
+  winSE(b.x, b.y, b.w + 0.46, 2.45, 0.42, 1.2, 0.82, win);
+  box(b.x + b.w - 0.08, b.y + 2.2, 0.62, 1.7, 1.42, 0.1, cols3("#6b5b95"));
+  box(b.x + b.w - 0.08, b.y + 2.2, 0.62, 1.7, 0.1, 0.12, cols3("#6b5b95"));
   winSW(b.x, b.y, b.d - 1.7, b.w / 2 - 0.22, 3.15, 0.44, 0.2, win);
   if(Q.seasonNow === "spring" || Q.seasonNow === "summer"){
     [0.5, 3.4].forEach((ux) => {
@@ -1198,11 +1275,24 @@ function qShop(b, night, snow){
   winSW(b.x + b.w / 2 - 0.95, b.y, b.d + 0.57, 0.75, 0.3, 0.45, 0.6, "#e3c04a");
   winSW(b.x + b.w / 2 - 0.95, b.y, b.d + 0.57, 1.3, 0.3, 0.42, 0.6, "#7fae4c");
   box(b.x + b.w / 2 - 1.15, b.y + b.d - 0.05, 2.3, 0.8, 1.3, 0.12, cols3("#6b5b95"));
+  /* pass 3: a striped canopy over the door, a hanging sign, a gold finial */
+  for(let i = 0; i < 4; i++)
+    box(b.x + 3.5 + i * 0.42, b.y + b.d - 0.04, 0.42, 0.78, 1.4, 0.11, cols3(i % 2 ? "#efe9f6" : "#6b5b95"));
+  box(b.x + 2.92, b.y + b.d - 0.04, 0.1, 0.66, 1.86, 0.08, cols3("#3a2c50"));
+  box(b.x + 2.7, b.y + b.d + 0.5, 0.55, 0.08, 1.3, 0.5, cols3("#54467a"));
+  winSW(b.x + 2.7, b.y + b.d + 0.5, 0.08, 0.1, 1.4, 0.35, 0.3, "#e3c04a");
+  box(b.x + b.w / 2 - 0.09, b.y + b.d / 2 - 0.09, 0.18, 0.18, 3.4, 0.24, cols3("#c9a227"));
   winSW(b.x, b.y, b.d, 3.9, 0.02, 1.05, 1.25, "#3a2a4c");
 }
 function qTower(b, night, snow){
   groundShadow(b.x, b.y, b.w, b.d);
   box(b.x, b.y, b.w, b.d, 0, 3.0, cols3("#d9d4c5"));
+  /* pass 3: a plinth, a string course and a cornice band the block */
+  winSW(b.x, b.y, b.d, -0.02, 0, b.w + 0.04, 0.18, "#bdb6a4");
+  winSE(b.x, b.y, b.w, -0.02, 0, b.d + 0.04, 0.18, "#a8a28e");
+  winSW(b.x, b.y, b.d, -0.02, 1.44, b.w + 0.04, 0.09, "#c9c3b0");
+  winSE(b.x, b.y, b.w, -0.02, 1.44, b.d + 0.04, 0.09, "#b3ac99");
+  box(b.x - 0.13, b.y - 0.13, b.w + 0.26, b.d + 0.26, 2.84, 0.17, cols3("#c9c3b0"));
   const slate = { top: snow ? "#eef3f6" : "#4c5c6c", left: "#3d4c5c", right: "#2f3d4b" };
   box(b.x + 0.4, b.y + 0.4, b.w - 0.8, b.d - 0.8, 3.0, 0.3, slate);
   box(b.x + 0.9, b.y + 0.9, b.w - 1.8, b.d - 1.8, 3.3, 0.3, slate);
@@ -1210,8 +1300,8 @@ function qTower(b, night, snow){
   const wfr = { frame: "#7a7568", sill: "#efe9d8" };
   for(let i = 0; i < 4; i++) winFramed(b.x, b.y, b.d, 0.8 + i * 2.5, 1.7, 0.95, 0.75, win, wfr);
   for(let i = 0; i < 3; i++) winFramedSE(b.x, b.y, b.w, 0.8 + i * 2.3, 1.7, 0.95, 0.75, win, wfr);
-  winFramed(b.x, b.y, b.d, 1.2, 0.55, 0.95, 0.75, win, wfr);
-  winFramed(b.x, b.y, b.d, 8.6, 0.55, 0.95, 0.75, win, wfr);
+  for(let i = 0; i < 3; i++) winFramedSE(b.x, b.y, b.w, 0.8 + i * 2.3, 0.55, 0.95, 0.75, win, wfr);
+  [0.8, 3.0, 6.9, 9.2].forEach((ux) => winFramed(b.x, b.y, b.d, ux, 0.55, 0.95, 0.75, win, wfr));
   for(let i = 0; i < 4; i++){
     winSW(b.x, b.y, b.d, 0.08, 0.22 + i * 0.72, 0.42, 0.5, i % 2 ? "#e6e1d2" : "#cfc9b8");
     winSW(b.x, b.y, b.d, b.w - 0.5, 0.22 + i * 0.72, 0.42, 0.5, i % 2 ? "#cfc9b8" : "#e6e1d2");
@@ -1240,17 +1330,38 @@ function qTower(b, night, snow){
   box(cx - 0.15, cy - 0.15, 2.9, 2.9, 5.55, 0.22, slate);
   box(cx + 0.35, cy + 0.35, 1.9, 1.9, 5.77, 0.3, slate);
   box(cx + 1.18, cy + 1.18, 0.24, 0.24, 6.07, 0.55, cols3("#8a8f96"));
+  /* pass 3: small windows flank the clock on the shaft faces */
+  winSW(cx, cy, 2.6, 0.32, 3.6, 0.52, 0.58, win, wfr);
+  winSW(cx, cy, 2.6, 1.76, 3.6, 0.52, 0.58, win, wfr);
+  winSE(cx, cy, 2.6, 1.04, 3.6, 0.52, 0.58, win, wfr);
   Q.fx.clock = proj(cx + 1.3, cy + 2.63, 4.4);
   Q.fx.flag = proj(cx + 1.42, cy + 1.3, 6.4);
   Q.fx.statusDot = proj(cx + 1.3, cy + 1.3, 5.92);
 }
 function qTree(t, season){
-  const can = season === "winter" ? "#dfe7ec" : season === "fall" ? "#d9822b" : season === "spring" ? "#e79ec0" : "#3f7a34";
+  const v = qSeeded(t[0] * 13 + t[1] * 7);
   box(t[0] + 0.05, t[1] + 0.05, 0.9, 0.9, 0, 0.32, cols3("#8a6a52"));
   box(t[0] + 0.41, t[1] + 0.41, 0.18, 0.18, 0.32, 0.55, cols3("#6b4a2b"));
+  if(season === "winter"){
+    /* a spruce in winter: deep green-grey tiers keep their colour and
+       the snow rests on the top faces only, never a white blob */
+    const spruce = "#5d7268";
+    const tiers = { top: "#eef4f7", left: qShade(spruce, 0.92), right: qShade(spruce, 0.66) };
+    box(t[0] - 0.02, t[1] - 0.02, 1.04, 1.04, 0.8, 0.62, tiers);
+    box(t[0] + 0.14, t[1] + 0.14, 0.74, 0.74, 1.42, 0.5, tiers);
+    box(t[0] + 0.3, t[1] + 0.3, 0.42, 0.42, 1.92, 0.4, tiers);
+    return;
+  }
+  const can = season === "fall" ? "#d9822b" : season === "spring" ? "#e79ec0" : "#3f7a34";
+  const fleck = season === "fall" ? "#b34a26" : season === "spring" ? "#f6c9dc" : "#57a047";
+  const ox = (v - 0.5) * 0.16, oy = (qSeeded(t[0] * 29 + t[1] * 3) - 0.5) * 0.16;
   box(t[0] - 0.08, t[1] - 0.08, 1.16, 1.16, 0.87, 0.75, cols3(can));
-  box(t[0] + 0.1, t[1] + 0.1, 0.8, 0.8, 1.62, 0.5, { top: season === "winter" ? "#f4f8fa" : qShade(can, 1.25), left: qShade(can, 0.95), right: qShade(can, 0.72) });
-  box(t[0] + 0.27, t[1] + 0.27, 0.46, 0.46, 2.12, 0.36, { top: season === "winter" ? "#f4f8fa" : qShade(can, 1.38), left: qShade(can, 1.02), right: qShade(can, 0.8) });
+  box(t[0] + 0.1 + ox, t[1] + 0.1 + oy, 0.8, 0.8, 1.62, 0.5, { top: qShade(can, 1.25), left: qShade(can, 0.95), right: qShade(can, 0.72) });
+  box(t[0] + 0.27 - ox, t[1] + 0.27 - oy, 0.46, 0.46, 2.12, 0.36, { top: qShade(can, 1.38), left: qShade(can, 1.02), right: qShade(can, 0.8) });
+  /* blossom, leaf and fruit flecks resting on the exposed tier rims */
+  box(t[0] - 0.05, t[1] + 0.88, 0.13, 0.15, 1.62, 0.07, cols3(fleck));
+  box(t[0] + 0.97, t[1] + 0.3, 0.1, 0.14, 1.62, 0.06, cols3(fleck));
+  box(t[0] + 0.05, t[1] + 0.8, 0.12, 0.13, 2.12, 0.06, cols3(fleck));
 }
 function qLamp(l, night){
   box(l[0] - 0.06, l[1] - 0.06, 0.22, 0.22, 0, 0.16, cols3("#22262c"));
@@ -1264,6 +1375,9 @@ function qBooth(bt, night){
   box(bt.x - 0.06, bt.y - 0.06, 1.02, 1.02, 1.3, 0.14, cols3("#22382b"));
   box(bt.x + 0.14, bt.y + 0.14, 0.62, 0.62, 1.44, 0.22, cols3("#22382b"));
   winSW(bt.x, bt.y, 0.9, 0.14, 0.55, 0.62, 0.6, night ? "#ffd76a" : "#9fc6d8");
+  /* pass 3: a poster on the side face */
+  winSE(bt.x, bt.y, 0.9, 0.17, 0.32, 0.56, 0.66, "#f2ead8");
+  winSE(bt.x, bt.y, 0.92, 0.25, 0.42, 0.4, 0.46, "#c94f38");
   if(night) glowPool(bt.x + 0.45, bt.y + 1.15, 13);
 }
 function qStall(sx, sy, c1){
@@ -1288,6 +1402,19 @@ function qBench(bx, by){
   box(bx + 0.08, by + 0.05, 0.14, 0.35, 0, 0.32, cols3("#3a3f4a"));
   box(bx + 1.38, by + 0.05, 0.14, 0.35, 0, 0.32, cols3("#3a3f4a"));
   box(bx, by - 0.03, 1.6, 0.08, 0.41, 0.3, cols3("#8a6a42"));
+}
+/* pass 3: shared street props for the in-between spaces */
+function qPlanter(px, py){
+  box(px, py, 0.62, 0.5, 0, 0.34, cols3("#8a6a52"));
+  box(px + 0.07, py + 0.06, 0.48, 0.38, 0.34, 0.3, cols3(qFoliage()));
+}
+function qBarrel(px, py){
+  box(px, py, 0.55, 0.55, 0, 0.72, cols3("#6b4a2b"));
+  box(px - 0.03, py - 0.03, 0.61, 0.61, 0.3, 0.09, cols3("#54422a"));
+}
+function qCrate(px, py, s){
+  box(px, py, s, s * 0.85, 0, s * 0.62, cols3("#8a6a52"));
+  box(px + s * 0.12, py + s * 0.1, s * 0.76, s * 0.65, s * 0.62, 0.1, cols3("#77572f"));
 }
 function qAvatar(){
   const a = Q.av, c = Q.ctx;
@@ -1314,28 +1441,42 @@ function qAvatar(){
 /* ---------- frame ---------- */
 function qGround(season){
   const c = Q.ctx;
-  const cob = { spring: ["#9a938a", "#8d867d", "#7e776e"], summer: ["#a39a90", "#948b80", "#857c70"], fall: ["#99917f", "#877e6a", "#776d58"], winter: ["#b9bcc0", "#a8adb2", "#979da2"] }[season];
+  const cob = { spring: ["#a29888", "#8d8474", "#736a59"], summer: ["#aca193", "#958876", "#7c7060"], fall: ["#a3937a", "#877a5f", "#6d6047"], winter: ["#c3c7cc", "#a2a8af", "#7f878f"] }[season];
   const vg = c.createLinearGradient(0, 0, 0, VH);
-  if(season === "winter"){ vg.addColorStop(0, "#585d60"); vg.addColorStop(1, "#3d4144"); }
-  else{ vg.addColorStop(0, "#575046"); vg.addColorStop(1, "#38322c"); }
+  if(season === "winter"){ vg.addColorStop(0, "#4b5058"); vg.addColorStop(1, "#22252a"); }
+  else{ vg.addColorStop(0, "#4f463b"); vg.addColorStop(1, "#211c17"); }
   c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
+  /* island shadow: the town slab rests on the void with a soft base */
+  const shOff = (dy, col) => poly([proj(-1.6, -1.6, 0), proj(QW + 1.6, -1.6, 0), proj(QW + 1.6, QH + 1.6, 0), proj(-1.6, QH + 1.6, 0)].map((p) => [p[0], p[1] + dy]), col);
+  shOff(10, "rgba(0,0,0,.16)"); shOff(5, "rgba(0,0,0,.20)");
   const inset = (tx, ty, m, col) => {
     poly([proj(tx + m, ty + 0.5, 0), proj(tx + 0.5, ty + m, 0), proj(tx + 1 - m, ty + 0.5, 0), proj(tx + 0.5, ty + 1 - m, 0)], col);
   };
   for(let ty = 0; ty < QH; ty++) for(let tx = 0; tx < QW; tx++){
     const ctr = proj(tx + 0.5, ty + 0.5, 0);
     if(ctr[0] < -46 || ctr[0] > VW + 46 || ctr[1] < -30 || ctr[1] > VH + 30) continue;
-    const plaza = tx >= 19 && tx < 30 && ty >= 14 && ty < 23;
+    const plazaAt = (x, y) => x >= 19 && x < 30 && y >= 14 && y < 23;
+    const plaza = plazaAt(tx, ty);
     const blocked = QBLOCK.has(qKey(tx, ty));
+    const avenue = !plaza && !blocked && ((ty >= 10 && ty <= 13 && tx >= 14 && tx <= 36) || (((tx >= 15 && tx <= 18) || (tx >= 30 && tx <= 33)) && ty >= 14 && ty <= 25));
     const r = qSeeded(tx * 57 + ty * 131);
     let col;
-    if(plaza) col = (tx + ty) % 2 ? "#b3a893" : "#a29885";
-    else if(blocked) col = "#a49a88";
+    if(plaza) col = (tx + ty) % 2 ? "#c2b198" : "#a68f6c";
+    else if(blocked) col = "#978c74";
+    else if(avenue) col = r < 0.42 ? "#8a8172" : r < 0.82 ? "#79705f" : "#675d4e";
     else col = r < 0.42 ? cob[0] : r < 0.82 ? cob[1] : cob[2];
     const A = proj(tx, ty, 0), B = proj(tx + 1, ty, 0), C = proj(tx + 1, ty + 1, 0), D = proj(tx, ty + 1, 0);
     poly([A, B, C, D], col);
-    if(plaza) inset(tx, ty, 0.16, (tx + ty) % 2 ? "#a89a80" : "#b8ab93");
+    c.strokeStyle = "rgba(0,0,0,.14)"; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.lineTo(C[0], C[1]); c.lineTo(D[0], D[1]); c.closePath(); c.stroke();
+    if(plaza){
+      if(!(plazaAt(tx + 1, ty) && plazaAt(tx - 1, ty) && plazaAt(tx, ty + 1) && plazaAt(tx, ty - 1))) inset(tx, ty, 0.05, "#77644a");
+      inset(tx, ty, 0.16, (tx + ty) % 2 ? "#b3a184" : "#c9b995");
+    }
+    else if(avenue && ty >= 10 && ty <= 13 && tx % 3 === 0) inset(tx, ty, 0.4, "rgba(235,225,195,.18)");
     else if(!blocked && qSeeded(tx * 91 + ty * 37) > 0.66) inset(tx, ty, 0.3, "rgba(0,0,0,.09)");
+    if(!blocked && QBLOCK.has(qKey(tx, ty - 1)))
+      poly([proj(tx + 0.07, ty, 0), proj(tx + 0.46, ty, 0), proj(tx, ty + 0.46, 0), proj(tx, ty + 0.07, 0)], "rgba(0,0,0,.12)");
     if(qSeeded(tx * 91 + ty * 37) > 0.8){ const d0 = proj(tx + 0.3, ty + 0.4, 0); poly([d0, [d0[0] + 2.5, d0[1] + 1], [d0[0] + 5, d0[1]], [d0[0] + 2.5, d0[1] - 1]], "rgba(0,0,0,.10)"); }
     if(blocked) continue;
     if(season === "winter" && QBLOCK.has(qKey(tx, ty - 1)) && qSeeded(tx * 17 + ty * 29) > 0.35)
@@ -1378,7 +1519,13 @@ function qDraw(){
   Q_BOOTH.forEach((bt) => objs.push({ k: bt.x + bt.y + 1.2, fn: () => qBooth(bt, night) }));
   objs.push({ k: 41.5, fn: qFountain });
   objs.push({ k: 40.4, fn: () => { qBench(17.2, 19.55); qBench(26.3, 15.05); } });
+  objs.push({ k: 21.6, fn: () => { qCrate(15.45, 5.2, 0.8); qBarrel(15.5, 6.6); } });
+  objs.push({ k: 40.2, fn: () => { qPlanter(5.1, 34.15); qPlanter(8.8, 34.15); } });
+  objs.push({ k: 43.6, fn: () => qPlanter(18.5, 24.0) });
   objs.push({ k: 44.6, fn: () => { qStall(19.4, 20.1, "#a34a3a"); qStall(25.6, 20.1, "#3f7a4e"); } });
+  objs.push({ k: 54.6, fn: () => qPlanter(29.3, 24.0) });
+  objs.push({ k: 55.2, fn: () => { qBarrel(43.2, 10.85); qCrate(43.95, 10.8, 0.7); } });
+  objs.push({ k: 62.4, fn: () => { qCrate(33.15, 28.4, 0.75); qBarrel(33.25, 30.0); } });
   objs.push({ k: Q.av.x + Q.av.y + 0.6, fn: qAvatar });
   objs.sort((a, b2) => a.k - b2.k).forEach((o) => o.fn());
   /* picking boxes + labels from projected volumes */
@@ -1389,14 +1536,14 @@ function qDraw(){
     const xs = cs.map((p) => p[0]), ys = cs.map((p) => p[1]);
     Q.pick.push({ id: b.id, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
     const lp = proj(b.x + b.w / 2, b.y + b.d + 0.4, 0);
-    if(lp[0] > -70 && lp[0] < VW + 70 && lp[1] > -20 && lp[1] < VH + 10) Q.labels.push({ x: lp[0], y: lp[1] + 10, text: labelFor[b.id] });
+    if(lp[0] > -70 && lp[0] < VW + 70 && lp[1] > -20 && lp[1] < VH + 10) Q.labels.push({ x: lp[0], y: lp[1] + 10, text: labelFor[b.id], w: c.measureText(labelFor[b.id]).width + 12 });
   });
   Q_BOOTH.forEach((bt) => {
     const lp = proj(bt.x + 0.45, bt.y + 1.3, 0);
-    if(lp[0] > -40 && lp[0] < VW + 40 && lp[1] < VH) Q.labels.push({ x: lp[0], y: lp[1] + 6, text: "HELP BOOTH" });
+    if(lp[0] > -40 && lp[0] < VW + 40 && lp[1] < VH) Q.labels.push({ x: lp[0], y: lp[1] + 6, text: "HELP BOOTH", w: c.measureText("HELP BOOTH").width + 12 });
   });
   /* atmosphere tint */
-  if(tod === "night") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(10,14,48,.40)");
+  if(tod === "night") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(10,14,48,.34)");
   else if(tod === "dusk") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(120,50,90,.16)");
   else if(tod === "morning") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(255,190,90,.07)");
   /* glow + clock + flag + status + smoke + sparkle */
@@ -1468,6 +1615,13 @@ function qDraw(){
   const vg2 = c.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VH * 0.98);
   vg2.addColorStop(0, "rgba(8,8,12,0)"); vg2.addColorStop(1, "rgba(8,8,12,.20)");
   c.fillStyle = vg2; c.fillRect(0, 0, VW, VH);
+  /* pass 3: labels step down instead of sitting on each other */
+  Q.labels.sort((a, b2) => a.y - b2.y);
+  for(let i = 1; i < Q.labels.length; i++){
+    const prev = Q.labels[i - 1], cur = Q.labels[i];
+    const overlapX = cur.x - (cur.w || 90) / 2 < prev.x + (prev.w || 90) / 2 && prev.x - (prev.w || 90) / 2 < cur.x + (cur.w || 90) / 2;
+    if(overlapX && cur.y - prev.y < 16) cur.y = prev.y + 16;
+  }
   Q.labels.forEach((l) => qLabel(l.x, l.y, l.text));
 }
 /* ---------- movement + camera (locked follow) ---------- */
