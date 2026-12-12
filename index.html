@@ -454,7 +454,13 @@
         <option value="approvals">Approvals inbox</option>
         <option value="channels">Channels</option>
         <option value="pipeline">Content pipeline</option>
+        <option value="recent">Recent content posted</option>
+        <option value="calendar">Content calendar</option>
+        <option value="insights">Insights</option>
+        <option value="notifications">Notifications</option>
+        <option value="rewards">Rewards</option>
         <option value="research">Research bank</option>
+        <option value="connections">Connections</option>
       </select>
     </div>
     <div id="clip-body"><p class="muted">Loading…</p></div>
@@ -3475,7 +3481,7 @@ const DEMO_HADOS = {
 const DEMO_HADOS_BODY = { provisioned: true, generatedAt: "2026-12-12T00:00:00Z", refreshedBy: "demo", ageSeconds: 3600, stale: false, snapshot: DEMO_HADOS };
 
 /* ---- CLIP-001 scoped operator console (ADMIN-0013) ----
-   One view, five areas, switched by the area dropdown (one focus
+   One view, areas switched by the area dropdown (one focus
    per screen). A scoped operator session (me.scope "operator")
    renders only this view; the gate and every other view stay
    unrendered for her, and the /api/clip routes enforce the same
@@ -3491,7 +3497,7 @@ const DEMO_HADOS_BODY = { provisioned: true, generatedAt: "2026-12-12T00:00:00Z"
    permission calls, pipeline judgments. A gap in the data is
    flagged for the lane, never typed in. */
 let clipSection = "engine";
-let clipData = { engine: null, approvals: null, channels: null, pipeline: null, research: null };
+let clipData = { engine: null, approvals: null, channels: null, pipeline: null, research: null, campaigns: null, rewards: null, notifications: null, calendar: null, recent: null, insights: null, connections: null };
 let clipPipeState = "all", clipPipeChannel = "all", clipBank = "all", clipQuery = "";
 const CLIP_CHECKLIST = [
   ["framing_hook", "Framing hook"],
@@ -3579,11 +3585,18 @@ async function loadClipAll(){
   clipData.channels = await grab("/api/clip/channels");
   clipData.pipeline = await grab("/api/clip/pipeline");
   clipData.research = await grab("/api/clip/research");
+  clipData.campaigns = await grab("/api/clip/campaigns");
+  clipData.rewards = await grab("/api/clip/rewards");
+  clipData.notifications = await grab("/api/clip/notifications");
+  clipData.calendar = await grab("/api/clip/calendar");
+  clipData.recent = await grab("/api/clip/recent");
+  clipData.insights = await grab("/api/clip/insights");
+  clipData.connections = await grab("/api/clip/connections");
   renderClip();
 }
 async function clipReload(area){
   if(demoMode){ renderClip(); return; }
-  const paths = { engine: "/api/clip/engine", approvals: "/api/clip/approvals", channels: "/api/clip/channels", pipeline: "/api/clip/pipeline", research: "/api/clip/research" };
+  const paths = { engine: "/api/clip/engine", approvals: "/api/clip/approvals", channels: "/api/clip/channels", pipeline: "/api/clip/pipeline", research: "/api/clip/research", campaigns: "/api/clip/campaigns", rewards: "/api/clip/rewards", notifications: "/api/clip/notifications", calendar: "/api/clip/calendar", recent: "/api/clip/recent", insights: "/api/clip/insights", connections: "/api/clip/connections" };
   try{ clipData[area] = await api(paths[area]); }
   catch(e){ if(e.status === 503) clipData[area] = { __np: true }; }
   renderClip();
@@ -3606,6 +3619,12 @@ function renderClip(){
   else if(clipSection === "approvals") body.innerHTML = clipApprovalsHtml();
   else if(clipSection === "channels") body.innerHTML = clipChannelsHtml();
   else if(clipSection === "pipeline") body.innerHTML = clipPipelineHtml();
+  else if(clipSection === "recent") body.innerHTML = clipRecentHtml();
+  else if(clipSection === "calendar") body.innerHTML = clipCalendarHtml();
+  else if(clipSection === "insights") body.innerHTML = clipInsightsHtml();
+  else if(clipSection === "notifications") body.innerHTML = clipNotificationsHtml();
+  else if(clipSection === "rewards") body.innerHTML = clipRewardsHtml();
+  else if(clipSection === "connections") body.innerHTML = clipConnectionsHtml();
   else body.innerHTML = clipResearchHtml();
   clipWire();
 }
@@ -3630,6 +3649,7 @@ function clipEngineHtml(){
       h += `<div class="card"><h3 class="mlabel-h">Health items</h3>${b.health.map((x) => `<div class="row"><div><strong>${escHtml(x.legName)}</strong><div class="meta">${escHtml(x.state)}${x.since ? " since " + fmtWhen(x.since) : ""}</div></div></div>`).join("")}</div>`;
     }
   }
+  if(e.seeded) h += clipControlsHtml(b);
   if(b.queue){
     if(b.queue.provisioned === false){
       h += `<div class="card"><h3 class="mlabel-h">Command queue</h3><p class="muted" style="margin:0">The shared command store (engine_commands) waits on migration 008, which is Hayden's to run. Open queue items appear here once it lands. The lane's Command Queue record in the Drive coordination folder stays the record of truth between the two Muses.</p></div>`;
@@ -3702,6 +3722,7 @@ function clipChannelsHtml(){
       <div class="meta">${escHtml(c.platform)} · Niche unit: ${escHtml(c.nicheUnit)}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}</div>
       <div class="meta">${c.createdOn ? "Created " + escHtml(c.createdOn) : "Creation date not recorded"}${c.creationRoute ? " · Route: " + escHtml(c.creationRoute) : ""} · Warm-up: ${escHtml(c.warmupState)}</div></div></div>
       ${optEntries.length ? `<div class="meta" style="margin-top:8px">Optimization: ${optEntries.map(([k, v]) => escHtml(k) + ": " + (v === true || v === "done" ? "done" : "open")).join(" · ")}</div>` : ""}
+      ${(c.crossPosts || []).length ? `<div class="meta" style="margin-top:6px">Cross posts to: ${c.crossPosts.map(escHtml).join(", ")}</div>` : ""}
       ${clipAnalyticsHtml(c.analytics)}
       ${perf.monitoredClips ? `<div class="meta" style="margin-top:6px">Monitoring rollup (latest checkpoint per clip): ${perf.monitoredClips} clip${perf.monitoredClips === 1 ? "" : "s"} · ${perf.views} views · ${perf.likes} likes · ${perf.comments} comments · ${perf.shares} shares · ${perf.saves} saves</div>` : '<div class="meta" style="margin-top:6px">No monitored clips on this channel yet.</div>'}
       ${c.source ? `<div class="meta" style="margin-top:6px">Record source: ${escHtml(c.source)}${c.syncedAt ? " · synced " + escHtml(clipAgeText(c.syncedAt) || fmtWhen(c.syncedAt)) : ""}</div>` : ""}
@@ -3747,7 +3768,7 @@ function clipCardHtml(c, chanLabel){
   const pk = c.postingPacket || {};
   let h = `<div class="card">
     <div class="row" style="padding:0;border:none"><div><strong>${escHtml(c.sourceTitle || "Untitled source piece")}</strong><span class="tag">${escHtml(c.state)}</span>${c.laneClipId ? `<span class="tag mono">${escHtml(c.laneClipId)}</span>` : ""}
-    <div class="meta">${escHtml(chanLabel(c.channelId))}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}${c.highlightWindow ? " · Window: " + escHtml(c.highlightWindow) : ""}${c.stateEnteredAt ? " · In this state since " + fmtWhen(c.stateEnteredAt) : ""}${c.source ? " · Source: " + escHtml(c.source) : ""}</div>
+    <div class="meta">${escHtml(chanLabel(c.channelId))}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}${c.highlightWindow ? " · Window: " + escHtml(c.highlightWindow) : ""}${c.stateEnteredAt ? " · In this state since " + fmtWhen(c.stateEnteredAt) : ""}${c.source ? " · Source: " + escHtml(c.source) : ""} · Campaign: ${c.campaignName ? escHtml(c.campaignName) : "not stated yet"}</div>
     ${c.sourceUrl ? `<div class="meta">Source: <a href="${escHtml(c.sourceUrl)}" target="_blank" rel="noopener">${escHtml(c.sourceUrl)}</a></div>` : ""}</div></div>`;
   if(c.state === "KILLED") h += `<p class="meta" style="margin:8px 0 0">Killed ${fmtWhen(c.killedAt)} by ${escHtml(c.killedBy || "")}. Reason: ${escHtml(c.killReason || "")}</p>`;
   if(c.state === "PULLED") h += `<p class="meta" style="margin:8px 0 0">Pulled ${fmtWhen(c.pulledAt)}: the creator's permission status was recorded DENIED.</p>`;
@@ -3812,7 +3833,278 @@ function clipResearchHtml(){
   return h;
 }
 
+/* ---- Amendment v1.1 (suite spec Section 6A) renderers ----
+   Integrated into this console, not a separate dashboard:
+   recent content, the visual calendar, insights with the
+   summed total, notifications (serious first), rewards
+   (program connections plus campaigns), the scoped Standard
+   11 connections page, and the engine controls bar. Every
+   figure arrives from the sync or the engine store; the only
+   actions here are judgments, same as the rest of the view. */
+let clipCmdTarget = "master", clipCmdTemplate = null, clipCalCursor = null;
+let clipPendingKey = null, clipPendingSig = "";
+function clipKeyFor(sig){
+  if(clipPendingKey && clipPendingSig === sig) return clipPendingKey;
+  clipPendingKey = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "k-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  clipPendingSig = sig;
+  return clipPendingKey;
+}
+function clipAmendmentWaitingHtml(area){
+  return `<div class="card"><strong>Waiting on the amendment store.</strong>
+    <p class="muted" style="margin:6px 0 0">Migration 012 (campaigns, rewards programs, and notifications) has not run in the shared project yet, so ${escHtml(area)} has no store to read. Nothing is shown in its place.</p></div>`;
+}
+function clipTimeText(iso){
+  const d = new Date(iso);
+  if(Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+/* Area 8: the controls bar. It renders its honest state from
+   the payload: waiting on the engine seed, waiting on the
+   command store (migration 008), or live. The live shape
+   reuses the merged Engine Controls patterns (standing
+   presets, the emblem target carousel, the status strip, the
+   ledger, LEG STATUS), scoped to CLIP-001: every issue and
+   every leg control posts to the scoped routes, which refuse
+   any other engine server-side. */
+function clipControlsHtml(b){
+  const ctl = b.controls || { state: "unknown", canIssue: false, note: "The command store state could not be read, so the controls bar stays in its waiting state." };
+  if(ctl.state !== "live"){
+    return `<div class="card"><h3 class="mlabel-h">Controls bar</h3>
+      <p class="muted" style="margin:0 0 10px">${escHtml(ctl.note || "")}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${STANDING_PRESETS.map((p) => `<button type="button" class="btn ghost small" disabled>${escHtml(p.label)}</button>`).join("")}</div>
+      <p class="muted" style="margin:10px 0 0">The bar renders disabled until the engine side opens it; nothing can issue from this console in this state.</p></div>`;
+  }
+  const legs = b.legs || [];
+  const targets = [{ target: "master", name: "Master Assistant", state: null, halt: "running" },
+    ...legs.map((l) => ({ target: l.legKey, name: l.name, leg: l, state: l.state, halt: l.haltState || "running" }))];
+  if(!targets.some((t) => t.target === clipCmdTarget)) clipCmdTarget = "master";
+  const items = (b.queue && b.queue.items) || [];
+  const counts = {};
+  for(const c of items) counts[c.status] = (counts[c.status] || 0) + 1;
+  let h = `<div class="card"><h3 class="mlabel-h">Controls bar</h3>
+    <p class="muted" style="margin:0">${escHtml(ctl.note || "")}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${STANDING_PRESETS.map((p, i) => `<button type="button" class="btn ghost small" data-clip-preset="${i}">${escHtml(p.label)}</button>`).join("")}</div>
+    <div class="cmd-emblems" role="listbox" aria-label="Command target">${targets.map((t) => `<button type="button" class="cmd-emblem ${emblemStateClass(t)}${t.target === clipCmdTarget ? " on" : ""}" role="option" aria-selected="${t.target === clipCmdTarget ? "true" : "false"}" data-clip-target="${escHtml(t.target)}" title="${escHtml(t.name)}" aria-label="Command target: ${escHtml(t.name)}"><span class="glyph">${t.target === "master" ? glyphSVG("core") : legGlyphHtml(t.leg)}</span><span class="emblem-name">${escHtml(t.name)}</span></button>`).join("")}</div>
+    <label for="clip-cmd-text">Command</label>
+    <textarea id="clip-cmd-text" placeholder="Type the command exactly as the leg should receive it"></textarea>
+    <div style="margin-top:12px"><button type="button" class="btn" id="clip-cmd-issue">Issue command</button></div>
+    <div class="cmd-strip"><span class="lbl">Commands for CLIP-001:</span>${CMD_STATUS_ORDER.map((s) => { const n = counts[s] || 0; const hot = (s === "failed" || s === "blocked") && n > 0; return `<span class="tag" ${hot ? 'style="color:var(--bad);border-color:var(--bad)"' : ""}>${s[0].toUpperCase() + s.slice(1)} ${n}</span>`; }).join("")}</div>`;
+  h += items.length ? `<h4 class="mlabel-h" style="margin:14px 0 4px">Command ledger</h4>` + items.slice(0, 10).map((c) => `<div class="row"><div><span class="tag">${escHtml(c.target === "master" ? "Master Assistant" : c.target)}</span><div style="margin-top:6px"><strong style="font-weight:600">${escHtml(c.text)}</strong></div><div class="meta">Issued by ${escHtml(c.issuedBy || "unknown")}${c.issuedAt ? " · " + fmtWhen(c.issuedAt) : ""}${c.resultNote ? "<br>" + escHtml(c.resultNote) : ""}</div><div style="margin-top:6px">${cmdStatusHtml(c)}</div></div></div>`).join("") : '<p class="muted" style="margin:10px 0 0">No commands yet for CLIP-001.</p>';
+  h += `<h4 class="mlabel-h" style="margin:16px 0 4px">Leg status</h4>` + legs.map((l) => `<div class="row"><div><strong>${escHtml(l.name)}</strong><div class="meta">${escHtml(l.legKey)} · ${escHtml(l.haltState && l.haltState !== "running" ? l.haltState : (l.state || "no state yet"))}</div></div>
+      <span style="display:flex;gap:6px;flex:none">
+        <button type="button" class="btn ghost small" data-clip-legctl="${escHtml(l.legKey)}" data-action="stop">Stop</button>
+        <button type="button" class="btn ghost small" data-clip-legctl="${escHtml(l.legKey)}" data-action="pause">Pause</button>
+        <button type="button" class="btn ghost small" data-clip-legctl="${escHtml(l.legKey)}" data-action="play">Play</button>
+        <button type="button" class="btn ghost small" data-clip-legctl="${escHtml(l.legKey)}" data-action="reset">Reset</button>
+      </span></div>`).join("")
+    + `<p class="muted" style="margin:8px 0 0;font-size:13px">Reset restores the leg's calibration baseline and asks for a second confirmation first. A leg with no baseline on file refuses, and nothing is written.</p></div>`;
+  return h;
+}
+
+/* Area 2: recent content posted. */
+function clipRecentHtml(){
+  const b = clipData.recent;
+  if(!b) return clipLoadFailHtml();
+  if(b.__np) return clipWaitingHtml();
+  let h = clipSyncLineHtml(b.sync, "recent content");
+  const items = b.items || [];
+  if(!items.length) h += '<div class="card"><p class="muted" style="margin:0">Nothing has posted yet. Posted clips appear here from the sync with their platforms, their owning account, and their campaign.</p></div>';
+  h += items.map((it) => `<div class="card"><div><strong>${escHtml(it.title || "Untitled source piece")}</strong>${it.laneClipId ? `<span class="tag mono">${escHtml(it.laneClipId)}</span>` : ""}
+    <div class="meta">Posted ${fmtWhen(it.postedAt)} · Owning account: ${escHtml(it.channelLabel || "No channel")}${it.channelName ? " (" + escHtml(it.channelName) + ")" : ""}</div>
+    <div class="meta">Platforms: ${(it.platforms || []).map(escHtml).join(", ") || "not recorded"} · Campaign: ${it.campaignName ? escHtml(it.campaignName) : "not stated yet"}</div>
+    ${it.postedUrl ? `<div class="meta"><a href="${escHtml(it.postedUrl)}" target="_blank" rel="noopener">View the live post</a></div>` : ""}</div></div>`).join("");
+  return h;
+}
+
+/* Area 5: the visual content calendar, a month grid over the
+   derived entries plus the month's entries in order. */
+function clipMonthOf(iso){ return String(iso || "").slice(0, 7); }
+function clipCalendarHtml(){
+  const b = clipData.calendar;
+  if(!b) return clipLoadFailHtml();
+  if(b.__np) return clipWaitingHtml();
+  const entries = b.entries || [];
+  let h = clipSyncLineHtml(b.sync, "the calendar");
+  if(!entries.length){
+    h += '<div class="card"><p class="muted" style="margin:0">Nothing is scheduled or posted yet. The calendar is a view over the pipeline records: scheduled clips and posted clips appear here from the sync, with their timestamps.</p></div>';
+    return h;
+  }
+  if(!clipCalCursor || !entries.some((e) => clipMonthOf(e.at) === clipCalCursor)) clipCalCursor = clipMonthOf(entries[entries.length - 1].at);
+  const parts = clipCalCursor.split("-").map(Number);
+  const yy = parts[0], mm = parts[1];
+  const first = new Date(Date.UTC(yy, mm - 1, 1));
+  const daysInMonth = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  const startDow = first.getUTCDay();
+  const monthName = first.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const byDay = new Map();
+  for(const e of entries){
+    if(clipMonthOf(e.at) !== clipCalCursor) continue;
+    const d = Number(String(e.at).slice(8, 10));
+    const l = byDay.get(d) || [];
+    l.push(e);
+    byDay.set(d, l);
+  }
+  let cells = "";
+  for(let i = 0; i < startDow; i++) cells += '<div style="border:1px solid transparent;min-height:64px"></div>';
+  for(let d = 1; d <= daysInMonth; d++){
+    const dayEntries = byDay.get(d) || [];
+    cells += `<div style="border:1px solid var(--border);border-radius:8px;padding:6px;min-height:64px"><div style="font-weight:600;font-size:12px">${d}</div>${dayEntries.map((e) => `<div style="font-size:11px;margin-top:4px;border-left:2px solid ${e.kind === "posted" ? "var(--ok)" : "var(--pending)"};padding-left:5px" title="${escHtml(e.title || "")}"><strong>${e.kind === "posted" ? "Posted" : "Scheduled"}</strong> ${escHtml(clipTimeText(e.at))}<br>${escHtml(e.platform || "")}${e.campaignName ? " · " + escHtml(e.campaignName) : ""}</div>`).join("")}</div>`;
+  }
+  h += `<div class="card"><div class="row" style="padding:0;border:none"><div><strong style="font-size:16px">${escHtml(monthName)}</strong><div class="meta">Posted and upcoming, through what channel and platform, for what campaign, from the pipeline records.</div></div>
+    <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" data-clip-cal="prev">Previous month</button><button type="button" class="btn ghost small" data-clip-cal="next">Next month</button></span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px">${cells}</div></div>`;
+  const monthEntries = entries.filter((e) => clipMonthOf(e.at) === clipCalCursor);
+  h += `<div class="card"><h3 class="mlabel-h">This month, in order</h3>${monthEntries.length ? monthEntries.map((e) => `<div class="row"><div><strong>${escHtml(e.title || "Untitled source piece")}</strong><span class="tag">${e.kind === "posted" ? "Posted" : "Scheduled"}</span><div class="meta">${fmtWhen(e.at)} · ${escHtml(e.channelLabel || "No channel")} · ${escHtml(e.platform || "")} · Campaign: ${e.campaignName ? escHtml(e.campaignName) : "not stated yet"}${e.schedulerOfRecord ? " · Scheduler: " + escHtml(e.schedulerOfRecord) : ""}</div></div></div>`).join("") : '<p class="muted" style="margin:0">Nothing in this month.</p>'}</div>`;
+  return h;
+}
+
+/* Area 4: insights per channel, and the one total page. */
+function clipInsightsHtml(){
+  const b = clipData.insights;
+  if(!b) return clipLoadFailHtml();
+  if(b.__np) return clipWaitingHtml();
+  const t = b.totals || {};
+  const num = (v) => (v != null ? Number(v).toLocaleString("en-US") : "0");
+  let h = clipSyncLineHtml(b.sync, "insights");
+  if(b.analyticsProvisioned === false) h += `<div class="card"><p class="muted" style="margin:0">Channel analytics snapshots are waiting on migration 011 (the auto-sync store). Monitoring figures still show; no snapshot totals are claimed in their place.</p></div>`;
+  h += `<div class="card"><h3 class="mlabel-h">Total insights, all channels and platforms</h3>
+    <p style="margin:0 0 6px;font-size:15px">${num(t.subscribers)} subscribers · ${num(t.followers)} followers · ${num(t.totalViews)} total views · ${num(t.totalLikes)} total likes · ${num(t.videosCount)} videos</p>
+    <p class="muted" style="margin:0">Monitoring totals (latest checkpoint per clip): ${num(t.views)} views · ${num(t.likes)} likes · ${num(t.comments)} comments · ${num(t.shares)} shares · ${num(t.saves)} saves across ${t.monitoredClips || 0} monitored clips.</p>
+    <p class="muted" style="margin:6px 0 0">Totals sum the latest analytics snapshot per channel. ${t.channelsWithSnapshots || 0} of ${t.channelCount || 0} channels have a snapshot; a channel without one contributes nothing, so a partial total is never dressed as complete. Platforms: ${(t.platforms || []).map(escHtml).join(", ") || "none yet"}.</p></div>`;
+  h += (b.perChannel || []).map((c) => `<div class="card"><div><strong style="font-size:16px">${escHtml(c.name || c.handle || "Channel")}</strong>${c.handle ? `<span class="tag mono">${escHtml(c.handle)}</span>` : ""}<div class="meta">${escHtml(c.platform || "")}</div></div>
+    ${clipAnalyticsHtml(c.analytics)}
+    ${c.performance && c.performance.monitoredClips ? `<div class="meta" style="margin-top:6px">Monitoring rollup: ${c.performance.monitoredClips} clip(s) · ${c.performance.views} views · ${c.performance.likes} likes · ${c.performance.comments} comments · ${c.performance.shares} shares · ${c.performance.saves} saves</div>` : '<div class="meta" style="margin-top:6px">No monitored clips on this channel yet.</div>'}
+  </div>`).join("");
+  if(!(b.perChannel || []).length) h += '<div class="card"><p class="muted" style="margin:0">No channels yet, so there are no insights to sum. Channels and their snapshots arrive from the sync.</p></div>';
+  return h;
+}
+
+/* Area 6: content updates and notifications. Serious events
+   sit at the top in a banner and carry the word SERIOUS on
+   every row; the ordering itself is the server's (strikes
+   first). Severity is never carried by color alone. */
+function clipNotificationsHtml(){
+  const b = clipData.notifications;
+  if(!b) return clipLoadFailHtml();
+  if(b.__np) return clipWaitingHtml();
+  if(b.provisioned === false) return clipAmendmentWaitingHtml("Notifications");
+  const items = b.notifications || [];
+  const counts = b.counts || { seriousOpen: 0, open: 0, total: items.length };
+  let h = clipSyncLineHtml(b.sync, "notifications");
+  if(counts.seriousOpen > 0){
+    h += `<div class="card" style="border-color:var(--bad)"><strong style="color:var(--bad)">SERIOUS: ${counts.seriousOpen} serious event${counts.seriousOpen === 1 ? "" : "s"} open, copyright strikes first.</strong><p class="muted" style="margin:6px 0 0">Serious events are copyright strikes, removals, and distribution limits, plus anything the lane files as serious. They stay at the top of this list until they are resolved.</p></div>`;
+  }
+  if(!items.length) h += '<div class="card"><p class="muted" style="margin:0">No content events on record. Copyright strikes, claims, removals, and distribution limits land here from the sync the day they are observed.</p></div>';
+  h += items.map((n) => {
+    const serious = n.severity === "serious";
+    return `<div class="card"${serious ? ' style="border-color:var(--bad)"' : ""}>
+      <div><strong>${escHtml(n.eventLabel)}</strong>${serious ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">SERIOUS</span>' : '<span class="tag">standard</span>'}<span class="tag">${escHtml(n.state)}</span>
+      <div class="meta">${fmtWhen(n.observedAt)}${n.channelLabel ? " · " + escHtml(n.channelLabel) : ""}${n.platform ? " · " + escHtml(n.platform) : ""}${n.laneClipId ? " · Clip " + escHtml(n.laneClipId) : ""}${n.sourceText ? " · Read from " + escHtml(n.sourceText) : ""}</div>
+      ${n.detail ? `<p style="margin:8px 0 0">${escHtml(n.detail)}</p>` : ""}
+      ${n.stateChangedBy ? `<div class="meta" style="margin-top:6px">State set by ${escHtml(n.stateChangedBy)} · ${fmtWhen(n.stateChangedAt)}</div>` : ""}
+      <div style="display:flex;gap:8px;margin-top:10px">
+        ${n.state === "open" ? `<button type="button" class="btn ghost small" data-clip-notif="${escHtml(n.id)}" data-naction="acknowledge">Acknowledge</button>` : ""}
+        ${n.state !== "resolved" ? `<button type="button" class="btn ghost small" data-clip-notif="${escHtml(n.id)}" data-naction="resolve">Resolve</button>` : ""}
+        ${n.state !== "open" ? `<button type="button" class="btn ghost small" data-clip-notif="${escHtml(n.id)}" data-naction="reopen">Reopen</button>` : ""}
+      </div></div></div>`;
+  }).join("");
+  return h;
+}
+
+/* Areas 1 and 7: rewards program connections and campaigns. */
+function clipCampaignRowHtml(c){
+  const chanText = (c.channels || []).map((x) => (typeof x === "string" ? x : (x.handle || x.name || x.channel || ""))).filter(Boolean).join(", ");
+  const contentText = (c.content || []).map((x) => (typeof x === "string" ? x : (x.title || x.clip_id || ""))).filter(Boolean).join(", ");
+  return `<div class="row"><div><strong>${escHtml(c.name)}</strong><span class="tag">${escHtml(c.status)}</span>${c.type ? `<span class="tag">${escHtml(c.type)}</span>` : ""}${c.rewardsProgramName ? `<span class="tag">${escHtml(c.rewardsProgramName)}</span>` : ""}
+    <div class="meta">${c.startsOn || c.endsOn ? "Window: " + escHtml(c.startsOn || "?") + " to " + escHtml(c.endsOn || "?") : (c.windowText ? "Window: " + escHtml(c.windowText) : "No window recorded")}</div>
+    ${chanText ? `<div class="meta">Channels: ${escHtml(chanText)}</div>` : ""}
+    ${(c.platforms || []).length ? `<div class="meta">Platforms: ${c.platforms.map(escHtml).join(", ")}</div>` : ""}
+    ${contentText ? `<div class="meta">Content: ${escHtml(contentText)}</div>` : ""}
+    ${c.goalTerms ? `<div class="meta">Goal and terms: ${escHtml(c.goalTerms)}</div>` : ""}</div></div>`;
+}
+function clipRewardsHtml(){
+  const b = clipData.rewards;
+  if(!b) return clipLoadFailHtml();
+  if(b.__np) return clipWaitingHtml();
+  if(b.provisioned === false) return clipAmendmentWaitingHtml("Rewards");
+  let h = clipSyncLineHtml(b.sync, "rewards");
+  const programs = b.programs || [];
+  h += `<div class="card"><h3 class="mlabel-h">Rewards program connections</h3>` + (programs.length ? programs.map((p) => `<div class="row"><div><strong>${escHtml(p.programName)}</strong>${p.connectionStatus === "connected" ? '<span class="tag" style="color:var(--ok);border-color:var(--ok)">Connected</span>' : p.connectionStatus === "blocked" ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">Blocked</span>' : '<span class="tag">Not connected</span>'}
+    <div class="meta">${p.accountIdentity ? "Account: " + escHtml(p.accountIdentity) : "Account identity not recorded"}${p.programStatus ? " · Program status: " + escHtml(p.programStatus) : ""}${p.syncedAt ? " · Synced " + escHtml(clipAgeText(p.syncedAt) || fmtWhen(p.syncedAt)) : ""}</div>
+    ${p.blocker ? `<div class="meta" style="color:var(--warn)">Blocker: ${escHtml(p.blocker)}</div>` : ""}</div></div>`).join("") : '<p class="muted" style="margin:0">No rewards program has synced yet. Whop creator rewards and any other content or creator rewards program the lane joins appear here with their connection state, account identity, and program status, from the sync.</p>') + "</div>";
+  const active = b.activeCampaigns || [];
+  h += `<div class="card"><h3 class="mlabel-h">Active rewards campaigns (${active.length})</h3>` + (active.length ? active.map((c) => clipCampaignRowHtml(c)).join("") : '<p class="muted" style="margin:0">No rewards campaign is active right now.</p>') + "</div>";
+  const all = (clipData.campaigns && clipData.campaigns.campaigns) || [];
+  h += `<div class="card"><h3 class="mlabel-h">All campaigns (${all.length})</h3>` + (all.length ? all.map((c) => clipCampaignRowHtml(c)).join("") : '<p class="muted" style="margin:0">No campaigns on record yet. Campaigns land here from the sync; every clip carries its campaign name, or NONE stated.</p>') + "</div>";
+  return h;
+}
+
+/* Area 9: the scoped connections page, Standard 11. States
+   are visually distinct and named in words; an Available
+   entry always carries its setup link, an Unavailable entry
+   always carries its reason, and there are no dead buttons. */
+function clipConnectionsHtml(){
+  const b = clipData.connections;
+  if(!b) return clipLoadFailHtml();
+  if(b.__np) return clipWaitingHtml();
+  let h = `<p class="muted" style="margin:0 0 12px">${escHtml(b.stateNote || "")}</p>`;
+  h += (b.groups || []).map((g) => `<div class="card"><h3 class="mlabel-h">${escHtml(g.label)}</h3>${(g.items || []).map((c) => {
+    const stateTag = c.standard11 === "connected" ? '<span class="tag" style="color:var(--ok);border-color:var(--ok)">Connected</span>' : c.standard11 === "available" ? '<span class="tag" style="color:var(--pending);border-color:var(--pending)">Available</span>' : '<span class="tag">Unavailable</span>';
+    return `<div class="row"><div><strong>${escHtml(c.name)}</strong>${stateTag}<div class="meta">${escHtml(c.note || "")}</div>${c.standard11 === "unavailable" && c.reason ? `<div class="meta">Why: ${escHtml(c.reason)}</div>` : ""}</div>
+    ${c.standard11 === "available" && c.setupUrl ? `<a class="btn ghost small" href="${escHtml(c.setupUrl)}" target="_blank" rel="noopener" style="flex:none">Set up</a>` : ""}
+    ${c.standard11 === "connected" && c.manageUrl ? `<a class="btn ghost small" href="${escHtml(c.manageUrl)}" target="_blank" rel="noopener" style="flex:none">Open</a>` : ""}</div>`;
+  }).join("")}</div>`).join("");
+  return h;
+}
+
+/* Wiring for the amendment areas (called at the top of
+   clipWire, so every render carries it). */
+function clipWireAmendment(){
+  document.querySelectorAll("[data-clip-preset]").forEach((btn) => btn.addEventListener("click", () => {
+    const p = STANDING_PRESETS[Number(btn.dataset.clipPreset)];
+    if(!p) return;
+    clipCmdTemplate = p.template || null;
+    if(p.target) clipCmdTarget = p.target;
+    renderClip();
+    const el = $("clip-cmd-text");
+    if(el){ el.value = p.text; el.focus(); }
+  }));
+  document.querySelectorAll("[data-clip-target]").forEach((btn) => btn.addEventListener("click", () => {
+    const draftEl = $("clip-cmd-text");
+    const draft = draftEl ? draftEl.value : null;
+    clipCmdTarget = btn.dataset.clipTarget;
+    renderClip();
+    const el = $("clip-cmd-text");
+    if(el && draft != null) el.value = draft;
+  }));
+  const issueBtn = $("clip-cmd-issue");
+  if(issueBtn) issueBtn.addEventListener("click", () => {
+    const textEl = $("clip-cmd-text");
+    const text = textEl ? textEl.value.trim() : "";
+    if(!text){ clipNotice("Write the command first; a preset tap alone never issues.", true); return; }
+    const sig = "CLIP-001|" + clipCmdTarget + "|" + (clipCmdTemplate || "") + "|" + text;
+    clipPost("/api/clip/commands", { target: clipCmdTarget, command_text: text, template: clipCmdTemplate, idempotency_key: clipKeyFor(sig) }, ["engine"]);
+  });
+  document.querySelectorAll("[data-clip-legctl]").forEach((btn) => btn.addEventListener("click", () => {
+    const action = btn.dataset.action;
+    if(action === "reset" && typeof confirm === "function" && !confirm("Reset this leg to its calibration baseline? Any pause or stop on it clears.")) return;
+    clipPost("/api/clip/legs/control", { leg_key: btn.dataset.clipLegctl, action }, ["engine"]);
+  }));
+  document.querySelectorAll("[data-clip-notif]").forEach((btn) => btn.addEventListener("click", () => {
+    clipPost("/api/clip/notifications/action", { id: btn.dataset.clipNotif, action: btn.dataset.naction }, ["notifications"]);
+  }));
+  document.querySelectorAll("[data-clip-cal]").forEach((btn) => btn.addEventListener("click", () => {
+    if(!clipCalCursor) return;
+    const parts = clipCalCursor.split("-").map(Number);
+    const d = new Date(Date.UTC(parts[0], parts[1] - 1 + (btn.dataset.clipCal === "next" ? 1 : -1), 1));
+    clipCalCursor = d.toISOString().slice(0, 7);
+    renderClip();
+  }));
+}
+
 function clipWire(){
+  clipWireAmendment();
   document.querySelectorAll("[data-clip-goto]").forEach((btn) => btn.addEventListener("click", () => { clipSection = btn.dataset.clipGoto; renderClip(); }));
   const stageBtn = $("clip-stage-btn");
   if(stageBtn) stageBtn.addEventListener("click", () => clipPost("/api/clip/approvals", {
@@ -3923,6 +4215,61 @@ const DEMO_CLIP = {
     { id: "demo-r2", bank: "clip_format", title: "Sample format hypothesis", payload: { hook_type: "question", platform: "YouTube Shorts" }, sourceLinks: [], figures: {}, dateObserved: "2026-12-10", evidenceState: "hypothesis", createdFrom: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-10T10:30:00Z", updatedAt: "2026-12-10T10:30:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:00:00Z" },
   ] },
 };
+
+/* ---- Amendment demo extensions (Section 6A): the fictional
+   cast grows the nine additions. The controls bar demos in its
+   honest waiting state, matching the demo queue below it,
+   which is unprovisioned on the sample cast. ---- */
+DEMO_CLIP.engine.controls = { state: "waiting_command_store", seeded: true, commandsProvisioned: false, canIssue: false, note: "Live controls ride the engine command ledger; the shared command store (migration 008) has not landed yet, so the bar renders its waiting state, exactly as the engine surface does." };
+DEMO_CLIP.channels.channels[0].crossPosts = ["TikTok", "Instagram"];
+DEMO_CLIP.pipeline.clips[0].campaignName = "NONE";
+DEMO_CLIP.pipeline.clips[1].campaignName = "Sample Rewards Push";
+DEMO_CLIP.campaigns = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, campaigns: [
+  { id: "demo-camp1", name: "Sample Rewards Push", type: "creator rewards", status: "active", startsOn: "2026-12-08", endsOn: "2026-12-22", windowText: null, channels: ["@sampleclips"], platforms: ["YouTube Shorts", "TikTok"], content: ["CLIP-SAMPLE-2"], goalTerms: "Sample terms: rewards per approved clip, as filed.", rewardsProgramId: "demo-p1", rewardsProgramName: "Whop creator rewards (sample)", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z", updatedAt: "2026-12-10T15:30:00Z" },
+  { id: "demo-camp2", name: "Sample Internal Push", type: "internal", status: "ended", startsOn: "2026-11-20", endsOn: "2026-12-01", windowText: null, channels: ["@sampleclips"], platforms: ["YouTube Shorts"], content: [], goalTerms: null, rewardsProgramId: null, rewardsProgramName: null, source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z", updatedAt: "2026-12-10T15:30:00Z" },
+] };
+DEMO_CLIP.rewards = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false },
+  programs: [
+    { id: "demo-p1", programName: "Whop creator rewards (sample)", connectionStatus: "connected", blocker: null, accountIdentity: "@sampleclips", programStatus: "active member", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z", updatedAt: "2026-12-10T15:30:00Z" },
+    { id: "demo-p2", programName: "Sample Blocked Rewards", connectionStatus: "blocked", blocker: "Sample blocker: the program exposes no reachable read from the operator side.", accountIdentity: null, programStatus: null, source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z", updatedAt: "2026-12-10T15:30:00Z" },
+  ],
+  activeCampaigns: [ DEMO_CLIP.campaigns.campaigns[0] ] };
+DEMO_CLIP.notifications = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, counts: { seriousOpen: 1, open: 2, total: 3 }, notifications: [
+  { id: "demo-n1", observedAt: "2026-12-10T08:30:00Z", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", clipId: null, laneClipId: null, eventType: "copyright_strike", eventLabel: "Copyright strike", severity: "serious", detail: "Sample strike on a removed clip. This is sample data.", sourceText: "YouTube Studio (sample)", state: "open", stateChangedBy: null, stateChangedAt: null, source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z" },
+  { id: "demo-n2", observedAt: "2026-12-10T08:00:00Z", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", clipId: "demo-k2", laneClipId: "CLIP-SAMPLE-2", eventType: "claim", eventLabel: "Claim", severity: "standard", detail: "Sample Content ID claim, distribution unaffected.", sourceText: "YouTube Studio (sample)", state: "open", stateChangedBy: null, stateChangedAt: null, source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z" },
+  { id: "demo-n3", observedAt: "2026-12-09T09:00:00Z", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", clipId: null, laneClipId: null, eventType: "program_notice", eventLabel: "Program notice", severity: "standard", detail: "Sample program notice, already resolved.", sourceText: "Whop (sample)", state: "resolved", stateChangedBy: "sample-operator@example.com", stateChangedAt: "2026-12-09T12:00:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z" },
+] };
+DEMO_CLIP.calendar = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, entries: [
+  { clipId: "demo-k2", laneClipId: "CLIP-SAMPLE-2", title: "Sample source piece two", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", campaignName: "Sample Rewards Push", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: "https://example.com/clip/sample-2", state: "MONITORING", kind: "posted", at: "2026-12-09T17:05:00Z" },
+  { clipId: "demo-k4", laneClipId: "CLIP-SAMPLE-4", title: "Sample scheduled piece", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", campaignName: "NONE", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: null, state: "SCHEDULED", kind: "scheduled", at: "2026-12-13T17:00:00Z" },
+] };
+DEMO_CLIP.recent = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, items: [
+  { clipId: "demo-k2", laneClipId: "CLIP-SAMPLE-2", title: "Sample source piece two", postedAt: "2026-12-09T17:05:00Z", postedUrl: "https://example.com/clip/sample-2", state: "MONITORING", channelId: "demo-c1", channelLabel: "@sampleclips", channelName: "Sample Creator Clips", platform: "YouTube Shorts", platforms: ["YouTube Shorts", "TikTok", "Instagram"], campaignName: "Sample Rewards Push" },
+] };
+DEMO_CLIP.insights = { provisioned: true, analyticsProvisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false },
+  perChannel: [
+    { id: "demo-c1", name: "Sample Creator Clips", handle: "@sampleclips", platform: "YouTube Shorts",
+      analytics: { capturedAt: "2026-12-10T14:00:00Z", subscribers: 8200, followers: null, totalViews: 45200, totalLikes: 3100, videosCount: 12, metrics: {}, sourceKind: "live_read", sourceLabel: "Aubrey's Muse sync", reportName: null, reportPeriodStart: null, reportPeriodEnd: null, reportGeneratedAt: null, entryMethod: "claude_sync" },
+      performance: { monitoredClips: 1, views: 5400, likes: 410, comments: 55, shares: 21, saves: 130, clipsWithFigures: 1 } },
+  ],
+  totals: { subscribers: 8200, followers: 0, totalViews: 45200, totalLikes: 3100, videosCount: 12, channelsWithSnapshots: 1, views: 5400, likes: 410, comments: 55, shares: 21, saves: 130, monitoredClips: 1, channelCount: 1, platforms: ["YouTube Shorts"] } };
+DEMO_CLIP.connections = { provisioned: true, standard: "Canonical UI Standard 11 (DEC-0195, as corrected by DEC-0196)", standard11Counts: { connected: 2, available: 2, unavailable: 1, total: 5 },
+  stateNote: "Sample recorded states for the demo cast. A platform reads Connected when the roster sync carries a channel on it; nothing here is a live check.",
+  sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false },
+  groups: [
+    { kind: "platform", label: "Platforms", items: [
+      { name: "YouTube (including Shorts)", kind: "platform", standard11: "connected", setupUrl: null, manageUrl: "https://www.youtube.com", reason: null, note: "The roster sync carries 1 sample channel on this platform." },
+      { name: "TikTok", kind: "platform", standard11: "available", setupUrl: "https://www.tiktok.com", manageUrl: null, reason: null, note: "No channel on this platform is in the synced roster yet (sample)." },
+      { name: "Instagram", kind: "platform", standard11: "available", setupUrl: "https://www.instagram.com", manageUrl: null, reason: null, note: "No channel on this platform is in the synced roster yet (sample)." },
+    ] },
+    { kind: "rewards", label: "Rewards programs", items: [
+      { name: "Whop creator rewards (sample)", kind: "rewards", standard11: "connected", setupUrl: null, manageUrl: "https://whop.com", reason: null, note: "Recorded connected by the rewards sync; account @sampleclips." },
+      { name: "Sample Blocked Rewards", kind: "rewards", standard11: "unavailable", setupUrl: null, manageUrl: null, reason: "Sample blocker: the program exposes no reachable read from the operator side.", note: "The rewards sync recorded this program as blocked (sample)." },
+    ] },
+    { kind: "lane", label: "Lane tools", items: [
+      { name: "Aubrey's Muse sync", kind: "lane", standard11: "connected", setupUrl: null, manageUrl: null, reason: null, note: "Sample: the recorded-state bridge is landing data." },
+    ] },
+  ] };
 const PAL_VIEWS = [
   ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
   ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
