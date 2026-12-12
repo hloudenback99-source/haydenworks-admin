@@ -3482,7 +3482,14 @@ const DEMO_HADOS_BODY = { provisioned: true, generatedAt: "2026-12-12T00:00:00Z"
    scope server-side. Field names follow the lane's data feed
    (doc 08, DATA FEED REQUIREMENTS): the pipeline board, channel
    records, monitoring views, and research bank read that shape.
-   Demo mode renders DEMO_CLIP only; a real session never sees it. */
+   Demo mode renders DEMO_CLIP only; a real session never sees it.
+   Auto-sync (Hayden's ruling Dec 12, 2026, ADMIN-CLIP-AUTOSYNC-
+   DESIGN-v1): every record in the data areas arrives from
+   Aubrey's Muse sync (live reads and analytics reports) and
+   carries its provenance; there are no data-entry forms in this
+   view. The operator's work here is decisions: approvals,
+   permission calls, pipeline judgments. A gap in the data is
+   flagged for the lane, never typed in. */
 let clipSection = "engine";
 let clipData = { engine: null, approvals: null, channels: null, pipeline: null, research: null };
 let clipPipeState = "all", clipPipeChannel = "all", clipBank = "all", clipQuery = "";
@@ -3517,6 +3524,52 @@ function clipWaitingHtml(){
 }
 function clipLoadFailHtml(){
   return '<div class="card"><p class="muted" style="margin:0">This area could not load. Try again in a moment.</p></div>';
+}
+function clipAgeText(iso){
+  if(!iso) return "";
+  const ms = Date.now() - new Date(iso).getTime();
+  if(!Number.isFinite(ms) || ms < 0) return "";
+  const mins = Math.floor(ms / 60000);
+  if(mins < 1) return "just now";
+  if(mins < 60) return mins + " min ago";
+  const hrs = Math.floor(mins / 60);
+  if(hrs < 48) return hrs + (hrs === 1 ? " hour ago" : " hours ago");
+  const days = Math.floor(hrs / 24);
+  return days + (days === 1 ? " day ago" : " days ago");
+}
+function clipSyncLineHtml(sync, areaLabel){
+  if(!sync || sync.neverSynced || !sync.lastSyncedAt){
+    return `<p class="muted" style="margin:0 0 12px">No sync received yet for ${escHtml(areaLabel)}. Records appear here automatically when Aubrey's Muse syncs them; nothing in this area is added by hand.</p>`;
+  }
+  const age = clipAgeText(sync.lastSyncedAt);
+  return `<p class="muted" style="margin:0 0 12px">Synced from Aubrey's Muse · last sync ${escHtml(age || fmtWhen(sync.lastSyncedAt))}${sync.stale ? ' · <strong style="color:var(--warn)">STALE, showing the last synced values</strong>' : ""}</p>`;
+}
+function clipGapFlagHtml(area){
+  return `<div class="card"><h3 class="mlabel-h">See a gap in this data?</h3>
+    <p class="muted" style="margin:0 0 8px">Data here arrives only from the sync. If something is missing or wrong, flag it and the lane's sync picks it up; nothing is typed in by hand.</p>
+    <label for="clip-gap-${area}">What is missing or wrong</label>
+    <input type="text" id="clip-gap-${area}" placeholder="Name the gap for the lane">
+    <div style="margin-top:10px"><button type="button" class="btn ghost small" data-clip-gap="${area}">Flag a sync gap</button></div></div>`;
+}
+function clipMetricSourceText(m){
+  if(m.entryMethod === "analytics_report") return "from analytics report" + (m.sourceDetail && m.sourceDetail.report_name ? " " + m.sourceDetail.report_name : "");
+  if(m.entryMethod === "platform_read") return "read by platform analytics read";
+  if(m.entryMethod === "claude_sync") return "read by Aubrey's Muse (live read)";
+  return "read by operator confirmed manual entry";
+}
+function clipAnalyticsHtml(an){
+  if(!an) return '<div class="meta" style="margin-top:6px">No channel analytics snapshot yet; the sync brings them from live reads and analytics reports.</div>';
+  const bits = [];
+  if(an.subscribers != null) bits.push(Number(an.subscribers).toLocaleString("en-US") + " subscribers");
+  if(an.followers != null) bits.push(Number(an.followers).toLocaleString("en-US") + " followers");
+  if(an.totalViews != null) bits.push(Number(an.totalViews).toLocaleString("en-US") + " total views");
+  if(an.totalLikes != null) bits.push(Number(an.totalLikes).toLocaleString("en-US") + " total likes");
+  if(an.videosCount != null) bits.push(an.videosCount + " videos");
+  const srcText = an.sourceKind === "analytics_report"
+    ? "analytics report" + (an.reportName ? " " + an.reportName : "") + (an.reportPeriodStart ? " (" + an.reportPeriodStart + " to " + (an.reportPeriodEnd || an.reportPeriodStart) + ")" : "")
+    : "live read";
+  const age = clipAgeText(an.capturedAt);
+  return `<div class="meta" style="margin-top:6px">Channel analytics: ${bits.length ? bits.join(" · ") : "no figures in this snapshot"} · captured ${fmtWhen(an.capturedAt)}${age ? " (" + escHtml(age) + ")" : ""} · Source: ${escHtml(srcText)}</div>`;
 }
 async function loadClipAll(){
   if(demoMode){ clipData = DEMO_CLIP; renderClip(); return; }
@@ -3636,20 +3689,11 @@ function clipChannelsHtml(){
   if(!b) return clipLoadFailHtml();
   if(b.__np) return clipWaitingHtml();
   const channels = b.channels || [];
-  let h = `<div class="card"><h3 class="mlabel-h">New channel record</h3>
-    <label for="clip-ch-name">Channel name</label><input type="text" id="clip-ch-name">
-    <label for="clip-ch-platform">Platform</label><input type="text" id="clip-ch-platform" placeholder="YouTube Shorts, TikTok, or Instagram Reels">
-    <label for="clip-ch-niche">Niche unit (creator or topic)</label><input type="text" id="clip-ch-niche">
-    <label for="clip-ch-creator">Creator name</label><input type="text" id="clip-ch-creator">
-    <label for="clip-ch-handle">Handle</label><input type="text" id="clip-ch-handle">
-    <label for="clip-ch-route">Creation route</label><input type="text" id="clip-ch-route">
-    <label for="clip-ch-created">Date created (YYYY-MM-DD)</label><input type="text" id="clip-ch-created">
-    <label for="clip-ch-warmup">Warm-up state</label>
-    <select id="clip-ch-warmup"><option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="complete">Complete</option></select>
-    <label for="clip-ch-permission">Creator permission status</label>
-    <select id="clip-ch-permission"><option value="">Not assessed yet</option>${CLIP_PERMISSIONS.map((p) => `<option value="${p}">${p}</option>`).join("")}</select>
-    <div style="margin-top:12px"><button type="button" class="btn small" id="clip-ch-create">Create channel record</button></div></div>`;
-  if(!channels.length) h += '<div class="card"><p class="muted" style="margin:0">No channel records yet. The first channel record is created here, or lands through the feed sync from DATA - Channels.</p></div>';
+  let h = clipSyncLineHtml(b.sync, "channels");
+  if(b.analyticsProvisioned === false){
+    h += `<div class="card"><p class="muted" style="margin:0">Channel analytics snapshots are waiting on migration 011 (the auto-sync store). The roster below still syncs; no analytics are shown in their place.</p></div>`;
+  }
+  if(!channels.length) h += '<div class="card"><p class="muted" style="margin:0">No channel records yet. Channels land here through the sync from Aubrey\'s Muse; none are added by hand.</p></div>';
   h += channels.map((c) => {
     const perf = c.performance || {};
     const optEntries = Object.entries(c.optimization || {});
@@ -3658,7 +3702,9 @@ function clipChannelsHtml(){
       <div class="meta">${escHtml(c.platform)} · Niche unit: ${escHtml(c.nicheUnit)}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}</div>
       <div class="meta">${c.createdOn ? "Created " + escHtml(c.createdOn) : "Creation date not recorded"}${c.creationRoute ? " · Route: " + escHtml(c.creationRoute) : ""} · Warm-up: ${escHtml(c.warmupState)}</div></div></div>
       ${optEntries.length ? `<div class="meta" style="margin-top:8px">Optimization: ${optEntries.map(([k, v]) => escHtml(k) + ": " + (v === true || v === "done" ? "done" : "open")).join(" · ")}</div>` : ""}
+      ${clipAnalyticsHtml(c.analytics)}
       ${perf.monitoredClips ? `<div class="meta" style="margin-top:6px">Monitoring rollup (latest checkpoint per clip): ${perf.monitoredClips} clip${perf.monitoredClips === 1 ? "" : "s"} · ${perf.views} views · ${perf.likes} likes · ${perf.comments} comments · ${perf.shares} shares · ${perf.saves} saves</div>` : '<div class="meta" style="margin-top:6px">No monitored clips on this channel yet.</div>'}
+      ${c.source ? `<div class="meta" style="margin-top:6px">Record source: ${escHtml(c.source)}${c.syncedAt ? " · synced " + escHtml(clipAgeText(c.syncedAt) || fmtWhen(c.syncedAt)) : ""}</div>` : ""}
       ${(c.healthLog || []).length ? `<h4 class="mlabel-h" style="margin:12px 0 4px">Health log</h4>${c.healthLog.map((e) => `<div class="meta">${fmtWhen(e.at)} · ${escHtml(e.kind || "event")} · ${escHtml(e.detail || "")}</div>`).join("")}` : ""}
       ${(c.actions || []).length ? `<h4 class="mlabel-h" style="margin:12px 0 4px">Action record</h4>${c.actions.map((a) => `<div class="meta">${fmtWhen(a.at)} · ${escHtml(a.action)}${a.detail ? " · " + escHtml(a.detail) : ""} · by ${escHtml(a.actor || "")}</div>`).join("")}` : ""}
       <label for="clip-reason-${escHtml(c.id)}">Reason (recorded with the action)</label>
@@ -3671,6 +3717,7 @@ function clipChannelsHtml(){
       <p class="muted" style="margin:10px 0 0;font-size:13px">Recording a creator as DENIED pulls that creator's clips from DRAFT, EDITING, SCHEDULING, and SCHEDULED at once. Posted clips are not pulled automatically.</p>
     </div>`;
   }).join("");
+  h += clipGapFlagHtml("channels");
   return h;
 }
 
@@ -3686,19 +3733,12 @@ function clipPipelineHtml(){
       <select id="clip-pipe-state" aria-label="Filter by state"><option value="all">All states</option>${(b.states || []).map((s) => `<option value="${s}"${clipPipeState === s ? " selected" : ""}>${s} (${counts[s] || 0})</option>`).join("")}</select>
       <select id="clip-pipe-channel" aria-label="Filter by channel"><option value="all">All channels</option>${chans.map((c) => `<option value="${escHtml(c.id)}"${clipPipeChannel === c.id ? " selected" : ""}>${escHtml(c.handle || c.nicheUnit || "Channel")}</option>`).join("")}</select>
     </div>`;
-  h += `<div class="card"><h3 class="mlabel-h">Open a production record (DRAFT)</h3>
-    <label for="clip-new-channel">Channel</label>
-    <select id="clip-new-channel"><option value="">No channel yet</option>${chans.map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.handle || c.nicheUnit || "Channel")} · ${escHtml(c.platform || "")}</option>`).join("")}</select>
-    <label for="clip-new-laneid">Lane clip ID (stable, from DATA - Content Pipeline)</label><input type="text" id="clip-new-laneid">
-    <label for="clip-new-creator">Creator</label><input type="text" id="clip-new-creator">
-    <label for="clip-new-title">Source piece title</label><input type="text" id="clip-new-title">
-    <label for="clip-new-url">Source piece link</label><input type="text" id="clip-new-url">
-    <label for="clip-new-window">Highlight window</label><input type="text" id="clip-new-window">
-    <div style="margin-top:12px"><button type="button" class="btn small" id="clip-new-btn">Open record</button></div></div>`;
+  h += clipSyncLineHtml(b.sync, "the pipeline");
   const rows = clips.filter((c) => (clipPipeState === "all" || c.state === clipPipeState) && (clipPipeChannel === "all" || c.channelId === clipPipeChannel));
-  if(!clips.length) h += '<div class="card"><p class="muted" style="margin:0">The pipeline is empty. Open a production record above, or records land through the feed sync from DATA - Content Pipeline.</p></div>';
+  if(!clips.length) h += '<div class="card"><p class="muted" style="margin:0">The pipeline is empty. Records land here through the sync from Aubrey\'s Muse; none are opened by hand.</p></div>';
   else if(!rows.length) h += '<div class="card"><p class="muted" style="margin:0">No clips match this filter.</p></div>';
   h += rows.map((c) => clipCardHtml(c, chanLabel)).join("");
+  h += clipGapFlagHtml("pipeline");
   return h;
 }
 function clipCardHtml(c, chanLabel){
@@ -3707,7 +3747,7 @@ function clipCardHtml(c, chanLabel){
   const pk = c.postingPacket || {};
   let h = `<div class="card">
     <div class="row" style="padding:0;border:none"><div><strong>${escHtml(c.sourceTitle || "Untitled source piece")}</strong><span class="tag">${escHtml(c.state)}</span>${c.laneClipId ? `<span class="tag mono">${escHtml(c.laneClipId)}</span>` : ""}
-    <div class="meta">${escHtml(chanLabel(c.channelId))}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}${c.highlightWindow ? " · Window: " + escHtml(c.highlightWindow) : ""}${c.stateEnteredAt ? " · In this state since " + fmtWhen(c.stateEnteredAt) : ""}</div>
+    <div class="meta">${escHtml(chanLabel(c.channelId))}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}${c.highlightWindow ? " · Window: " + escHtml(c.highlightWindow) : ""}${c.stateEnteredAt ? " · In this state since " + fmtWhen(c.stateEnteredAt) : ""}${c.source ? " · Source: " + escHtml(c.source) : ""}</div>
     ${c.sourceUrl ? `<div class="meta">Source: <a href="${escHtml(c.sourceUrl)}" target="_blank" rel="noopener">${escHtml(c.sourceUrl)}</a></div>` : ""}</div></div>`;
   if(c.state === "KILLED") h += `<p class="meta" style="margin:8px 0 0">Killed ${fmtWhen(c.killedAt)} by ${escHtml(c.killedBy || "")}. Reason: ${escHtml(c.killReason || "")}</p>`;
   if(c.state === "PULLED") h += `<p class="meta" style="margin:8px 0 0">Pulled ${fmtWhen(c.pulledAt)}: the creator's permission status was recorded DENIED.</p>`;
@@ -3734,24 +3774,8 @@ function clipCardHtml(c, chanLabel){
   }
   if(c.state === "MONITORING"){
     h += `<div class="meta" style="margin-top:10px">Posted ${fmtWhen(c.postedAt)}${c.postedUrl ? ` · <a href="${escHtml(c.postedUrl)}" target="_blank" rel="noopener">View the live post</a>` : ""}</div>`;
-    h += (c.metrics || []).length ? `<h4 class="mlabel-h" style="margin:12px 0 4px">Checkpoints</h4>` + c.metrics.map((m) => `<div class="meta">${escHtml(m.checkpoint)} · ${m.views != null ? m.views + " views" : "views not recorded"}${m.completionRate != null ? " · completion " + m.completionRate : ""}${m.likes != null ? " · " + m.likes + " likes" : ""}${m.comments != null ? " · " + m.comments + " comments" : ""}${m.shares != null ? " · " + m.shares + " shares" : ""}${m.saves != null ? " · " + m.saves + " saves" : ""}${m.followerDelta != null ? " · followers " + (m.followerDelta >= 0 ? "+" : "") + m.followerDelta : ""} · read by ${escHtml(m.entryMethod === "platform_read" ? "platform analytics read" : "operator confirmed manual entry")} · ${fmtWhen(m.observedAt)}</div>`).join("") : '<p class="meta" style="margin:10px 0 0">No checkpoint figures yet. Rows are due at 24 hours, 72 hours, and 7 days after posting.</p>';
-    h += `<h4 class="mlabel-h" style="margin:14px 0 4px">Record checkpoint figures</h4>
-      <label for="clip-mt-ck-${escHtml(c.id)}">Checkpoint</label>
-      <select id="clip-mt-ck-${escHtml(c.id)}"><option value="24h">24 hours</option><option value="72h">72 hours</option><option value="7d">7 days</option></select>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
-      <span><label for="clip-mt-views-${escHtml(c.id)}">Views</label><input type="text" id="clip-mt-views-${escHtml(c.id)}" inputmode="numeric"></span>
-      <span><label for="clip-mt-comp-${escHtml(c.id)}">Completion or average watch (as the platform reports it)</label><input type="text" id="clip-mt-comp-${escHtml(c.id)}"></span>
-      <span><label for="clip-mt-likes-${escHtml(c.id)}">Likes</label><input type="text" id="clip-mt-likes-${escHtml(c.id)}" inputmode="numeric"></span>
-      <span><label for="clip-mt-comments-${escHtml(c.id)}">Comments</label><input type="text" id="clip-mt-comments-${escHtml(c.id)}" inputmode="numeric"></span>
-      <span><label for="clip-mt-shares-${escHtml(c.id)}">Shares</label><input type="text" id="clip-mt-shares-${escHtml(c.id)}" inputmode="numeric"></span>
-      <span><label for="clip-mt-saves-${escHtml(c.id)}">Saves</label><input type="text" id="clip-mt-saves-${escHtml(c.id)}" inputmode="numeric"></span>
-      <span><label for="clip-mt-fol-${escHtml(c.id)}">Follower movement that day</label><input type="text" id="clip-mt-fol-${escHtml(c.id)}" inputmode="numeric"></span>
-      <span><label for="clip-mt-method-${escHtml(c.id)}">Read method</label><select id="clip-mt-method-${escHtml(c.id)}"><option value="manual_operator">Operator confirmed manual entry</option><option value="platform_read">Platform analytics read</option></select></span>
-      </div>
-      <div style="margin-top:10px"><button type="button" class="btn ghost small" data-clip-metrics="${escHtml(c.id)}">Record figures</button></div>`;
+    h += (c.metrics || []).length ? `<h4 class="mlabel-h" style="margin:12px 0 4px">Checkpoints</h4>` + c.metrics.map((m) => `<div class="meta">${escHtml(m.checkpoint)} · ${m.views != null ? m.views + " views" : "views not recorded"}${m.completionRate != null ? " · completion " + m.completionRate : ""}${m.likes != null ? " · " + m.likes + " likes" : ""}${m.comments != null ? " · " + m.comments + " comments" : ""}${m.shares != null ? " · " + m.shares + " shares" : ""}${m.saves != null ? " · " + m.saves + " saves" : ""}${m.followerDelta != null ? " · followers " + (m.followerDelta >= 0 ? "+" : "") + m.followerDelta : ""} · ${escHtml(clipMetricSourceText(m))} · ${fmtWhen(m.observedAt)}</div>`).join("") : '<p class="meta" style="margin:10px 0 0">No checkpoint figures yet. Figures arrive from the sync at 24 hours, 72 hours, and 7 days after posting; they are never typed in here.</p>';
     h += (c.events || []).length ? `<h4 class="mlabel-h" style="margin:14px 0 4px">Claims and policy events</h4>` + c.events.map((e) => `<div class="meta">${fmtWhen(e.at)} · ${escHtml(e.kind)} · ${escHtml(e.detail || "")}</div>`).join("") : "";
-    h += `<label for="clip-ev-detail-${escHtml(c.id)}">Add a claim or policy event</label><input type="text" id="clip-ev-detail-${escHtml(c.id)}">
-      <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><select id="clip-ev-kind-${escHtml(c.id)}" style="width:auto"><option value="claim">Claim</option><option value="policy">Policy</option><option value="note">Note</option></select><button type="button" class="btn ghost small" data-clip-event="${escHtml(c.id)}">Add event</button></div>`;
   }
   if(!terminal){
     h += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
@@ -3774,30 +3798,18 @@ function clipResearchHtml(){
       <select id="clip-bank" aria-label="Filter by bank"><option value="all">All banks</option>${(b.banks || []).map((x) => `<option value="${x}"${clipBank === x ? " selected" : ""}>${CLIP_BANK_LABEL[x] || x} (${counts[x] || 0})</option>`).join("")}</select>
       <input type="text" id="clip-research-q" placeholder="Search the bank" aria-label="Search the research bank" value="${escHtml(clipQuery)}">
     </div>`;
-  h += `<div class="card"><h3 class="mlabel-h">Bank an entry (from a filed calibration pass)</h3>
-    <label for="clip-rs-bank">Bank</label>
-    <select id="clip-rs-bank">${(b.banks || []).map((x) => `<option value="${x}">${CLIP_BANK_LABEL[x] || x}</option>`).join("")}</select>
-    <label for="clip-rs-title">Title (niche name, channel studied, or format name)</label><input type="text" id="clip-rs-title">
-    <div id="clip-rs-fields"></div>
-    <label for="clip-rs-figures">Figures as observed (JSON, optional)</label><textarea id="clip-rs-figures" style="min-height:54px" placeholder='{"top_views": 120000}'></textarea>
-    <label for="clip-rs-links">Source links (one per line; an entry with none is labeled a hypothesis)</label><textarea id="clip-rs-links" style="min-height:54px"></textarea>
-    <label for="clip-rs-date">Date observed (YYYY-MM-DD)</label><input type="text" id="clip-rs-date">
-    <label for="clip-rs-from">Filed from (calibration pass reference)</label><input type="text" id="clip-rs-from">
-    <div style="margin-top:12px"><button type="button" class="btn small" id="clip-rs-btn">Bank entry</button></div></div>`;
-  if(!entries.length) h += '<div class="card"><p class="muted" style="margin:0">The bank is empty. Entries are created from filed calibration passes, not from memory; none are filed yet. Entries also land through the feed sync from DATA - Research Bank.</p></div>';
+  h += clipSyncLineHtml(b.sync, "the research bank");
+  if(!entries.length) h += '<div class="card"><p class="muted" style="margin:0">The bank is empty. Entries are built from filed calibration passes and land here through the sync; none are banked yet, and none are typed in by hand.</p></div>';
   h += entries.map((e) => `<div class="card">
     <div><strong>${escHtml(e.title)}</strong><span class="tag">${escHtml(CLIP_BANK_LABEL[e.bank] || e.bank)}</span><span class="tag">${e.evidenceState === "hypothesis" ? "HYPOTHESIS" : "Evidenced"}</span>
     <div class="meta">Observed ${escHtml(e.dateObserved || "date not recorded")}${e.createdFrom ? " · From " + escHtml(e.createdFrom) : ""}</div></div>
     ${Object.entries(e.payload || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `<div class="meta" style="margin-top:4px"><strong style="color:var(--text-2)">${escHtml(k)}:</strong> ${escHtml(typeof v === "object" ? JSON.stringify(v) : v)}</div>`).join("")}
     ${Object.keys(e.figures || {}).length ? `<div class="meta" style="margin-top:4px">Figures: ${escHtml(JSON.stringify(e.figures))}</div>` : ""}
     ${(e.sourceLinks || []).length ? `<div class="meta" style="margin-top:4px">Sources: ${e.sourceLinks.map((l) => `<a href="${escHtml(l)}" target="_blank" rel="noopener">${escHtml(l)}</a>`).join(" · ")}</div>` : '<div class="meta" style="margin-top:4px">No source links: this entry stands as a hypothesis.</div>'}
+    ${e.source ? `<div class="meta" style="margin-top:4px">Entry source: ${escHtml(e.source)}${e.syncedAt ? " · synced " + escHtml(clipAgeText(e.syncedAt) || fmtWhen(e.syncedAt)) : ""}</div>` : ""}
   </div>`).join("");
+  h += clipGapFlagHtml("research");
   return h;
-}
-function clipResearchFieldsHtml(){
-  const bank = $("clip-rs-bank") ? $("clip-rs-bank").value : "niche";
-  $("clip-rs-fields").innerHTML = (CLIP_RESEARCH_FIELDS[bank] || []).map(([k, label]) => `
-    <label for="clip-rs-f-${k}">${label}</label><input type="text" id="clip-rs-f-${k}" data-rs-key="${k}">`).join("");
 }
 
 function clipWire(){
@@ -3810,13 +3822,13 @@ function clipWire(){
     const noteEl = $("clip-note-" + btn.dataset.clipDecide);
     clipPost("/api/clip/approvals/decision", { id: btn.dataset.clipDecide, decision: btn.dataset.decision, note: noteEl ? noteEl.value : "" }, ["approvals", "engine"]);
   }));
-  const chCreate = $("clip-ch-create");
-  if(chCreate) chCreate.addEventListener("click", () => clipPost("/api/clip/channels", {
-    name: $("clip-ch-name").value, platform: $("clip-ch-platform").value, niche_unit: $("clip-ch-niche").value,
-    creator_name: $("clip-ch-creator").value, handle: $("clip-ch-handle").value, creation_route: $("clip-ch-route").value,
-    created_on: $("clip-ch-created").value, warmup_state: $("clip-ch-warmup").value,
-    permission_status: $("clip-ch-permission").value || null,
-  }, ["channels", "pipeline"]));
+  document.querySelectorAll("[data-clip-gap]").forEach((btn) => btn.addEventListener("click", () => {
+    const area = btn.dataset.clipGap;
+    const noteEl = $("clip-gap-" + area);
+    const note = noteEl ? noteEl.value.trim() : "";
+    if(!note){ clipNotice("Name the gap first, so the lane knows what the sync should bring.", true); return; }
+    clipPost("/api/clip/approvals", { kind: "other", title: "Sync gap: " + area, detail: note }, ["approvals", "engine"]);
+  }));
   document.querySelectorAll("[data-clip-chact]").forEach((btn) => btn.addEventListener("click", () => {
     const reasonEl = $("clip-reason-" + btn.dataset.clipChact);
     clipPost("/api/clip/channels/action", { id: btn.dataset.clipChact, action: btn.dataset.action, reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline"]);
@@ -3829,12 +3841,6 @@ function clipWire(){
   const pipeState = $("clip-pipe-state"), pipeChan = $("clip-pipe-channel");
   if(pipeState) pipeState.addEventListener("change", () => { clipPipeState = pipeState.value; renderClip(); });
   if(pipeChan) pipeChan.addEventListener("change", () => { clipPipeChannel = pipeChan.value; renderClip(); });
-  const newBtn = $("clip-new-btn");
-  if(newBtn) newBtn.addEventListener("click", () => clipPost("/api/clip/clips", {
-    channel_id: $("clip-new-channel").value || null, lane_clip_id: $("clip-new-laneid").value,
-    creator_name: $("clip-new-creator").value, source_title: $("clip-new-title").value,
-    source_url: $("clip-new-url").value, highlight_window: $("clip-new-window").value,
-  }, ["pipeline"]));
   document.querySelectorAll("[data-clip-check]").forEach((box) => box.addEventListener("change", () => {
     const id = box.dataset.clipCheck;
     const clip = (clipData.pipeline.clips || []).find((c) => c.id === id);
@@ -3868,21 +3874,6 @@ function clipWire(){
     const reasonEl = $("clip-kill-" + id);
     clipPost("/api/clip/clips/action", { id, action: "kill", reason: reasonEl ? reasonEl.value : "" }, ["pipeline", "channels"]);
   }));
-  document.querySelectorAll("[data-clip-metrics]").forEach((btn) => btn.addEventListener("click", () => {
-    const id = btn.dataset.clipMetrics;
-    const num = (el) => { const v = el && el.value.trim(); return v === "" ? null : Number(v); };
-    clipPost("/api/clip/clips/metrics", {
-      clip_id: id, checkpoint: $("clip-mt-ck-" + id).value,
-      views: num($("clip-mt-views-" + id)), completion_rate: num($("clip-mt-comp-" + id)),
-      likes: num($("clip-mt-likes-" + id)), comments: num($("clip-mt-comments-" + id)),
-      shares: num($("clip-mt-shares-" + id)), saves: num($("clip-mt-saves-" + id)),
-      follower_delta: num($("clip-mt-fol-" + id)), entry_method: $("clip-mt-method-" + id).value,
-    }, ["pipeline", "channels"]);
-  }));
-  document.querySelectorAll("[data-clip-event]").forEach((btn) => btn.addEventListener("click", () => {
-    const id = btn.dataset.clipEvent;
-    clipPost("/api/clip/clips/events", { clip_id: id, kind: $("clip-ev-kind-" + id).value, detail: $("clip-ev-detail-" + id).value }, ["pipeline"]);
-  }));
   const bankSel = $("clip-bank"), queryEl = $("clip-research-q");
   if(bankSel) bankSel.addEventListener("change", async () => {
     clipBank = bankSel.value;
@@ -3895,22 +3886,6 @@ function clipWire(){
     if(demoMode){ renderClip(); return; }
     try{ clipData.research = await api("/api/clip/research" + (clipQuery ? "?q=" + encodeURIComponent(clipQuery) : "") + (clipBank !== "all" ? (clipQuery ? "&" : "?") + "bank=" + clipBank : "")); }catch{ }
     renderClip();
-  });
-  const rsBank = $("clip-rs-bank");
-  if(rsBank){ clipResearchFieldsHtml(); rsBank.addEventListener("change", clipResearchFieldsHtml); }
-  const rsBtn = $("clip-rs-btn");
-  if(rsBtn) rsBtn.addEventListener("click", () => {
-    if(clipDemoGuard()) return;
-    const payload = {};
-    document.querySelectorAll("[data-rs-key]").forEach((el) => { if(el.value.trim()) payload[el.dataset.rsKey] = el.value.trim(); });
-    let figures = {};
-    const figRaw = $("clip-rs-figures").value.trim();
-    if(figRaw){ try{ figures = JSON.parse(figRaw); }catch{ clipNotice("The figures field is not valid JSON; the entry was not banked."); return; } }
-    clipPost("/api/clip/research", {
-      bank: $("clip-rs-bank").value, title: $("clip-rs-title").value, payload, figures,
-      source_links: $("clip-rs-links").value.split("\n").map((s) => s.trim()).filter(Boolean),
-      date_observed: $("clip-rs-date").value, created_from: $("clip-rs-from").value,
-    }, ["research"]);
   });
 }
 
@@ -3927,27 +3902,27 @@ const DEMO_CLIP = {
   approvals: { provisioned: true, items: [
     { id: "demo-a1", kind: "calibration_pass", title: "Sample calibration pass, pilot niche, week 1", detail: "Sample packet text, staged for the operator's decision.", payload: null, status: "pending", stagedBy: "sample-operator@example.com", stagedAt: "2026-12-10T14:00:00Z", decidedBy: null, decidedAt: null, decisionNote: null, trail: [] },
   ] },
-  channels: { provisioned: true, channels: [
-    { id: "demo-c1", name: "Sample Creator Clips", platform: "YouTube Shorts", nicheUnit: "Sample Creator", creatorName: "Sample Creator", handle: "@sampleclips", creationRoute: "Operator created (sample)", createdOn: "2026-12-09", warmupState: "complete", optimization: { "Profile complete": "done", "Pinned post": "open" }, permissionStatus: "GRANTED", status: "active", healthLog: [], createdBy: "sample-operator@example.com", createdAt: "2026-12-09T10:00:00Z", updatedAt: "2026-12-10T10:00:00Z",
+  channels: { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, analyticsProvisioned: true, channels: [
+    { id: "demo-c1", name: "Sample Creator Clips", platform: "YouTube Shorts", nicheUnit: "Sample Creator", creatorName: "Sample Creator", handle: "@sampleclips", creationRoute: "Operator created (sample)", createdOn: "2026-12-09", warmupState: "complete", optimization: { "Profile complete": "done", "Pinned post": "open" }, permissionStatus: "GRANTED", status: "active", healthLog: [], createdBy: "sample-operator@example.com", createdAt: "2026-12-09T10:00:00Z", updatedAt: "2026-12-10T10:00:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z",
+      analytics: { capturedAt: "2026-12-10T14:00:00Z", subscribers: 8200, followers: null, totalViews: 45200, totalLikes: 3100, videosCount: 12, metrics: {}, sourceKind: "live_read", sourceLabel: "Aubrey's Muse sync", reportName: null, reportPeriodStart: null, reportPeriodEnd: null, reportGeneratedAt: null, entryMethod: "claude_sync" },
       actions: [{ action: "resume", detail: "Sample action record", actor: "sample-operator@example.com", at: "2026-12-10T09:00:00Z" }],
       performance: { monitoredClips: 1, views: 5400, likes: 410, comments: 55, shares: 21, saves: 130, clipsWithFigures: 1 } },
   ] },
-  pipeline: { provisioned: true, states: ["DRAFT", "EDITING", "SCHEDULING", "SCHEDULED", "MONITORING", "KILLED", "PULLED"],
+  pipeline: { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, states: ["DRAFT", "EDITING", "SCHEDULING", "SCHEDULED", "MONITORING", "KILLED", "PULLED"],
     counts: { DRAFT: 1, EDITING: 1, SCHEDULING: 0, SCHEDULED: 0, MONITORING: 1, KILLED: 0, PULLED: 0 },
     channels: [{ id: "demo-c1", platform: "YouTube Shorts", handle: "@sampleclips", nicheUnit: "Sample Creator", creatorName: "Sample Creator", permissionStatus: "GRANTED", status: "active" }],
     clips: [
       { id: "demo-k1", laneClipId: "CLIP-SAMPLE-1", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece one", sourceUrl: "https://example.com/source-1", highlightWindow: "04:12-04:47", state: "EDITING", stateEnteredAt: "2026-12-10T13:00:00Z", checklist: { framing_hook: true, commentary_layer: true, structural_edit: false, channel_identity: false, attribution: true, no_prohibited_shortcuts: false }, postingPacket: null, scheduledFor: null, schedulerOfRecord: null, postedUrl: null, postedAt: null, killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-10T12:00:00Z", updatedAt: "2026-12-10T13:00:00Z", metrics: [], events: [] },
-      { id: "demo-k2", laneClipId: "CLIP-SAMPLE-2", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece two", sourceUrl: "https://example.com/source-2", highlightWindow: "11:02-11:40", state: "MONITORING", stateEnteredAt: "2026-12-09T17:05:00Z", checklist: { framing_hook: true, commentary_layer: true, structural_edit: true, channel_identity: true, attribution: true, no_prohibited_shortcuts: true }, postingPacket: { title: "Sample twist title", caption: "Sample caption", hashtags: ["#sample"] }, scheduledFor: "2026-12-09T17:00:00Z", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: "https://example.com/clip/sample-2", postedAt: "2026-12-09T17:05:00Z", killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-10T12:00:00Z",
-        metrics: [{ checkpoint: "24h", views: 2200, completionRate: 0.58, likes: 150, comments: 20, shares: 9, saves: 44, followerDelta: 25, entryMethod: "platform_read", observedAt: "2026-12-10T17:05:00Z", recordedBy: "feed-sync" }],
+      { id: "demo-k2", laneClipId: "CLIP-SAMPLE-2", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece two", sourceUrl: "https://example.com/source-2", highlightWindow: "11:02-11:40", state: "MONITORING", stateEnteredAt: "2026-12-09T17:05:00Z", checklist: { framing_hook: true, commentary_layer: true, structural_edit: true, channel_identity: true, attribution: true, no_prohibited_shortcuts: true }, postingPacket: { title: "Sample twist title", caption: "Sample caption", hashtags: ["#sample"] }, scheduledFor: "2026-12-09T17:00:00Z", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: "https://example.com/clip/sample-2", postedAt: "2026-12-09T17:05:00Z", killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-10T12:00:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z",
+        metrics: [{ checkpoint: "24h", views: 2200, completionRate: 0.58, likes: 150, comments: 20, shares: 9, saves: 44, followerDelta: 25, entryMethod: "platform_read", observedAt: "2026-12-10T17:05:00Z", recordedBy: "feed-sync", source: "Aubrey's Muse sync", sourceDetail: null, syncedAt: "2026-12-10T15:30:00Z" }],
         events: [{ kind: "claim", detail: "Sample Content ID claim, distribution unaffected.", at: "2026-12-10T08:00:00Z", recordedBy: "sample-operator@example.com" }] },
       { id: "demo-k3", laneClipId: "CLIP-SAMPLE-3", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece three", sourceUrl: "https://example.com/source-3", highlightWindow: "02:20-02:51", state: "DRAFT", stateEnteredAt: "2026-12-10T15:30:00Z", checklist: {}, postingPacket: null, scheduledFor: null, schedulerOfRecord: null, postedUrl: null, postedAt: null, killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-10T15:30:00Z", updatedAt: "2026-12-10T15:30:00Z", metrics: [], events: [] },
     ] },
-  research: { provisioned: true, banks: ["niche", "niche_clippers", "clip_format"], counts: { niche: 1, niche_clippers: 0, clip_format: 1 }, entries: [
-    { id: "demo-r1", bank: "niche", title: "Sample niche", payload: { definition: "Sample definition", why_chosen: "Sample reason", gate_state: "continue" }, sourceLinks: ["https://example.com/evidence"], figures: { top_views: 120000 }, dateObserved: "2026-12-10", evidenceState: "evidenced", createdFrom: "Sample calibration pass", createdBy: "sample-operator@example.com", createdAt: "2026-12-10T10:00:00Z", updatedAt: "2026-12-10T10:00:00Z" },
-    { id: "demo-r2", bank: "clip_format", title: "Sample format hypothesis", payload: { hook_type: "question", platform: "YouTube Shorts" }, sourceLinks: [], figures: {}, dateObserved: "2026-12-10", evidenceState: "hypothesis", createdFrom: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-10T10:30:00Z", updatedAt: "2026-12-10T10:30:00Z" },
+  research: { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:00:00Z", stale: false, neverSynced: false }, banks: ["niche", "niche_clippers", "clip_format"], counts: { niche: 1, niche_clippers: 0, clip_format: 1 }, entries: [
+    { id: "demo-r1", bank: "niche", title: "Sample niche", payload: { definition: "Sample definition", why_chosen: "Sample reason", gate_state: "continue" }, sourceLinks: ["https://example.com/evidence"], figures: { top_views: 120000 }, dateObserved: "2026-12-10", evidenceState: "evidenced", createdFrom: "Sample calibration pass", createdBy: "sample-operator@example.com", createdAt: "2026-12-10T10:00:00Z", updatedAt: "2026-12-10T10:00:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:00:00Z" },
+    { id: "demo-r2", bank: "clip_format", title: "Sample format hypothesis", payload: { hook_type: "question", platform: "YouTube Shorts" }, sourceLinks: [], figures: {}, dateObserved: "2026-12-10", evidenceState: "hypothesis", createdFrom: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-10T10:30:00Z", updatedAt: "2026-12-10T10:30:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:00:00Z" },
   ] },
 };
-
 const PAL_VIEWS = [
   ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
   ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
