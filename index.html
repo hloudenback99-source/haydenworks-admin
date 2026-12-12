@@ -5,50 +5,98 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HaydenWorks Admin</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0f16">
+<meta name="theme-color" content="#08090a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+  /* Premium elevation pass (ADMIN-0009, Dec 11, 2026): one token set
+     for the whole console, from the premium dashboard research
+     (Linear-family surface ladder, hairlines instead of shadows in
+     the data area, one accent spent only on primary action, focus,
+     and current state, every other color meaning state, tabular
+     numerals, mono for IDs, micro-labels for card headers).
+     Standard 9 sizing tokens still govern element sizing; this set
+     is color, surface, type, and motion only. The accent stays
+     HaydenWorks gold: the one-accent discipline is what transfers
+     from the research, not Linear's indigo. The ladder orange
+     remains the autonomy state family's color. Shadows live only
+     on overlays (palette, panels, modal), never in the data area. */
   :root{
-    --bg:#0b1220; --surface:#121c30; --surface2:#182642; --text:#eef2f8; --muted:#9db0cc;
-    --border:#26385c; --accent:#f2a007; --accent-text:#131313; --ok:#3ecf6e; --warn:#f2b705; --bad:#ef5350;
+    --bg:#08090a; --panel:#0f1011; --elevated:#191a1b; --hover:#1d1e21;
+    --surface:var(--panel); --surface2:var(--elevated);
+    --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.16);
+    --text:#f7f8f8; --text-2:#9696a3; --text-3:#62666d; --muted:var(--text-2);
+    --accent:#f2a007; --accent-hover:#ffb52e; --accent-text:#131313;
+    --ok:#73bf69; --warn:#fade2a; --bad:#f2495c; --pending:#5794f2;
     --ladder-orange:#ff8a00;
+    --radius:6px; --radius-panel:10px;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    --ease:cubic-bezier(.25,.8,.35,1);
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-feature-settings:"cv01","ss03";font-variant-numeric:tabular-nums;
+    background:var(--bg);color:var(--text)}
+  ::selection{background:rgba(242,160,7,.35)}
   main{max-width:880px;margin:0 auto;padding:24px 18px 120px}
-  h1{font-size:26px;margin:0 0 4px}
-  h2{font-size:20px;margin:0 0 12px}
+  h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+  h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 12px}
+  strong{font-weight:600}
   .muted{color:var(--muted)}
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin:0 0 14px}
+  .meta{color:var(--muted);font-size:13px}
+  .mlabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .mlabel-h{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;margin:0 0 12px}
   label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
   input[type=email],input[type=password],input[type=text],select,textarea{
-    width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);
-    background:var(--surface2);color:var(--text);font-size:16px}
+    width:100%;padding:12px;border-radius:var(--radius);border:1px solid var(--border);
+    background:var(--surface2);color:var(--text);font-size:16px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent-hover);outline:none}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   textarea{min-height:90px}
   .pw-wrap{position:relative}
   .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);
     background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;padding:6px}
-  .btn{display:inline-block;background:var(--accent);color:var(--accent-text);border:none;border-radius:10px;
-    padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn{display:inline-block;background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--radius);
+    padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;
+    transition:background-color .18s var(--ease)}
+  .btn:hover{background:var(--accent-hover)}
   .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn.ghost:hover{background:var(--hover)}
   .btn.small{padding:8px 12px;font-size:13px}
-  .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px}
-  .gate a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:14px;
-    padding:22px;color:var(--text);text-decoration:none}
-  .gate a strong{display:block;font-size:19px;margin-bottom:6px}
+  .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+  .gate a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
+    padding:20px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+  .gate a:hover{background:var(--hover)}
+  .gate a strong{display:block;font-size:17px;margin-bottom:6px}
   .gate a span{color:var(--muted);font-size:14px}
-  /* Crash Board: highlight cards at the top of the gate home. */
-  .crash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:0 0 18px}
-  .crash a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:14px;
-    padding:16px 18px;color:var(--text);text-decoration:none}
-  .crash a strong{display:block;font-size:15px}
-  .crash .crash-num{display:block;font-size:30px;font-weight:700;line-height:1.2;margin:2px 0 2px}
+  /* Crash Board, verdict first: one dominant verdict line, then the
+     in-motion row, then exceptions, then the subordinate highlights. */
+  .verdict{padding:8px 2px 4px}
+  .verdict-line{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
+  .verdict-line .v-bad{color:var(--bad)}
+  .verdict-line .v-warn{color:var(--warn)}
+  .fresh{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;margin-top:8px}
+  .fdot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
+  .fdot.live{background:var(--ok);animation:fpulse 2s ease-in-out infinite}
+  .fdot.stale{background:var(--warn)}
+  .fdot.old{background:var(--bad)}
+  @keyframes fpulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .crash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:0 0 12px}
+  .crash a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
+    padding:16px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+  .crash a:hover{background:var(--hover)}
+  .crash .crash-title{display:block}
+  .crash .crash-num{display:block;font-size:28px;font-weight:600;line-height:1.2;margin:4px 0 2px}
   .crash .crash-line{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+  .crash.sub a{padding:12px 16px}
+  .crash.sub .crash-num{font-size:22px}
+  .spark{display:block;margin-top:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
   .row:last-child{border-bottom:none}
   .row .meta{color:var(--muted);font-size:13px}
   .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
+  .tag.mono{font-family:var(--mono);letter-spacing:.02em}
   /* Autonomy Ladder chip: same style as the engine webapp's .autotag (Phase 22).
      Hayden, Dec 11, 2026: the gate label beside the chip stays hidden until
      the chip is hovered, or clicked/tapped (then it shows for 3 seconds). The
@@ -58,20 +106,23 @@
     padding:2px 8px;border:1px solid var(--ladder-orange);color:var(--ladder-orange);background:transparent;
     white-space:nowrap;margin-left:8px;vertical-align:middle;cursor:pointer}
   .ladder-meta{color:var(--muted);font-size:12.5px;margin-left:6px;white-space:nowrap;vertical-align:middle;
-    opacity:0;visibility:hidden;transition:opacity .15s ease}
+    opacity:0;visibility:hidden;transition:opacity .18s var(--ease)}
   @media (hover:hover){.ladder-wrap:hover .ladder-meta{opacity:1;visibility:visible}}
   .ladder-wrap.show .ladder-meta{opacity:1;visibility:visible}
   .toolbar{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:0 0 8px}
   /* Engine Controls merged into Engines (ADMIN-0002, Phase 29 shape):
-     the emblem carousel, the status strip, LEG STATUS, the reset popup. */
+     the emblem carousel, the status strip, LEG STATUS, the reset popup.
+     The emblem state colors are the engine surface's own state palette,
+     kept for parity with engine.haydenworks. */
   .cmd-emblems{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 6px;align-items:center}
   .cmd-emblem{flex:none;display:flex;align-items:center;height:46px;min-width:46px;padding:0 11px;border-radius:999px;
-    background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-family:inherit}
+    background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-family:inherit;
+    transition:background-color .18s var(--ease),border-color .18s var(--ease)}
   .cmd-emblem .glyph{display:flex;flex:none}
   .cmd-emblem .glyph svg{width:22px;height:22px;display:block}
   .cmd-emblem .mono{font-size:13px;font-weight:700;letter-spacing:.5px}
   .cmd-emblem .emblem-name{display:none;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;margin-left:8px}
-  .cmd-emblem.on{border-color:var(--accent);box-shadow:0 0 14px rgba(242,160,7,.35)}
+  .cmd-emblem.on{border-color:var(--accent);background:var(--hover)}
   .cmd-emblem.on .emblem-name{display:inline}
   .cmd-emblem.st-active .glyph{color:#f2b544}
   .cmd-emblem.st-finished .glyph{color:var(--ok)}
@@ -100,39 +151,69 @@
   .ls-state{color:var(--muted);font-size:12.5px;margin-top:2px}
   .ls-controls{display:flex;gap:8px;flex:none}
   .ls-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
-    color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+    color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+    transition:border-color .18s var(--ease),background-color .18s var(--ease)}
   .ls-btn svg{width:19px;height:19px;display:block}
   .ls-btn:hover{border-color:var(--accent)}
   .ls-btn:disabled{opacity:.38;cursor:default}
   .ls-btn.reset{color:var(--warn)}
-  .modal-wrap{position:fixed;inset:0;background:rgba(4,8,16,.66);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
-  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:440px;width:100%}
-  .modal h3{margin:0 0 8px;font-size:17px}
+  .modal-wrap{position:fixed;inset:0;background:rgba(4,6,10,.66);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:20px;max-width:440px;width:100%;
+    box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .modal h3{margin:0 0 8px;font-size:17px;font-weight:600}
   @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
   /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
      Back sits bottom left so the two never cover each other. */
   .status-cluster{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:40}
   .status-cluster button{background:var(--surface2);color:var(--text);border:1px solid var(--border);
-    border-radius:999px;padding:9px 13px;font-size:13px;cursor:pointer}
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8a97ad;margin-right:6px;vertical-align:middle}
+    border-radius:999px;padding:9px 13px;font-size:13px;cursor:pointer;transition:background-color .18s var(--ease)}
+  .status-cluster button:hover{background:var(--hover)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--text-3);margin-right:6px;vertical-align:middle}
   .dot.operational{background:var(--ok)} .dot.updates{background:var(--warn)} .dot.issue{background:var(--bad)}
   .panel{position:fixed;right:14px;bottom:60px;width:min(360px,calc(100vw - 28px));z-index:41;
-    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;max-height:70vh;overflow:auto}
-  .panel h3{margin:0 0 8px;font-size:16px}
-  /* Standard 6: floating Back / Close, reachable at every scroll depth. */
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;max-height:70vh;overflow:auto;
+    box-shadow:0 12px 32px rgba(0,0,0,.5)}
+  .panel h3{margin:0 0 8px;font-size:13px;font-weight:600}
+  /* Standard 6: floating Back / Close, reachable at every scroll depth.
+     Separation comes from the hairline ring, not a drop shadow. */
   .float-back{position:fixed;left:14px;bottom:14px;z-index:40;background:var(--accent);color:var(--accent-text);
     border:none;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;
-    box-shadow:0 4px 18px rgba(0,0,0,.45)}
+    box-shadow:0 0 0 1px var(--border-strong)}
   .hidden{display:none !important}
   .error{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
   .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .legs{margin:8px 0 0;padding:0;list-style:none}
-  .legs li{padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .legs li{padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
   .legs li:last-child{border-bottom:none}
-  /* HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) */
+  /* Command palette (Cmd/Ctrl+K): the one overlay allowed blur and a
+     real shadow, per the research; everything else stays flat. */
+  .palette-wrap{position:fixed;inset:0;z-index:70;background:rgba(4,6,10,.55);backdrop-filter:blur(6px);
+    display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
+  .palette{width:min(580px,100%);background:var(--elevated);border:1px solid var(--border-strong);
+    border-radius:var(--radius-panel);box-shadow:0 20px 50px rgba(0,0,0,.55);overflow:hidden;
+    animation:pal-in .18s var(--ease)}
+  @keyframes pal-in{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
+  .palette input[type=text]{border:none;border-bottom:1px solid var(--border);border-radius:0;background:transparent;
+    font-size:16px;padding:14px 16px}
+  .palette input[type=text]:focus{border-color:var(--border);outline:none}
+  .palette-list{max-height:46vh;overflow:auto;padding:6px}
+  .pal-group{padding:8px 10px 4px}
+  .pal-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius);cursor:pointer;font-size:14px}
+  .pal-item .pal-meta{margin-left:auto;color:var(--muted);font-size:12px;flex:none;font-family:var(--mono)}
+  .pal-item.on{background:var(--hover);box-shadow:inset 2px 0 0 var(--accent)}
+  .pal-empty{padding:14px 10px;color:var(--muted);font-size:13.5px}
+  .palette-foot{display:flex;gap:16px;padding:9px 14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+  kbd{font-family:var(--mono);font-size:10.5px;background:var(--panel);border:1px solid var(--border-strong);
+    border-bottom-width:2px;border-radius:4px;padding:1px 5px;margin-right:3px;color:var(--text)}
+  /* HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003).
+     Only the chrome follows the console tokens; the voxel world
+     inside the canvas is its own surface and is not restyled. */
   canvas.q-c{width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;
-    border-radius:14px;border:1px solid var(--border);cursor:pointer;background:#9a938a;display:block}
+    border-radius:var(--radius-panel);border:1px solid var(--border);cursor:pointer;background:#9a938a;display:block}
   .q-hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{transition:none !important;animation:none !important}
+  }
 </style>
 </head>
 <body>
@@ -166,10 +247,10 @@
   <section id="view-gate" class="hidden">
     <div class="topbar">
       <div><h1>Admin Console</h1><p class="muted" id="gate-who" style="margin:0"></p></div>
-      <button class="btn ghost small" id="sign-out">Sign out</button>
+      <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" id="palette-open">Jump to <kbd>Ctrl K</kbd></button><button class="btn ghost small" id="sign-out">Sign out</button></span>
     </div>
-    <h2 style="font-size:19px;margin:2px 0 10px">Crash Board</h2>
-    <div class="crash" id="crash-board"><p class="muted" style="margin:0">Loading…</p></div>
+    <h2 class="mlabel" style="margin:2px 0 10px">Crash Board</h2>
+    <div id="crash-board"><p class="muted" style="margin:0">Loading…</p></div>
     <div class="gate">
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level. Preview one to command and control it.</span></a>
@@ -187,7 +268,7 @@
       <a href="https://assets.haydenworks.us" target="_blank" rel="noopener"><strong>Asset Foundry</strong><span>The prospect funnel.</span></a>
     </div>
     <div class="card hidden" id="demo-approvals" style="margin-top:14px">
-      <h2 style="font-size:17px">Approvals (sample)</h2>
+      <h2 class="mlabel-h">Approvals (sample)</h2>
       <div id="demo-approvals-list"></div>
       <div class="error" id="demo-notice" role="alert" style="color:var(--warn)"></div>
     </div>
@@ -238,14 +319,14 @@
     </div>
     <div id="con-body"><p class="muted">Loading…</p></div>
     <div class="card">
-      <h2 style="font-size:16px">Live calendar</h2>
+      <h2 class="mlabel-h">Live calendar</h2>
       <p style="margin:0 0 8px">This panel will merge Google Calendar events and Calendly bookings into one live timeline, each event tagged with its source.</p>
       <p class="muted" style="margin:0 0 12px">That data lives in Google and Calendly, not in this console's database, and no read path into the console exists yet, so there is nothing honest to show here today. The panel lights up when the calendar bridge lands. Until then, the sources themselves are one tap away.</p>
       <a class="btn ghost small" href="https://calendar.google.com" target="_blank" rel="noopener">Open Google Calendar</a>
       <a class="btn ghost small" href="https://calendly.com/event_types" target="_blank" rel="noopener">Open Calendly</a>
     </div>
     <div class="card">
-      <h2 style="font-size:16px">Financial insights</h2>
+      <h2 class="mlabel-h">Financial insights</h2>
       <p style="margin:0 0 8px">This panel will show read-only rollups: balances and recent flow from Plaid, payments and payouts from Stripe, each figure carrying its freshness.</p>
       <p class="muted" style="margin:0 0 12px">Plaid and Stripe data does not live in this console's database, and no read path into the console exists yet. Financial figures are never written to the Hub. Until the bridge lands, the dashboards are one tap away.</p>
       <a class="btn ghost small" href="https://dashboard.plaid.com" target="_blank" rel="noopener">Open Plaid</a>
@@ -278,6 +359,8 @@
       </select>
       <button type="button" class="btn ghost" id="ff-refresh">Refresh</button>
     </div>
+    <div class="fresh" id="ff-fresh" style="margin:0 0 8px"><span class="fdot"></span><span class="ftext">Not loaded yet.</span></div>
+    <div id="ff-spark"></div>
     <div id="ff-body"><p class="muted">Loading…</p></div>
   </section>
 
@@ -293,7 +376,7 @@
        Foundry lane stages the submission feed (HO-0161) the view
        carries an honest waiting state. -->
   <section id="view-operator" class="hidden">
-    <h2>Operator Review</h2>
+    <h2 class="mlabel-h">Operator Review</h2>
     <p class="muted" style="margin:0 0 12px">Asset Foundry funnel submissions, newest first: full step answers, the internal strength score and band, and the generated mock-up contract. This data never appears on any prospect-facing surface.</p>
     <div id="op-list-wrap">
       <div class="toolbar">
@@ -321,13 +404,21 @@
     <div style="margin-top:8px"><button type="button" class="btn ghost small" id="q-overview">Overview</button></div>
     <p class="q-hint" id="q-status-line" role="status"></p>
     <div class="card hidden" id="q-booth" style="margin-top:14px">
-      <h2 style="font-size:16px">Help Booth · Help Desk</h2>
+      <h2 class="mlabel-h">Help Booth · Help Desk</h2>
       <p style="margin:0 0 8px">Book a Help Desk session from inside any HaydenWorks hub: a standard session is 30 minutes and 1 credit, and one credit balance works across every hub.</p>
       <p class="muted" style="margin:0 0 12px">Open hours for booking: Monday to Friday, 9:00 AM to 5:00 PM CT. Free cancel or reschedule up to 4 business hours before your session.</p>
       <button type="button" class="btn ghost small" id="q-booth-close">Back to the plaza</button>
     </div>
   </section>
 </main>
+
+<div class="palette-wrap hidden" id="palette-wrap" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="palette">
+    <input type="text" id="palette-input" placeholder="Jump to a view, client, HQ, engine, or connection" aria-label="Search the console" autocomplete="off">
+    <div class="palette-list" id="palette-list" role="listbox" aria-label="Results"></div>
+    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
+  </div>
+</div>
 
 <button class="float-back hidden" id="float-back" type="button">← Back</button>
 
@@ -389,6 +480,7 @@ let backDest = "gate";
 function show(view){
   if(view === "controls") view = "engines";
   currentView = view;
+  closePalette();
   for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","operator"]) $("view-" + v).classList.toggle("hidden", v !== view);
   $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system" || view === "operator"));
   if(view === "gate") backDest = "gate";
@@ -470,9 +562,7 @@ $("sign-out").addEventListener("click", () => {
   if(demoMode){ demoMode = false; directoryData = null; $("demo-banner").classList.add("hidden"); $("demo-approvals").classList.add("hidden"); }
   show("login");
 });
-document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click", async (ev) => {
-  ev.preventDefault();
-  const target = a.dataset.nav;
+function navTo(target){
   if(target !== "quarter") backDest = "gate";
   show(target);
   if(target === "directory") loadDirectory();
@@ -485,6 +575,10 @@ document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click
   if(target === "operator") loadOperatorReview();
   if(target === "webapps") loadWebapps();
   if(target === "quarter") loadQuarter();
+}
+document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click", (ev) => {
+  ev.preventDefault();
+  navTo(a.dataset.nav);
 }));
 const KIND_LABEL = { client_hub: "Client Hub", opphq: "OppHQ", partnerhq: "PartnerHQ", territoryhq: "TerritoryHQ", affiliate_hub: "Affiliate Hub", asset_foundry: "Asset Foundry" };
 function allEntries(){
@@ -690,7 +784,7 @@ function renderEngines(){
   $("engine-list").innerHTML = b.engines.length ? b.engines.map((e) => `
     <div class="card">
       <div class="row" style="border:none;padding:0">
-        <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
+        <div><strong>${e.name}</strong><span class="tag mono">${e.code}</span>
         ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
         <span style="display:flex;gap:8px;flex:none">
           <button type="button" class="btn ghost small pv-toggle" data-code="${e.code}">${previewCode === e.code ? "Close preview" : "Preview"}</button>
@@ -763,7 +857,7 @@ function renderPreview(draft){
   const presets = [...STANDING_PRESETS, ...(e.presets || [])];
   host.innerHTML = `
     <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
-      <h3 style="margin:0;font-size:16px">New command</h3>
+      <h3 class="mlabel-h" style="margin:0">New command</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         ${presets.map((p, i) => `<button type="button" class="btn ghost small pv-preset" data-i="${i}">${p.label}</button>`).join("")}
       </div>
@@ -833,7 +927,7 @@ function renderPvLedger(){
   const host = $("pv-ledger");
   if(!host) return;
   if(pvProvisioned === false || !pvCommands){ host.innerHTML = ""; return; }
-  host.innerHTML = `<h3 style="margin:16px 0 4px;font-size:15px">Command ledger</h3>` + (pvCommands.length ? pvCommands.map((c) => `
+  host.innerHTML = `<h3 class="mlabel-h" style="margin:16px 0 4px">Command ledger</h3>` + (pvCommands.length ? pvCommands.map((c) => `
     <div class="row">
       <div><span class="tag">${targetName(c.target)}</span>
       <div style="margin-top:6px"><strong style="font-weight:600">${c.text}</strong></div>
@@ -1086,7 +1180,7 @@ function renderInsights(b){
   const dist = c.autonomyDistribution.filter((d) => d.granted || d.derived)
     .map((d) => `Level ${d.level} · ${d.label}: ${d.granted} granted${d.derived ? `, ${d.derived} derived` : ""}`).join("<br>");
   parts.push(`<div class="card">
-    <h2 style="font-size:16px">Collective</h2>
+    <h2 class="mlabel-h">Collective</h2>
     <p style="margin:0 0 8px">${stats}</p>
     <p class="meta" style="margin:0 0 8px">Leg states now: ${stateText(c.stateCounts)}</p>
     ${dist ? `<p class="meta" style="margin:0">Autonomy Ladder across all legs<br>${dist}</p>` : ""}
@@ -1094,7 +1188,7 @@ function renderInsights(b){
   </div>`);
   if(c.waitingNow.length){
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">Waiting now</h2>
+      <h2 class="mlabel-h">Waiting now</h2>
       <p class="meta" style="margin:0 0 6px">Partial by construction: paused and queued legs only. The full gates rollup arrives with the Phase 2 Approvals inbox.</p>
       ${c.waitingNow.map((w) => `<div class="row"><div><strong>${w.legName}</strong><span class="tag">${w.engineCode || ""}</span><span class="tag">${w.kind === "paused" ? "Paused" : w.kind === "stopped" ? "Stopped" : "Queued"}</span>
       <div class="meta">${w.kind === "paused" ? `Paused by ${w.by || "unknown"}${w.reason ? " · " + w.reason : ""}` : w.kind === "stopped" ? `Stopped by ${w.by || "unknown"}${w.reason ? " · " + w.reason : ""}` : "Waiting in queue"}${w.ageSeconds != null ? " · " + fmtAge(w.ageSeconds) + " so far" : ""}</div></div></div>`).join("")}
@@ -1102,14 +1196,14 @@ function renderInsights(b){
   }
   if(c.attentionLegs.length){
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">Needs attention</h2>
+      <h2 class="mlabel-h">Needs attention</h2>
       ${c.attentionLegs.map((a) => `<div class="row"><div><strong>${a.legName}</strong><span class="tag">${a.engineCode || ""}</span><span class="tag" style="color:var(--bad);border-color:var(--bad)">${a.state}</span>
       <div class="meta">Since ${fmtWhen(a.since)}${a.ageSeconds != null ? " · " + fmtAge(a.ageSeconds) : ""}</div></div></div>`).join("")}
     </div>`);
   }
   if(c.recentActivity){
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">Recent leg activity</h2>
+      <h2 class="mlabel-h">Recent leg activity</h2>
       ${c.recentActivity.map((a) => `<div class="row"><div><strong>${a.legName || a.legKey || "Leg"}</strong><span class="tag">${a.engineCode || ""}</span><span class="tag">${a.state}</span>
       <div class="meta">${fmtWhen(a.at)}${a.note ? " · " + a.note : ""}</div></div></div>`).join("")}
     </div>`);
@@ -1117,38 +1211,38 @@ function renderInsights(b){
   if(c.directory){
     const d = c.directory;
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">Directory</h2>
+      <h2 class="mlabel-h">Directory</h2>
       <p style="margin:0 0 6px">${d.total} entries · ${d.totalMembers} active members across them</p>
       <p class="meta" style="margin:0">Client Hubs: ${d.clientHubs} (by active entitlement) · OppHQs: ${d.opphqs} · PartnerHQs: ${d.partnerhqs} · TerritoryHQs: ${d.territoryhqs} (HQ counts by contract scope) · Affiliate Hub: ${d.affiliateHubs} · Asset Foundry: ${d.assetFoundry}</p>
     </div>`);
   }
   if(b.commands.provisioned === false){
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">Command flow</h2>
+      <h2 class="mlabel-h">Command flow</h2>
       <p class="muted" style="margin:0">The command store is not provisioned yet. Engine migration 008 is staged with the AI Engine lane; command counts land here the day it runs.</p>
     </div>`);
   }else if(b.commands.provisioned === true){
     const cs = b.commands;
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">Command flow</h2>
+      <h2 class="mlabel-h">Command flow</h2>
       <p style="margin:0">${cs.total} commands on the ledger · ${Object.entries(cs.byStatus).map(([s, n]) => `${s} ${n}`).join(" · ")}${cs.stale ? ` · ${cs.stale} stale (delivered, unacknowledged past 2 cycles)` : ""}</p>
     </div>`);
   }else{
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">Command flow</h2>
+      <h2 class="mlabel-h">Command flow</h2>
       <p class="muted" style="margin:0">Command stats could not load this time.</p>
     </div>`);
   }
   if(b.systemStatus){
     parts.push(`<div class="card">
-      <h2 style="font-size:16px">App status</h2>
+      <h2 class="mlabel-h">App status</h2>
       ${b.systemStatus.map((s) => `<div class="row"><div><span class="dot ${s.state || ""}"></span><strong>${s.app}</strong><div class="meta">${s.headline || ""}</div></div></div>`).join("")}
     </div>`);
   }
   for(const e of b.engines){
     parts.push(`<div class="card">
       <div class="row" style="border:none;padding:0">
-        <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
+        <div><strong>${e.name}</strong><span class="tag mono">${e.code}</span>
         ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
       </div>
       <p class="meta" style="margin:8px 0 0">${e.legCount} legs · states: ${stateText(e.stateCounts)}${e.eventsToday != null ? ` · events today: ${e.eventsToday}` : ""}</p>
@@ -1159,8 +1253,28 @@ function renderInsights(b){
   if(b.unseeded && b.unseeded.length){
     parts.push(`<div class="card"><p class="muted" style="margin:0">Named in the blueprint but not seeded yet: ${b.unseeded.join(", ")}. They show no activity because they do not exist in the engines table yet; seeding is the AI Engine lane's work.</p></div>`);
   }
-  parts.push(`<p class="meta">As of ${fmtWhen(b.asOf)} · every figure traces to the live engines, legs, and directory records.</p>`);
+  parts.push(`<p class="meta">As of ${fmtWhen(b.asOf)} · every figure traces to the live engines, legs, and directory records.</p><div class="fresh" id="ins-fresh" style="margin:0 0 12px"></div>`);
   $("ins-body").innerHTML = parts.join("");
+  mountInsightsFresh(b);
+}
+function mountInsightsFresh(b){
+  const el = $("ins-fresh");
+  if(!el) return;
+  let newest = null;
+  for(const e of b.engines || []) for(const l of e.legs || []){
+    const t = l.lastEventAt ? Date.parse(l.lastEventAt) : NaN;
+    if(!isNaN(t) && (newest == null || t > newest)) newest = t;
+  }
+  if(newest == null){ el.innerHTML = ""; return; }
+  el.innerHTML = '<span class="fdot"></span><span class="ftext"></span>';
+  Fresh.set("ins", el, {
+    ts: newest, cadence: 2 * 3600 * 1000, demo: demoMode,
+    text: (state, rel) => state === "live"
+      ? `Newest leg report ${rel} old · legs report on their cycle (about hourly)`
+      : state === "stale"
+      ? `Newest leg report ${rel} old · older than two leg cycles; treat leg states as stale`
+      : `Newest leg report ${rel} old · far older than two leg cycles; treat leg states as stale`,
+  });
 }
 async function loadInsights(){
   if(demoMode){ renderInsights(DEMO_INSIGHTS); return; }
@@ -1175,7 +1289,7 @@ function renderConnections(){
   const groups = b.groups.filter((g) => kind === "all" || g.kind === kind);
   $("con-body").innerHTML = `<p class="meta" style="margin:0 0 12px">${b.stateNote}</p>` + groups.map((g) => `
     <div class="card">
-      <h2 style="font-size:16px">${g.label}</h2>
+      <h2 class="mlabel-h">${g.label}</h2>
       ${g.items.map((i) => `<div class="row">
         <div><span class="dot ${i.status.state === "connected" ? "operational" : ""}"></span><strong>${i.name}</strong><span class="tag">Class ${i.statusClass}</span>
         <div class="meta">${i.note}</div>
@@ -1345,13 +1459,13 @@ function renderApprovals(b){
       ? "Engine commands: waiting on migration 008. The command store is not provisioned yet, so blocked and failed commands cannot be listed yet."
       : "Engine commands: could not be checked this time.");
   $("appr-coverage").innerHTML = `
-    <h2 style="font-size:16px">What this inbox covers</h2>
+    <h2 class="mlabel-h">What this inbox covers</h2>
     <p style="margin:0 0 6px">Live now: paused legs, stopped legs, and legs in stuck or bugged states, read from the engine records. ${cmdLine}</p>
     ${cov.notCovered.map((n) => `<p class="meta" style="margin:0 0 4px">Not covered: ${n}</p>`).join("")}`;
   $("appr-body").innerHTML = b.items.length ? b.items.map((i) => `
     <div class="card">
       <div class="row" style="border:none;padding:0">
-        <div><strong>${i.title}</strong><span class="tag">${APPR_KIND[i.kind] || i.kind}</span>${i.engineCode ? `<span class="tag">${i.engineCode}</span>` : ""}
+        <div><strong>${i.title}</strong><span class="tag">${APPR_KIND[i.kind] || i.kind}</span>${i.engineCode ? `<span class="tag mono">${i.engineCode}</span>` : ""}
         <div class="meta">${i.legName ? i.legName + " · " : ""}${i.by ? "By " + i.by + " · " : ""}${i.at ? fmtWhen(i.at) : ""}${i.ageSeconds != null ? " · " + fmtAge(i.ageSeconds) + " so far" : ""}${i.detail ? "<br>" + i.detail : ""}</div></div>
         ${i.action === "resume"
           ? (demoMode
@@ -1398,6 +1512,7 @@ async function loadApprovals(){
   try{ approvalsData = await api("/api/approvals"); renderApprovals(approvalsData); }
   catch{ $("appr-body").innerHTML = '<div class="card"><p class="muted">Approvals could not load. Try again in a moment.</p></div>'; }
 }
+let ffLoadedAt = null;
 function renderFloorFeed(){
   const b = floorData;
   if(!b) return;
@@ -1407,19 +1522,45 @@ function renderFloorFeed(){
   $("ff-type").innerHTML = '<option value="all">All event types</option>' + types.map((t) => `<option value="${t}">${t}</option>`).join("");
   $("ff-type").value = keep;
   const rows = b.events.filter((e) => keep === "all" || e.eventType === keep);
+  const spark = sparkSvg(bucketHours(b.events, Date.now()), "Floor events per hour over the last 12 hours");
+  $("ff-spark").innerHTML = spark ? `${spark}<p class="meta" style="margin:2px 0 10px">Events per hour over the last 12 hours, from the ${b.events.length} loaded events.</p>` : "";
   $("ff-body").innerHTML = (b.truncated ? `<p class="meta">Showing the latest ${b.limit} events.</p>` : "") +
     (rows.length ? rows.map((e) => `
-    <div class="card" style="padding:13px 18px">
+    <div class="card" style="padding:12px 16px">
       <div><strong style="font-weight:600">${e.summary || "(no summary recorded)"}</strong></div>
       <div class="meta">${e.tenantName ? e.tenantName + " · " : ""}${e.eventType ? e.eventType + " · " : ""}${e.actorLabel ? e.actorLabel + " · " : ""}${fmtWhen(e.at)}${e.visibility && e.visibility !== "admin_only" ? " · " + e.visibility : ""}</div>
     </div>`).join("")
     : '<div class="card"><p class="muted" style="margin:0">No events match this filter.</p></div>');
+  const newest = b.events.length ? Date.parse(b.events[0].at) : null;
+  Fresh.set("ff", $("ff-fresh"), {
+    ts: ffLoadedAt || 0, cadence: 75000, demo: demoMode,
+    text: (state, rel) => {
+      const loadBit = ffLoadedAt ? `Loaded ${rel} ago` : "Not loaded yet";
+      const newBit = newest != null && !isNaN(newest) ? ` · newest event ${relAge(Date.now() - newest)} old` : "";
+      const tail = state === "live" ? " · auto-refreshes every minute while this view is open" : " · the last refresh did not land; showing the last loaded events";
+      return loadBit + newBit + tail;
+    },
+  });
 }
-async function loadFloorFeed(){
-  if(demoMode){ floorData = DEMO_FLOOR; renderFloorFeed(); return; }
-  $("ff-body").innerHTML = '<p class="muted">Loading…</p>';
-  try{ floorData = await api("/api/floor-feed?limit=100"); renderFloorFeed(); }
-  catch{ $("ff-body").innerHTML = '<div class="card"><p class="muted">The Floor Feed could not load. Try again in a moment.</p></div>'; }
+let floorPoller = null;
+function ensureFloorPoller(){
+  if(floorPoller) return;
+  const t = setInterval(() => { if(currentView === "floorfeed" && token && !demoMode) loadFloorFeed(true); }, 60000);
+  if(t && t.unref) t.unref();
+  floorPoller = t;
+}
+async function loadFloorFeed(soft){
+  if(demoMode){ floorData = DEMO_FLOOR; ffLoadedAt = Date.now(); renderFloorFeed(); return; }
+  if(!soft) $("ff-body").innerHTML = '<p class="muted">Loading…</p>';
+  try{
+    floorData = await api("/api/floor-feed?limit=100");
+    ffLoadedAt = Date.now();
+    renderFloorFeed();
+  }catch{
+    if(!soft || !floorData) $("ff-body").innerHTML = '<div class="card"><p class="muted">The Floor Feed could not load. Try again in a moment.</p></div>';
+    else renderFloorFeed();
+  }
+  ensureFloorPoller();
 }
 $("ff-type").addEventListener("change", renderFloorFeed);
 $("ff-refresh").addEventListener("click", loadFloorFeed);
@@ -1560,10 +1701,10 @@ function openSubmission(id){
         <span class="tag">Band: ${escHtml(s.icpBand || "not recorded")}</span>
         ${s.status ? `<span class="tag">Status: ${escHtml(s.status)}</span>` : ""}
       </div>
-      ${s.packageOutline ? `<h3 style="font-size:15px;margin:16px 0 6px">Package outline</h3><p style="margin:0;white-space:pre-wrap">${escHtml(s.packageOutline)}</p>` : ""}
-      <h3 style="font-size:15px;margin:16px 0 6px">Step answers</h3>
+      ${s.packageOutline ? `<h3 class="mlabel-h" style="margin:16px 0 6px">Package outline</h3><p style="margin:0;white-space:pre-wrap">${escHtml(s.packageOutline)}</p>` : ""}
+      <h3 class="mlabel-h" style="margin:16px 0 6px">Step answers</h3>
       ${opAnswersHtml(s.answers)}
-      <h3 style="font-size:15px;margin:16px 0 6px">Mock-up contract</h3>
+      <h3 class="mlabel-h" style="margin:16px 0 6px">Mock-up contract</h3>
       ${s.contractText ? `<pre style="white-space:pre-wrap;word-break:break-word;margin:0;font:inherit">${escHtml(s.contractText)}</pre>` : '<p class="muted" style="margin:0">No contract was generated for this submission.</p>'}
     </div>`;
   $("op-back-list").addEventListener("click", renderOperatorReview);
@@ -1599,6 +1740,79 @@ const DEMO_SUBMISSIONS = {
       contractText: null },
   ],
 };
+/* ---- Freshness and sparklines (premium elevation pass,
+   ADMIN-0009) ----
+   Data age is computed from the payload's own timestamps or the
+   moment a load actually completed, never from page-load time.
+   The dot pulses only while arrivals are landing inside the
+   source's expected cadence; past cadence it goes static amber,
+   past three cadences red. Thresholds are honest to each source:
+   the Crash Board and the Floor Feed re-read every minute while
+   open (cadence 75s allows one slow read), while leg reports
+   arrive on the legs' own cycle, about hourly, so Insights
+   judges against two cycles. A view with no real freshness
+   signal shows no dot at all. */
+function relAge(ms){
+  const s = Math.max(0, Math.round(ms / 1000));
+  if(s < 60) return s + "s";
+  const m = Math.floor(s / 60);
+  if(m < 60) return m + "m";
+  const h = Math.floor(m / 60);
+  if(h < 48) return h + "h";
+  return Math.floor(h / 24) + "d";
+}
+const Fresh = {
+  items: {}, timer: null,
+  set(key, el, cfg){
+    if(!el) return;
+    this.items[key] = { el, cfg };
+    this.ensure();
+    this.tick();
+  },
+  clear(key){ delete this.items[key]; },
+  ensure(){
+    if(this.timer) return;
+    const t = setInterval(() => this.tick(), 1000);
+    if(t && t.unref) t.unref();
+    this.timer = t;
+  },
+  tick(){
+    const now = Date.now();
+    for(const k of Object.keys(this.items)){
+      const { el, cfg } = this.items[k];
+      if(!el || typeof el.querySelector !== "function") continue;
+      const dot = el.querySelector(".fdot"), tx = el.querySelector(".ftext");
+      if(!dot || !tx) continue;
+      if(cfg.demo){ dot.className = "fdot"; tx.textContent = cfg.demoText || "Sample data · freshness is illustrative only"; continue; }
+      const age = now - (cfg.ts || 0);
+      const state = age <= cfg.cadence ? "live" : age <= cfg.cadence * 3 ? "stale" : "old";
+      dot.className = "fdot " + state;
+      tx.textContent = cfg.text(state, relAge(age));
+    }
+  },
+};
+/* Sparklines only where a real series already exists in a
+   payload: floor events carry timestamps, so they bucket by
+   hour. Directory counts carry no series and get none; the
+   Insights payload exposes counts, not a series, and gets none. */
+function sparkSvg(values, label){
+  if(!values || values.length < 2 || !values.some((v) => v > 0)) return "";
+  const w = 120, h = 26, max = Math.max(...values, 1);
+  const step = w / (values.length - 1);
+  const pts = values.map((v, i) => (i * step).toFixed(1) + "," + (h - 2 - (v / max) * (h - 5)).toFixed(1)).join(" ");
+  const last = pts.split(" ").pop().split(",");
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><polyline points="${pts}" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="var(--accent)"/></svg>`;
+}
+function bucketHours(events, nowMs){
+  const buckets = new Array(12).fill(0);
+  const start = nowMs - 11 * 3600 * 1000;
+  for(const e of events || []){
+    const t = Date.parse(e.at);
+    if(isNaN(t) || t < start || t > nowMs + 3600 * 1000) continue;
+    buckets[Math.min(11, Math.floor((t - start) / 3600000))]++;
+  }
+  return buckets;
+}
 /* ---- Crash Board (Hayden, Dec 11, 2026): the at-a-glance board at
    the top of the gate home. Highlights only, composed client-side from
    the routes the console already reads: /api/approvals (waiting on
@@ -1607,8 +1821,8 @@ const DEMO_SUBMISSIONS = {
    /api/floor-feed (latest activity). A source that fails or is empty
    degrades its own card to an honest line; nothing is invented, and
    recorded states are labeled recorded, never live checks. ---- */
-function crashCard(view, title, num, lines){
-  return `<a href="#" data-crash="${view}"><strong>${title}</strong>${num != null ? `<span class="crash-num">${num}</span>` : ""}${lines.map((l) => `<span class="crash-line">${l}</span>`).join("")}</a>`;
+function crashCard(view, title, num, lines, extra){
+  return `<a href="#" data-crash="${view}"><span class="mlabel crash-title">${title}</span>${num != null ? `<span class="crash-num">${num}</span>` : ""}${lines.map((l) => `<span class="crash-line">${l}</span>`).join("")}${extra || ""}</a>`;
 }
 function crashWaiting(appr){
   if(!appr) return crashCard("approvals", "Waiting on you", null, ["Approvals could not load this time."]);
@@ -1624,8 +1838,21 @@ function crashWaiting(appr){
   lines.push("As of " + fmtWhen(appr.asOf));
   return crashCard("approvals", "Waiting on you", appr.items.length, lines);
 }
-function crashEngines(ins){
-  if(!ins) return crashCard("engines", "Engines", null, ["Engine highlights could not load this time."]);
+function crashInMotion(ins){
+  if(!ins) return crashCard("insights", "In motion", null, ["Engine activity could not load this time."]);
+  const c = ins.collective;
+  const active = ["active", "running", "executing", "in_progress", "working"]
+    .reduce((n, k) => n + ((c.stateCounts && c.stateCounts[k]) || 0), 0);
+  const lines = [active ? `${active} leg${active === 1 ? " is" : "s are"} active now.` : "No legs are active right now."];
+  const ev = [];
+  if(c.eventsToday != null) ev.push(`${c.eventsToday} leg events today`);
+  if(c.floorEventsToday != null) ev.push(`${c.floorEventsToday} floor events today`);
+  if(ev.length) lines.push(ev.join(" · ") + " (CT).");
+  lines.push("As of " + fmtWhen(ins.asOf));
+  return crashCard("insights", "In motion", active || null, lines);
+}
+function crashAttention(ins){
+  if(!ins) return crashCard("engines", "Needs attention", null, ["Engine highlights could not load this time."]);
   const c = ins.collective;
   const stuck = c.attentionLegs.filter((a) => a.state === "stuck").length;
   const bugged = c.attentionLegs.filter((a) => a.state === "bugged").length;
@@ -1641,7 +1868,7 @@ function crashEngines(ins){
   const noRep = (c.stateCounts && c.stateCounts.no_report) || 0;
   if(noRep) lines.push(noRep + (noRep === 1 ? " leg has" : " legs have") + " not reported yet.");
   lines.push(`${c.engineCount} engines · ${c.legCount} legs · as of ${fmtWhen(ins.asOf)}`);
-  return crashCard("engines", "Engines", total, lines);
+  return crashCard("engines", "Needs attention", total, lines);
 }
 function crashSystem(sys){
   if(!sys) return crashCard("system", "System status", null, ["System status could not load this time."]);
@@ -1687,45 +1914,98 @@ function crashActivity(ff){
   if(!ff) return crashCard("floorfeed", "Latest activity", null, ["The Floor Feed could not load this time."]);
   const e = ff.events && ff.events[0];
   if(!e) return crashCard("floorfeed", "Latest activity", null, ["No floor events recorded yet."]);
-  return crashCard("floorfeed", "Latest activity", null, [
+  const spark = sparkSvg(bucketHours(ff.events, Date.now()), "Floor events per hour over the last 12 hours");
+  const lines = [
     e.summary || "(no summary recorded)",
     `${e.tenantName ? e.tenantName + " · " : ""}${fmtWhen(e.at)}`,
-  ]);
+  ];
+  if(spark) lines.push(`Events per hour, last 12 hours, from the ${ff.events.length} loaded events.`);
+  return crashCard("floorfeed", "Latest activity", null, lines, spark);
 }
+/* The verdict line: one dominant sentence composed from the same
+   payloads as the cards, critical first, then attention, then
+   what waits, then the healthy count. A source that did not load
+   contributes nothing, and there is no composite health score. */
+function verdictHtml(d){
+  const crit = [];
+  if(d.system){
+    if(!d.system.storeReachable) crit.push("The status store could not be read");
+    else for(const a of d.system.apps) if(a.record && a.record.state === "issue") crit.push(`${a.name} is reporting an issue`);
+  }
+  let attn = null, wait = null, healthy = null;
+  if(d.insights){
+    const c = d.insights.collective;
+    const bugged = c.attentionLegs.filter((a) => a.state === "bugged").length;
+    if(bugged) crit.push(`${bugged} leg${bugged === 1 ? " is" : "s are"} bugged`);
+    const stuck = c.attentionLegs.filter((a) => a.state === "stuck").length;
+    const other = c.attentionLegs.length - bugged - stuck;
+    const bits = [];
+    if(stuck) bits.push(`${stuck} stuck`);
+    if(other) bits.push(`${other} needing attention`);
+    if(c.pausedLegs) bits.push(`${c.pausedLegs} paused`);
+    if(c.stoppedLegs) bits.push(`${c.stoppedLegs} stopped`);
+    if(bits.length) attn = bits.join(" · ");
+    const noRep = (c.stateCounts && c.stateCounts.no_report) || 0;
+    const unhealthy = c.attentionLegs.length + (c.pausedLegs || 0) + (c.stoppedLegs || 0) + noRep;
+    const ok = c.legCount - unhealthy;
+    if(!crit.length && !attn) healthy = `All ${c.legCount} legs healthy across ${c.engineCount} engines`;
+    else if(ok > 0) healthy = `${ok} of ${c.legCount} legs healthy`;
+  }
+  if(d.approvals){
+    wait = d.approvals.items.length ? `${d.approvals.items.length} waiting on you` : "nothing waiting on you";
+  }
+  const segs = [];
+  for(const t of crit) segs.push(`<span class="v-bad">${t}</span>`);
+  if(attn) segs.push(`<span class="v-warn">${attn}</span>`);
+  if(wait) segs.push(d.approvals.items.length ? `<span class="v-warn">${wait}</span>` : wait);
+  if(healthy) segs.push(healthy);
+  const line = segs.length ? segs.join(" · ") : "Highlights could not load this time.";
+  return `<div class="verdict"><div class="verdict-line">${line}</div><div class="fresh" id="crash-fresh"><span class="fdot"></span><span class="ftext">Checking freshness…</span></div></div>`;
+}
+let boardLoadedAt = null;
 function renderCrashBoard(d){
-  $("crash-board").innerHTML = [
-    crashWaiting(d.approvals), crashEngines(d.insights), crashSystem(d.system),
-    crashConnections(d.connections), crashDirectory(d.directory), crashActivity(d.floor),
-  ].join("");
+  $("crash-board").innerHTML =
+    verdictHtml(d)
+    + `<div class="crash">${crashWaiting(d.approvals)}${crashInMotion(d.insights)}</div>`
+    + `<div class="crash">${crashAttention(d.insights)}${crashSystem(d.system)}${crashConnections(d.connections)}</div>`
+    + `<div class="crash sub">${crashDirectory(d.directory)}${crashActivity(d.floor)}</div>`;
+  Fresh.set("board", $("crash-fresh"), {
+    ts: boardLoadedAt || 0, cadence: 75000, demo: demoMode,
+    text: (state, rel) => boardLoadedAt == null ? "The board has not loaded yet."
+      : state === "live" ? `Updated ${rel} ago · refreshes every minute while this page is open`
+      : state === "stale" ? `Updated ${rel} ago · the last refresh did not land`
+      : `Updated ${rel} ago · figures may be stale; the board retries every minute`,
+  });
 }
-async function loadCrashBoard(){
+let boardPoller = null;
+function ensureBoardPoller(){
+  if(boardPoller) return;
+  const t = setInterval(() => { if(currentView === "gate" && token && !demoMode) loadCrashBoard(true); }, 60000);
+  if(t && t.unref) t.unref();
+  boardPoller = t;
+}
+async function loadCrashBoard(soft){
   if(demoMode){
     renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR });
     return;
   }
-  $("crash-board").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
+  if(!soft) $("crash-board").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
   const grab = async (p) => { try{ return await api(p); }catch{ return null; } };
   const [appr, ins, con, dir, sys, ff] = await Promise.all([
     grab("/api/approvals"), grab("/api/insights"), grab("/api/connections"),
-    grab("/api/directory"), grab("/api/system-status"), grab("/api/floor-feed?limit=1"),
+    grab("/api/directory"), grab("/api/system-status"), grab("/api/floor-feed?limit=100"),
   ]);
   if(dir) directoryData = dir;
+  if(appr || ins || con || dir || sys || ff) boardLoadedAt = Date.now();
   renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff });
+  ensureBoardPoller();
 }
+
 $("crash-board").addEventListener("click", (ev) => {
   const a = ev.target.closest("[data-crash]");
   if(!a) return;
   ev.preventDefault();
-  const target = a.dataset.crash;
-  backDest = "gate";
-  show(target);
-  if(target === "directory") loadDirectory();
-  if(target === "engines") loadEngines();
-  if(target === "insights") loadInsights();
-  if(target === "connections") loadConnections();
-  if(target === "approvals") loadApprovals();
-  if(target === "floorfeed") loadFloorFeed();
-  if(target === "system") loadSystem();
+  navTo(a.dataset.crash);
 });
 /* ---- HaydenWorks Quarter: 3D voxel navigator (ADMIN-0003) ----
    Hayden rulings, Dec 10, 2026: the Quarter renders as a 3D voxel scene
@@ -2655,6 +2935,142 @@ $("report-form").addEventListener("submit", async (ev) => {
     $("report-msg").textContent = "Report sent. Thank you.";
     $("report-body").value = "";
   }catch{ $("report-msg").textContent = "The report did not send. Try again in a moment."; }
+});
+/* ---- Command palette (premium elevation pass, ADMIN-0009) ----
+   Cmd/Ctrl+K jumps to any view, directory entry, engine, or
+   connection by name. It navigates inside the console only;
+   directory entries open their webapp in a new tab, like the
+   Directory's own Open buttons. The index is built from the
+   data the console already holds, topped up on open from the
+   routes it already reads. */
+let palActive = 0, palItems = [];
+const PAL_VIEWS = [
+  ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
+  ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
+  ["approvals", "Approvals"], ["floorfeed", "Floor Feed"], ["system", "System Status"],
+  ["operator", "Operator Review"], ["quarter", "HaydenWorks Quarter"],
+];
+function palScore(q, text){
+  q = String(q || "").toLowerCase();
+  text = String(text || "").toLowerCase();
+  if(!q) return 1;
+  if(text.startsWith(q)) return 100 + q.length;
+  let qi = 0, score = 0, last = -2;
+  for(let i = 0; i < text.length && qi < q.length; i++){
+    if(text[i] === q[qi]){
+      score += (i === last + 1) ? 3 : 1;
+      if(i === 0 || text[i - 1] === " " || text[i - 1] === "-") score += 4;
+      last = i; qi++;
+    }
+  }
+  return qi === q.length ? score : -1;
+}
+function paletteIndex(){
+  const idx = [];
+  for(const [view, name] of PAL_VIEWS) idx.push({ group: "Views", label: name, meta: "view", run: () => navTo(view) });
+  if(directoryData) for(const e of allEntries())
+    idx.push({ group: "Directory", label: e.name, meta: KIND_LABEL[e.kind] || e.kind, run: () => palOpenEntry(e) });
+  const eng = enginesData || (demoMode ? DEMO_ENGINES : null);
+  if(eng) for(const e of eng.engines)
+    idx.push({ group: "Engines", label: e.name, meta: e.code, run: () => palOpenEngine(e.code) });
+  const con = connectionsData || (demoMode ? DEMO_CONNECTIONS : null);
+  if(con) for(const g of con.groups) for(const i of g.items)
+    idx.push({ group: "Connections", label: i.name, meta: g.label, run: () => palOpenConnection(g.kind) });
+  return idx;
+}
+async function palEnsureData(){
+  if(demoMode) return;
+  const jobs = [];
+  if(!directoryData) jobs.push(api("/api/directory").then((d) => { directoryData = d; }).catch(() => {}));
+  if(!enginesData) jobs.push(api("/api/engines").then((b) => { enginesData = b; }).catch(() => {}));
+  if(!connectionsData) jobs.push(api("/api/connections").then((b) => { connectionsData = b; }).catch(() => {}));
+  if(jobs.length){ await Promise.all(jobs); if(!$("palette-wrap").classList.contains("hidden")) renderPalette(); }
+}
+function palOpenEntry(e){
+  if(!demoMode && e.url && e.url !== "#"){ window.open(e.url, "_blank", "noopener"); return; }
+  navTo("directory");
+  if(directoryData){ $("dir-search").value = e.name; renderDirectory(); }
+}
+async function palOpenEngine(code){
+  navTo("engines");
+  await loadEngines();
+  if(engineByCode(code)){
+    previewCode = code; pvTarget = "master"; pvTemplate = null; pvCommands = null; pvProvisioned = null; lsOpen = false;
+    renderEngines();
+    loadPreviewLedger();
+  }
+}
+function palOpenConnection(kind){
+  navTo("connections");
+  const apply = () => { if(connectionsData){ $("con-kind").value = kind; renderConnections(); } };
+  if(connectionsData) apply();
+  else loadConnections().then(apply);
+}
+function renderPalette(){
+  const q = $("palette-input").value.trim();
+  const byGroup = {};
+  for(const it of paletteIndex()){
+    const s = palScore(q, it.label);
+    if(s < 0) continue;
+    (byGroup[it.group] = byGroup[it.group] || []).push({ it, s });
+  }
+  palItems = [];
+  const flat = [];
+  for(const g of ["Views", "Directory", "Engines", "Connections"]){
+    const list = (byGroup[g] || []).sort((a, b) => b.s - a.s).slice(0, 8);
+    for(const x of list) flat.push(x.it);
+  }
+  palItems = flat;
+  if(palActive >= palItems.length) palActive = Math.max(0, palItems.length - 1);
+  let html = "", lastGroup = null;
+  palItems.forEach((it, i) => {
+    if(it.group !== lastGroup){ html += `<div class="pal-group mlabel">${it.group}</div>`; lastGroup = it.group; }
+    html += `<div class="pal-item${i === palActive ? " on" : ""}" role="option" data-i="${i}" aria-selected="${i === palActive ? "true" : "false"}"><span>${it.label}</span><span class="pal-meta">${it.meta}</span></div>`;
+  });
+  $("palette-list").innerHTML = html || '<div class="pal-empty">Nothing in the console matches that yet.</div>';
+  $("palette-list").querySelectorAll(".pal-item").forEach((el) => {
+    el.addEventListener("click", () => { palActive = Number(el.dataset.i); palChoose(); });
+    el.addEventListener("mousemove", () => {
+      const i = Number(el.dataset.i);
+      if(palActive !== i){ palActive = i; renderPalette(); }
+    });
+  });
+}
+function openPalette(){
+  if(currentView === "login") return;
+  $("palette-wrap").classList.remove("hidden");
+  $("palette-input").value = "";
+  palActive = 0;
+  renderPalette();
+  $("palette-input").focus();
+  palEnsureData();
+}
+function closePalette(){
+  const w = $("palette-wrap");
+  if(w) w.classList.add("hidden");
+}
+function palChoose(){
+  const it = palItems[palActive];
+  if(!it) return;
+  closePalette();
+  it.run();
+}
+$("palette-open").addEventListener("click", openPalette);
+$("palette-wrap").addEventListener("click", (ev) => { if(ev.target === $("palette-wrap")) closePalette(); });
+$("palette-input").addEventListener("input", () => { palActive = 0; renderPalette(); });
+$("palette-input").addEventListener("keydown", (ev) => {
+  if(ev.key === "ArrowDown"){ ev.preventDefault(); if(palItems.length){ palActive = Math.min(palItems.length - 1, palActive + 1); renderPalette(); } }
+  else if(ev.key === "ArrowUp"){ ev.preventDefault(); if(palItems.length){ palActive = Math.max(0, palActive - 1); renderPalette(); } }
+  else if(ev.key === "Enter"){ ev.preventDefault(); palChoose(); }
+});
+document.addEventListener("keydown", (ev) => {
+  if((ev.metaKey || ev.ctrlKey) && (ev.key === "k" || ev.key === "K")){
+    ev.preventDefault();
+    if($("palette-wrap").classList.contains("hidden")) openPalette();
+    else closePalette();
+  }else if(ev.key === "Escape" && !$("palette-wrap").classList.contains("hidden")){
+    closePalette();
+  }
 });
 loadStatus();
 if(token) enter();
