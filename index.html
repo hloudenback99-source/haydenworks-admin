@@ -43,11 +43,17 @@
   .row .meta{color:var(--muted);font-size:13px}
   .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
   /* Autonomy Ladder chip: same style as the engine webapp's .autotag (Phase 22).
-     The gate label and the derived marker render as muted meta text beside it. */
-  .autotag{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.4;border-radius:999px;
+     Hayden, Dec 11, 2026: the gate label beside the chip stays hidden until
+     the chip is hovered, or clicked/tapped (then it shows for 3 seconds). The
+     label fades via opacity + visibility so rows never reflow as it appears. */
+  .ladder-wrap{display:inline-block;white-space:nowrap}
+  .autotag{display:inline-block;font-family:inherit;font-size:11.5px;font-weight:600;line-height:1.4;border-radius:999px;
     padding:2px 8px;border:1px solid var(--ladder-orange);color:var(--ladder-orange);background:transparent;
-    white-space:nowrap;margin-left:8px;vertical-align:middle}
-  .ladder-meta{color:var(--muted);font-size:12.5px;margin-left:6px;white-space:nowrap}
+    white-space:nowrap;margin-left:8px;vertical-align:middle;cursor:pointer}
+  .ladder-meta{color:var(--muted);font-size:12.5px;margin-left:6px;white-space:nowrap;vertical-align:middle;
+    opacity:0;visibility:hidden;transition:opacity .15s ease}
+  @media (hover:hover){.ladder-wrap:hover .ladder-meta{opacity:1;visibility:visible}}
+  .ladder-wrap.show .ladder-meta{opacity:1;visibility:visible}
   .toolbar{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:0 0 8px}
   @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
   /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
@@ -396,12 +402,30 @@ async function loadDirectory(){
 }
 $("dir-search").addEventListener("input", renderDirectory);
 $("dir-type").addEventListener("change", renderDirectory);
-/* Ladder label, engine webapp style: an "L{N}" chip, with the gate label and
-   the derived "(default)" marker kept as muted meta text beside the chip so a
+/* Ladder label, engine webapp style: an "L{N}" chip. Hayden, Dec 11, 2026:
+   the gate label beside the chip appears only on hover, or for 3 seconds
+   after a click/tap; otherwise the chip stands alone. The full text also
+   rides on the chip's title and aria-label so the information is never
+   truly gone, and the derived "(default)" marker stays in the label so a
    derived level never reads as granted. */
 function ladderHtml(level, label, derived){
-  return `<span class="autotag">L${level}</span><span class="ladder-meta">${label}${derived ? " (default)" : ""}</span>`;
+  const full = `Autonomy level ${level} · ${label}${derived ? " · default (not granted)" : ""}`;
+  return `<span class="ladder-wrap"><button type="button" class="autotag" title="${full}" aria-label="${full}">L${level}</button><span class="ladder-meta">${label}${derived ? " (default)" : ""}</span></span>`;
 }
+/* One delegated listener survives every re-render: a chip click/tap shows
+   its label for 3 seconds, and re-clicking the chip restarts the timer. */
+let ladderTimer = null;
+document.addEventListener("click", (ev) => {
+  const chip = ev.target.closest ? ev.target.closest(".autotag") : null;
+  if(!chip) return;
+  ev.stopPropagation();
+  const wrap = chip.closest(".ladder-wrap");
+  if(!wrap) return;
+  document.querySelectorAll(".ladder-wrap.show").forEach((w) => { if(w !== wrap) w.classList.remove("show"); });
+  wrap.classList.add("show");
+  if(ladderTimer) clearTimeout(ladderTimer);
+  ladderTimer = setTimeout(() => wrap.classList.remove("show"), 3000);
+});
 async function loadEngines(){
   try{
     const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
