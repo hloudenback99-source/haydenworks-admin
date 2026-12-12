@@ -122,6 +122,9 @@
       <a href="#" data-nav="insights"><strong>Insights</strong><span>Per-engine and per-leg insight cards, plus the collective rollups across all of them.</span></a>
       <a href="#" data-nav="connections"><strong>Connections</strong><span>Every channel, platform, scheduler, and tool your systems leverage, with its recorded state.</span></a>
       <a href="#" data-nav="webapps"><strong>Webapps</strong><span>A live preview of every HaydenWorks webapp, with a door into each one.</span></a>
+      <a href="#" data-nav="approvals"><strong>Approvals</strong><span>What is waiting on you: paused legs, stuck or bugged legs, and blocked or failed commands.</span></a>
+      <a href="#" data-nav="floorfeed"><strong>Floor Feed</strong><span>The live event stream across every HQ and engine, newest first.</span></a>
+      <a href="#" data-nav="system"><strong>System Status</strong><span>Recorded status for every HaydenWorks app, plus this console's own health.</span></a>
       <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
       <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
@@ -231,6 +234,33 @@
     <div class="error" id="webapps-notice" role="alert" style="color:var(--warn)"></div>
   </section>
 
+  <!-- Approvals inbox (Phase 2, ADMIN-0007) -->
+  <section id="view-approvals" class="hidden">
+    <h2>Approvals</h2>
+    <div class="card" id="appr-coverage"><p class="muted" style="margin:0">Loading…</p></div>
+    <div id="appr-body"></div>
+    <div class="error" id="appr-msg" role="alert"></div>
+  </section>
+
+  <!-- Floor Feed, global (Phase 2, ADMIN-0007): the internal operator
+       feed over floor_events. Not HWFeed; never client-visible. -->
+  <section id="view-floorfeed" class="hidden">
+    <h2>Floor Feed</h2>
+    <div class="toolbar">
+      <select id="ff-type" aria-label="Filter by event type">
+        <option value="all">All event types</option>
+      </select>
+      <button type="button" class="btn ghost" id="ff-refresh">Refresh</button>
+    </div>
+    <div id="ff-body"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- System status (Phase 2, ADMIN-0007) -->
+  <section id="view-system" class="hidden">
+    <h2>System Status</h2>
+    <div id="sys-body"><p class="muted">Loading…</p></div>
+  </section>
+
   <!-- HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) -->
   <section id="view-quarter" class="hidden">
     <h2>HaydenWorks Quarter</h2>
@@ -298,8 +328,8 @@ let currentView = "login";
 let backDest = "gate";
 function show(view){
   currentView = view;
-  for(const v of ["login","gate","directory","engines","controls","quarter","insights","connections","webapps"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps"));
+  for(const v of ["login","gate","directory","engines","controls","quarter","insights","connections","webapps","approvals","floorfeed","system"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
@@ -361,6 +391,9 @@ async function enter(){
     $("ec-ledger").innerHTML = "";
     $("ins-body").innerHTML = "";
     $("con-body").innerHTML = "";
+    $("appr-body").innerHTML = "";
+    $("ff-body").innerHTML = "";
+    $("sys-body").innerHTML = "";
     $("webapps-list").innerHTML = "";
     show("gate");
   }catch(e){
@@ -384,6 +417,9 @@ document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click
   if(target === "controls") loadControls();
   if(target === "insights") loadInsights();
   if(target === "connections") loadConnections();
+  if(target === "approvals") loadApprovals();
+  if(target === "floorfeed") loadFloorFeed();
+  if(target === "system") loadSystem();
   if(target === "webapps") loadWebapps();
   if(target === "quarter") loadQuarter();
 }));
@@ -612,8 +648,14 @@ $("exit-demo").addEventListener("click", () => {
   $("ec-ledger").innerHTML = "";
   $("ins-body").innerHTML = "";
   $("con-body").innerHTML = "";
+  $("appr-body").innerHTML = "";
+  $("ff-body").innerHTML = "";
+  $("sys-body").innerHTML = "";
   $("webapps-list").innerHTML = "";
   $("webapps-notice").textContent = "";
+  approvalsData = null;
+  floorData = null;
+  systemData = null;
   controlsEngines = null;
   insightsData = null;
   connectionsData = null;
@@ -895,6 +937,143 @@ async function loadWebapps(){
     renderWebapps(webappCards(dir, engBody, ins));
   }catch{ $("webapps-list").innerHTML = '<div class="card"><p class="muted">The webapp previews could not load. Try again in a moment.</p></div>'; }
 }
+/* ---- Phase 2 working console: Approvals, Floor Feed, System status (ADMIN-0007) ---- */
+let approvalsData = null;
+let floorData = null;
+let systemData = null;
+const APPR_KIND = { paused_leg: "Paused leg", attention_leg: "Needs attention", blocked_command: "Blocked command", failed_command: "Failed command" };
+function renderApprovals(b){
+  const cov = b.coverage;
+  const cmdLine = cov.commands.live
+    ? "Engine commands (blocked and failed): live."
+    : (cov.commands.provisioned === false
+      ? "Engine commands: waiting on migration 008. The command store is not provisioned yet, so blocked and failed commands cannot be listed yet."
+      : "Engine commands: could not be checked this time.");
+  $("appr-coverage").innerHTML = `
+    <h2 style="font-size:16px">What this inbox covers</h2>
+    <p style="margin:0 0 6px">Live now: paused legs and legs in stuck or bugged states, read from the engine records. ${cmdLine}</p>
+    ${cov.notCovered.map((n) => `<p class="meta" style="margin:0 0 4px">Not covered: ${n}</p>`).join("")}`;
+  $("appr-body").innerHTML = b.items.length ? b.items.map((i) => `
+    <div class="card">
+      <div class="row" style="border:none;padding:0">
+        <div><strong>${i.title}</strong><span class="tag">${APPR_KIND[i.kind] || i.kind}</span>${i.engineCode ? `<span class="tag">${i.engineCode}</span>` : ""}
+        <div class="meta">${i.legName ? i.legName + " · " : ""}${i.by ? "By " + i.by + " · " : ""}${i.at ? fmtWhen(i.at) : ""}${i.ageSeconds != null ? " · " + fmtAge(i.ageSeconds) + " so far" : ""}${i.detail ? "<br>" + i.detail : ""}</div></div>
+        ${i.action === "resume"
+          ? (demoMode
+            ? `<button type="button" class="btn ghost small appr-resume-demo">Resume</button>`
+            : `<button type="button" class="btn ghost small appr-resume" data-engine="${i.engineCode}" data-leg="${i.legKey}">Resume</button>`)
+          : `<a class="btn ghost small" href="${i.url || "https://engine.haydenworks.us"}" target="_blank" rel="noopener">Open</a>`}
+      </div>
+    </div>`).join("")
+    : '<div class="card"><p class="muted" style="margin:0">Nothing is waiting right now from the sources this inbox covers.</p></div>';
+  document.querySelectorAll(".appr-resume").forEach((btn) => btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    $("appr-msg").textContent = "";
+    try{
+      await apiPost("/api/legs/pause", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, paused: false });
+      controlsEngines = null;
+      approvalsData = null;
+      await loadApprovals();
+    }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; }
+  }));
+  document.querySelectorAll(".appr-resume-demo").forEach((btn) => btn.addEventListener("click", () => {
+    $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
+  }));
+}
+async function loadApprovals(){
+  if(demoMode){ renderApprovals(DEMO_APPROVALS_INBOX); return; }
+  $("appr-coverage").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
+  $("appr-body").innerHTML = "";
+  try{ approvalsData = await api("/api/approvals"); renderApprovals(approvalsData); }
+  catch{ $("appr-body").innerHTML = '<div class="card"><p class="muted">Approvals could not load. Try again in a moment.</p></div>'; }
+}
+function renderFloorFeed(){
+  const b = floorData;
+  if(!b) return;
+  const type = $("ff-type").value;
+  const types = [...new Set(b.events.map((e) => e.eventType).filter(Boolean))].sort();
+  const keep = types.includes(type) ? type : "all";
+  $("ff-type").innerHTML = '<option value="all">All event types</option>' + types.map((t) => `<option value="${t}">${t}</option>`).join("");
+  $("ff-type").value = keep;
+  const rows = b.events.filter((e) => keep === "all" || e.eventType === keep);
+  $("ff-body").innerHTML = (b.truncated ? `<p class="meta">Showing the latest ${b.limit} events.</p>` : "") +
+    (rows.length ? rows.map((e) => `
+    <div class="card" style="padding:13px 18px">
+      <div><strong style="font-weight:600">${e.summary || "(no summary recorded)"}</strong></div>
+      <div class="meta">${e.tenantName ? e.tenantName + " · " : ""}${e.eventType ? e.eventType + " · " : ""}${e.actorLabel ? e.actorLabel + " · " : ""}${fmtWhen(e.at)}${e.visibility && e.visibility !== "admin_only" ? " · " + e.visibility : ""}</div>
+    </div>`).join("")
+    : '<div class="card"><p class="muted" style="margin:0">No events match this filter.</p></div>');
+}
+async function loadFloorFeed(){
+  if(demoMode){ floorData = DEMO_FLOOR; renderFloorFeed(); return; }
+  $("ff-body").innerHTML = '<p class="muted">Loading…</p>';
+  try{ floorData = await api("/api/floor-feed?limit=100"); renderFloorFeed(); }
+  catch{ $("ff-body").innerHTML = '<div class="card"><p class="muted">The Floor Feed could not load. Try again in a moment.</p></div>'; }
+}
+$("ff-type").addEventListener("change", renderFloorFeed);
+$("ff-refresh").addEventListener("click", loadFloorFeed);
+function renderSystem(b){
+  const fh = b.functionHealth;
+  const parts = [];
+  parts.push(`<div class="card">
+    <div><span class="dot ${fh.ok ? "operational" : "issue"}"></span><strong>Admin function</strong>
+    <div class="meta">This console's own function, checked just now (${fmtWhen(fh.checkedAt)}). If this view loaded, the function answered.</div></div>
+  </div>`);
+  if(!b.storeReachable) parts.push('<div class="card"><p class="muted" style="margin:0">The shared status store could not be read this time. Recorded states are unavailable, not green.</p></div>');
+  parts.push(b.apps.map((a) => a.record ? `
+    <div class="card" style="padding:13px 18px">
+      <div class="row" style="border:none;padding:0"><div><span class="dot ${a.record.state || ""}"></span><strong>${a.name}</strong>
+      <div class="meta">${a.record.headline || ""}</div>
+      <div class="meta">${a.record.lastChangeWhat ? "Last change: " + a.record.lastChangeWhat + (a.record.lastChangeAt ? " (" + String(a.record.lastChangeAt).slice(0, 10) + ")" : "") + " · " : ""}${a.record.nextChangeWhat ? "Next: " + a.record.nextChangeWhat + (a.record.nextChangeAt ? " (expected " + String(a.record.nextChangeAt).slice(0, 10) + ")" : "") + " · " : ""}Record updated ${fmtWhen(a.record.updatedAt)}${a.record.ageSeconds != null ? " (" + fmtAge(a.record.ageSeconds) + " ago)" : ""}</div></div>
+      ${a.url ? `<a class="btn ghost small" href="${a.url}" target="_blank" rel="noopener">Open</a>` : ""}</div>
+    </div>` : `
+    <div class="card" style="padding:13px 18px">
+      <div><span class="dot"></span><strong>${a.name}</strong>
+      <div class="meta">No status record on file for this app. Nothing is claimed about its state.</div></div>
+    </div>`).join(""));
+  parts.push(`<p class="meta">As of ${fmtWhen(b.asOf)} · states come from the shared app status records (Standard 5).</p>`);
+  $("sys-body").innerHTML = parts.join("");
+}
+async function loadSystem(){
+  if(demoMode){ renderSystem(DEMO_SYSTEM); return; }
+  $("sys-body").innerHTML = '<p class="muted">Loading…</p>';
+  try{ systemData = await api("/api/system-status"); renderSystem(systemData); }
+  catch{ $("sys-body").innerHTML = '<div class="card"><p class="muted">System status could not load. Try again in a moment.</p></div>'; }
+}
+const DEMO_APPROVALS_INBOX = {
+  asOf: "2026-12-10T16:00:00Z",
+  coverage: {
+    pausedLegs: { live: true }, attentionLegs: { live: true },
+    commands: { live: true, provisioned: true, note: null },
+    notCovered: [
+      "Weekly packets and staged lead batches wait in their owning lanes; no shared approvals store exists yet, so they are not listed here.",
+      "Hub handoffs waiting on Hayden live in the Coordination Hub, not in this inbox.",
+    ],
+  },
+  items: [
+    { kind: "blocked_command", status: "blocked", engineCode: "DEMO-001", engineName: "Sample Delivery Engine", legKey: null, legName: null, target: "master", title: "Renew the sample data subscription for $240.", detail: "Blocked at the money wall. Awaiting release.", by: "demo@example.com", at: "2026-12-10T10:20:00Z", ageSeconds: 20400, source: "engine_commands", action: "deeplink", commandId: "demo-c1", url: "#" },
+    { kind: "paused_leg", status: "paused", engineCode: "DEMO-001", engineName: "Sample Delivery Engine", legKey: "sample-review", legName: "Sample review leg", title: "Sample review leg is paused", detail: "Sample gate review", by: "demo@example.com", at: "2026-12-10T14:00:00Z", ageSeconds: 7200, source: "panel", action: "resume", url: "#" },
+    { kind: "attention_leg", status: "stuck", engineCode: "DEMO-002", engineName: "Sample Outreach Engine", legKey: "sample-scan", legName: "Sample scan leg", title: "Sample scan leg is stuck", detail: null, by: null, at: "2026-12-10T07:00:00Z", ageSeconds: 32400, source: "leg_current_state", action: "deeplink", url: "#" },
+  ],
+};
+const DEMO_FLOOR = {
+  asOf: "2026-12-10T16:00:00Z", limit: 100, truncated: false,
+  events: [
+    { id: "demo-f1", at: "2026-12-10T15:58:00Z", tenantSlug: "demo-funding", tenantName: "Demo Funding Co", actorType: "engine", actorLabel: "Sample scan leg", eventType: "lead_staged", summary: "Sample lead staged for the gate.", sourceRef: "demo-lead-1", visibility: "admin_only" },
+    { id: "demo-f2", at: "2026-12-10T15:41:00Z", tenantSlug: "demo-harbor-lane", tenantName: "Harbor Lane Capital", actorType: "system", actorLabel: "Client Hub", eventType: "milestone_done", summary: "Sample milestone marked delivered.", sourceRef: "demo-ms-1", visibility: "admin_only" },
+    { id: "demo-f3", at: "2026-12-10T14:12:00Z", tenantSlug: "demo-funding", tenantName: "Demo Funding Co", actorType: "operator", actorLabel: "Demo operator", eventType: "status_change", summary: "Sample lead moved to reviewing.", sourceRef: "demo-lead-2", visibility: "admin_only" },
+  ],
+};
+const DEMO_SYSTEM = {
+  asOf: "2026-12-10T16:00:00Z", storeReachable: true,
+  functionHealth: { app: "admin-console", ok: true, checkedAt: "2026-12-10T16:00:00Z" },
+  apps: [
+    { key: "hwhq", name: "HaydenWorks HQ", url: "#", record: { state: "operational", headline: "Demo data: HQ sample status operational.", lastChangeWhat: "Sample change", lastChangeAt: "2026-12-09", nextChangeWhat: null, nextChangeAt: null, updatedAt: "2026-12-10T09:00:00Z", ageSeconds: 25200 } },
+    { key: "client-hub", name: "Client Hub", url: "#", record: { state: "operational", headline: "Demo data: Client Hub sample status operational.", lastChangeWhat: null, lastChangeAt: null, nextChangeWhat: "Sample upcoming change", nextChangeAt: "2026-12-12", updatedAt: "2026-12-10T09:30:00Z", ageSeconds: 23400 } },
+    { key: "affiliate-hub", name: "Affiliate Hub", url: "#", record: null },
+    { key: "admin-console", name: "Admin Console", url: "#", record: { state: "operational", headline: "Demo data: sample systems operational.", lastChangeWhat: null, lastChangeAt: null, nextChangeWhat: null, nextChangeAt: null, updatedAt: "2026-12-10T15:00:00Z", ageSeconds: 3600 } },
+  ],
+};
 /* ---- HaydenWorks Quarter: 3D voxel navigator (ADMIN-0003) ----
    Hayden rulings, Dec 10, 2026: the Quarter renders as a 3D voxel scene
    (never a silent flat substitute: a failure shows the notice in the
