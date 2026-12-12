@@ -32,6 +32,22 @@
     --radius:6px; --radius-panel:10px;
     --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
     --ease:cubic-bezier(.25,.8,.35,1);
+    /* Chart tokens (ADMIN-0012, chart and graph research pass):
+       the report's token starter, aligned to the premium tokens
+       above. State colors (--ok, --warn, --bad, --pending) are
+       spent on state only, never as chart series. --series-2 is
+       the same hex as --pending in the source palette: never use
+       it in a chart that also shows state; --series-2-alt is the
+       second series on state-heavy views. Overshoot and spring
+       easings are banned on data marks; number changes are
+       instant, never counted up. */
+    --series-1:#f2a007; --series-2:#5794f2; --series-2-alt:#7a9cc6;
+    --series-3:#4fae9b; --series-4:#c97b5a; --series-5:#9696a3;
+    --series-context:#62666d;
+    --grid-h:rgba(255,255,255,.07); --grid-h-strong:rgba(255,255,255,.12);
+    --axis-line:rgba(255,255,255,.14); --crosshair:rgba(255,255,255,.16);
+    --tooltip-bg:#191a1b; --tooltip-border:rgba(255,255,255,.14);
+    --chart-ease:cubic-bezier(0,0,.2,1);
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -1285,6 +1301,7 @@ function renderInsights(b){
       ${b.systemStatus.map((s) => `<div class="row"><div><span class="dot ${s.state || ""}"></span><strong>${s.app}</strong><div class="meta">${s.headline || ""}</div></div></div>`).join("")}
     </div>`);
   }
+  const seriesMax = Math.max(1, ...(b.engines || []).flatMap((e) => (e.series && e.series.days) || []));
   for(const e of b.engines){
     parts.push(`<div class="card">
       <div class="row" style="border:none;padding:0">
@@ -1292,6 +1309,7 @@ function renderInsights(b){
         ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
       </div>
       <p class="meta" style="margin:8px 0 0">${e.legCount} legs · states: ${stateText(e.stateCounts)}${e.eventsToday != null ? ` · events today: ${e.eventsToday}` : ""}</p>
+      ${seriesHtml(e, b, seriesMax)}
       <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.paused ? "paused" : (STATE_LABEL[l.state] || l.state || "no report yet")}</span>${ladderHtml(l.level, l.label, l.derived)}
       <div class="meta">${l.lastEventAt ? "Last report " + fmtWhen(l.lastEventAt) : "No report yet"}${l.eventsToday != null ? " · " + l.eventsToday + " events today" : ""}${l.paused ? `<br>Paused by ${l.pauseBy || "unknown"}${l.pauseReason ? " · " + l.pauseReason : ""}` : ""}</div></li>`).join("")}</ul>
     </div>`);
@@ -1302,6 +1320,24 @@ function renderInsights(b){
   parts.push(`<p class="meta">As of ${fmtWhen(b.asOf)} · every figure traces to the live engines, legs, and directory records.</p><div class="fresh" id="ins-fresh" style="margin:0 0 12px"></div>`);
   $("ins-body").innerHTML = parts.join("");
   mountInsightsFresh(b);
+}
+/* Small multiples (ADMIN-0012): one daily bar strip per engine,
+   all on one shared scale, from the /api/insights series payload
+   (leg_state_events bucketed by CT day over 14 days, named in
+   seriesMeta). A failed series read and a real zero window are
+   different states and read differently; neither draws a line. */
+function seriesHtml(e, b, sharedMax){
+  const meta = b.seriesMeta;
+  const days = meta ? meta.windowDays : 14;
+  if(!e.series || (meta && meta.available === false)){
+    return `<p class="meta" style="margin:8px 0 0">Leg events per day: the series could not be read this time.</p>`;
+  }
+  if(!e.series.total){
+    return `<p class="meta" style="margin:8px 0 0">No leg events recorded in the last ${days} days.</p>`;
+  }
+  const bars = barsSvg(e.series.days, { max: sharedMax, label: `Leg events per day over the last ${days} days` });
+  const trunc = meta && meta.truncated ? " The read hit its cap, so the earliest days may undercount." : "";
+  return `${bars}<p class="meta" style="margin:2px 0 0">Leg events per day, last ${days} days (CT) · ${e.series.total} total · one shared scale across engines.${trunc}</p>`;
 }
 function mountInsightsFresh(b){
   const el = $("ins-fresh");
@@ -1374,13 +1410,14 @@ const DEMO_INSIGHTS = {
     directory: { total: 5, clientHubs: 2, opphqs: 1, partnerhqs: 0, territoryhqs: 0, affiliateHubs: 1, assetFoundry: 1, totalMembers: 11 },
   },
   engines: [
-    { code: "DEMO-001", name: "Sample Delivery Engine", status: "live", headlineLevel: 2, headlineLabel: "Daily packet gate", legCount: 2, stateCounts: { idle: 1, active: 1 }, eventsToday: 5, legs: [
+    { code: "DEMO-001", name: "Sample Delivery Engine", status: "live", headlineLevel: 2, headlineLabel: "Daily packet gate", legCount: 2, stateCounts: { idle: 1, active: 1 }, eventsToday: 5, series: { days: [2, 3, 1, 4, 2, 5, 3, 2, 4, 6, 3, 5, 4, 5], total: 49 }, legs: [
       { legKey: "sample-intake", name: "Sample intake leg", state: "active", since: "2026-12-10T09:00:00Z", lastEventAt: "2026-12-10T15:42:00Z", eventsToday: 4, level: 3, label: "Weekly gate", derived: false, paused: false, pauseBy: null, pauseAt: null, pauseReason: null, pauseSource: null },
       { legKey: "sample-review", name: "Sample review leg", state: "idle", since: "2026-12-10T08:00:00Z", lastEventAt: "2026-12-10T11:20:00Z", eventsToday: 1, level: 2, label: "Daily packet gate", derived: false, paused: true, pauseBy: "demo@example.com", pauseAt: "2026-12-10T14:00:00Z", pauseReason: "Sample gate review", pauseSource: "panel" } ] },
-    { code: "DEMO-002", name: "Sample Outreach Engine", status: "live", headlineLevel: 1, headlineLabel: "Micro-managed", legCount: 1, stateCounts: { idle: 1 }, eventsToday: 2, legs: [
+    { code: "DEMO-002", name: "Sample Outreach Engine", status: "live", headlineLevel: 1, headlineLabel: "Micro-managed", legCount: 1, stateCounts: { idle: 1 }, eventsToday: 2, series: { days: [0, 1, 0, 2, 0, 1, 0, 0, 1, 0, 2, 1, 0, 2], total: 10 }, legs: [
       { legKey: "sample-scan", name: "Sample scan leg", state: "idle", since: "2026-12-10T07:00:00Z", lastEventAt: "2026-12-10T10:05:00Z", eventsToday: 2, level: 1, label: "Micro-managed", derived: true, paused: false, pauseBy: null, pauseAt: null, pauseReason: null, pauseSource: null } ] },
   ],
   unseeded: ["BF-001", "HADOS-001"],
+  seriesMeta: { source: "leg_state_events", metric: "Leg events per day (CT)", windowDays: 14, startDate: "2026-11-27", endDate: "2026-12-10", truncated: false, available: true },
   commands: { provisioned: true, total: 3, byStatus: { done: 1, executing: 1, blocked: 1 }, stale: 0, blocked: 1 },
   systemStatus: [ { app: "admin-console", state: "operational", headline: "Demo data: sample systems operational.", updatedAt: "2026-12-10T15:00:00Z" } ],
 };
@@ -1568,8 +1605,11 @@ function renderFloorFeed(){
   $("ff-type").innerHTML = '<option value="all">All event types</option>' + types.map((t) => `<option value="${t}">${t}</option>`).join("");
   $("ff-type").value = keep;
   const rows = b.events.filter((e) => keep === "all" || e.eventType === keep);
-  const spark = sparkSvg(bucketHours(b.events, Date.now()), "Floor events per hour over the last 12 hours");
-  $("ff-spark").innerHTML = spark ? `${spark}<p class="meta" style="margin:2px 0 10px">Events per hour over the last 12 hours, from the ${b.events.length} loaded events.</p>` : "";
+  const anchor = demoMode && b.events.length ? Date.parse(b.events[0].at) : Date.now();
+  const buckets = bucketHours(b.events, anchor, b.truncated);
+  const bars = barsSvg(buckets, { label: "Floor events per hour over the last 12 hours" });
+  const gaps = buckets.some((v) => v == null);
+  $("ff-spark").innerHTML = bars ? `${bars}<p class="meta" style="margin:2px 0 10px">Events per hour over the last 12 hours, from the ${b.events.length} loaded events.${gaps ? " Hours the loaded events do not reach are left blank, not counted as zero." : ""}</p>` : "";
   $("ff-body").innerHTML = (b.truncated ? `<p class="meta">Showing the latest ${b.limit} events.</p>` : "") +
     (rows.length ? rows.map((e) => `
     <div class="card" style="padding:12px 16px">
@@ -1837,25 +1877,79 @@ const Fresh = {
     }
   },
 };
-/* Sparklines only where a real series already exists in a
-   payload: floor events carry timestamps, so they bucket by
-   hour. Directory counts carry no series and get none; the
-   Insights payload exposes counts, not a series, and gets none. */
-function sparkSvg(values, label){
-  if(!values || values.length < 2 || !values.some((v) => v > 0)) return "";
-  const w = 120, h = 26, max = Math.max(...values, 1);
-  const step = w / (values.length - 1);
-  const pts = values.map((v, i) => (i * step).toFixed(1) + "," + (h - 2 - (v / max) * (h - 5)).toFixed(1)).join(" ");
-  const last = pts.split(" ").pop().split(",");
-  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><polyline points="${pts}" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="var(--accent)"/></svg>`;
+/* ---- Charts (ADMIN-0012, chart and graph research pass) ----
+   The research token starter lives in :root as --series-*,
+   --grid-*, --crosshair and friends. Rules that bind every chart
+   in this console: counts draw as bars from a zero baseline,
+   never as lines; a bucket the loaded data does not cover is a
+   gap (no bar), never a zero; compared charts share one domain;
+   state colors are spent on state only, never as series; number
+   changes are instant (no count-ups); overshoot and spring
+   easings are banned on data marks. Draw-in is reserved for hero
+   charts; these row and tile marks render instantly, including
+   on the Floor Feed's minute poll. */
+const CHART = {
+  tileW: 160, tileH: 36,   /* tile size from the sparkline spec */
+  morphMs: 320, morphEase: "cubic-bezier(0,0,.2,1)",
+  numberMs: 0,             /* values never count up */
+};
+function barPath(x, y, w, h, r){
+  if(h <= 0) return "";
+  const rr = Math.min(r, w / 2, h);
+  const x2 = (x + w).toFixed(1), yb = (y + h).toFixed(1);
+  return `M${x.toFixed(1)},${yb} L${x.toFixed(1)},${(y + rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)} L${(x + w - rr).toFixed(1)},${y.toFixed(1)} Q${x2},${y.toFixed(1)} ${x2},${(y + rr).toFixed(1)} L${x2},${yb} Z`;
 }
-function bucketHours(events, nowMs){
+/* Bars for a bucketed count series. values holds numbers, or
+   null for a bucket the source does not cover: a null draws no
+   bar at all, so a gap can never read as a zero. The newest
+   covered bucket takes the accent (endpoint emphasis); the rest
+   take the muted series grey. opts.max is the shared domain:
+   callers comparing charts pass one max for the whole set. A
+   measured zero draws a baseline tick, distinct from a gap. */
+function barsSvg(values, opts){
+  const o = opts || {};
+  const w = o.w || CHART.tileW, h = o.h || CHART.tileH;
+  const nums = (values || []).filter((v) => v != null);
+  if(!nums.length || !nums.some((v) => v > 0)) return "";
+  const max = Math.max(o.max || 0, ...nums, 1);
+  const n = values.length, slot = w / n, bw = Math.max(2, slot * 0.6);
+  const base = h - 3;
+  let out = `<line x1="0" y1="${base + 0.5}" x2="${w}" y2="${base + 0.5}" stroke="var(--grid-h-strong)" stroke-width="1"/>`;
+  let lastCovered = -1;
+  values.forEach((v, i) => { if(v != null) lastCovered = i; });
+  values.forEach((v, i) => {
+    if(v == null) return;
+    const x = i * slot + (slot - bw) / 2;
+    if(v <= 0){
+      out += `<rect x="${x.toFixed(1)}" y="${base - 1}" width="${bw.toFixed(1)}" height="1" fill="var(--series-context)"/>`;
+      return;
+    }
+    const bh = Math.max(2, (v / max) * (base - 2));
+    out += `<path d="${barPath(x, base - bh, bw, bh, 2)}" fill="${i === lastCovered ? "var(--series-1)" : "var(--series-5)"}"/>`;
+  });
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${o.label || "Bar chart"}">${out}</svg>`;
+}
+/* Twelve hourly buckets ending at the anchor, from the loaded
+   floor events. When the load was truncated, any bucket starting
+   before the oldest loaded event is only partly covered or not
+   covered at all: it comes back null (a gap), because the loaded
+   set cannot prove it zero. An untruncated load covers the whole
+   window, so its zeros are real zeros. */
+function bucketHours(events, anchorMs, truncated){
   const buckets = new Array(12).fill(0);
-  const start = nowMs - 11 * 3600 * 1000;
+  const start = anchorMs - 11 * 3600 * 1000;
+  let oldest = null;
   for(const e of events || []){
     const t = Date.parse(e.at);
-    if(isNaN(t) || t < start || t > nowMs + 3600 * 1000) continue;
+    if(isNaN(t)) continue;
+    if(oldest == null || t < oldest) oldest = t;
+    if(t < start || t > anchorMs + 3600 * 1000) continue;
     buckets[Math.min(11, Math.floor((t - start) / 3600000))]++;
+  }
+  if(truncated && oldest != null){
+    for(let i = 0; i < 12; i++){
+      if(start + i * 3600000 < oldest) buckets[i] = null;
+    }
   }
   return buckets;
 }
@@ -1960,13 +2054,15 @@ function crashActivity(ff){
   if(!ff) return crashCard("floorfeed", "Latest activity", null, ["The Floor Feed could not load this time."]);
   const e = ff.events && ff.events[0];
   if(!e) return crashCard("floorfeed", "Latest activity", null, ["No floor events recorded yet."]);
-  const spark = sparkSvg(bucketHours(ff.events, Date.now()), "Floor events per hour over the last 12 hours");
+  const anchor = demoMode && ff.events.length ? Date.parse(ff.events[0].at) : Date.now();
+  const buckets = bucketHours(ff.events, anchor, ff.truncated);
+  const bars = barsSvg(buckets, { label: "Floor events per hour over the last 12 hours" });
   const lines = [
     e.summary || "(no summary recorded)",
     `${e.tenantName ? e.tenantName + " · " : ""}${fmtWhen(e.at)}`,
   ];
-  if(spark) lines.push(`Events per hour, last 12 hours, from the ${ff.events.length} loaded events.`);
-  return crashCard("floorfeed", "Latest activity", null, lines, spark);
+  if(bars) lines.push(`Events per hour, last 12 hours, from the ${ff.events.length} loaded events.${buckets.some((v) => v == null) ? " Hours the loaded events do not reach are left blank, not counted as zero." : ""}`);
+  return crashCard("floorfeed", "Latest activity", null, lines, bars);
 }
 /* The verdict line: one dominant sentence composed from the same
    payloads as the cards, critical first, then attention, then
