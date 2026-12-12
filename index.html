@@ -107,6 +107,22 @@
   .crash .crash-line{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
   .crash.sub a{padding:12px 16px}
   .crash.sub .crash-num{font-size:22px}
+  /* Crash Board feeds (ADMIN-0015): four compact lists under the
+     verdict line. Each feed names its source in its footer and
+     degrades alone; a feed with no reachable source says what is
+     missing instead of listing invented entries. */
+  .feeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:0 0 12px}
+  .feed{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:14px 16px}
+  .feed ul{list-style:none;margin:6px 0 0;padding:0}
+  .feed li{padding:6px 0;border-top:1px solid var(--border)}
+  .feed li:first-child{border-top:none}
+  .feed .fi-what{display:block;font-size:13.5px;line-height:1.35}
+  .feed .fi-what a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--border-strong)}
+  .feed .fi-what a:hover{color:var(--accent)}
+  .feed .fi-meta{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .feed .fi-note{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:8px}
+  .feed .fi-src{display:block;color:var(--text-3);font-size:12px;line-height:1.45;margin-top:10px}
+  .feed .fi-sub{margin-top:10px}
   .spark{display:block;margin-top:8px}
   .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
   .row:last-child{border-bottom:none}
@@ -1759,6 +1775,29 @@ const DEMO_APPROVALS_INBOX = {
     { kind: "attention_leg", status: "stuck", engineCode: "DEMO-002", engineName: "Sample Outreach Engine", legKey: "sample-scan", legName: "Sample scan leg", title: "Sample scan leg is stuck", detail: null, by: null, at: "2026-12-10T07:00:00Z", ageSeconds: 32400, source: "leg_current_state", action: "deeplink", url: "#" },
   ],
 };
+const DEMO_FEEDS = {
+  asOf: "2026-12-10T16:00:00Z",
+  feeds: {
+    outreach: { available: true, reason: null, items: [
+      { tenantSlug: "demo-funding", tenantName: "Demo Funding Co", url: "#", at: "2026-12-10T15:41:00Z", kind: "First touch", actorLabel: "Sample outreach leg", summary: "Sample first touch sent to a sample prospect." },
+      { tenantSlug: "demo-harbor-lane", tenantName: "Harbor Lane Capital", url: "#", at: "2026-12-10T14:12:00Z", kind: "Follow-up", actorLabel: "Sample follow-up leg", summary: "Sample follow-up sent to a sample lead." },
+    ] },
+    onboards: { available: true, reason: null, items: [
+      { tenantSlug: "demo-harbor-lane", tenantName: "Harbor Lane Capital", at: "2026-12-08T10:00:00Z", url: "#" },
+      { tenantSlug: "demo-bluepine", tenantName: "Bluepine Ventures", at: "2026-12-05T10:00:00Z", url: "#" },
+    ] },
+    launches: { available: true, reason: null, truncated: false, items: [
+      { tenantSlug: "demo-harbor-lane", tenantName: "Harbor Lane Capital", url: "#", step: "webdev.launch_handoff", stepTitle: "Site launched and handed off", track: "webdev", date: "2026-12-09", recordedAt: "2026-12-09T15:00:00Z", at: "2026-12-09" },
+      { tenantSlug: "demo-funding", tenantName: "Demo Funding Co", url: "#", step: "hqbuild.hq_live", stepTitle: "Opportunity HQ live", track: "hqbuild", date: "2026-12-07", recordedAt: "2026-12-07T15:00:00Z", at: "2026-12-07" },
+    ] },
+    milestones: { available: true, reason: null, truncated: false, items: [
+      { tenantSlug: "demo-bluepine", tenantName: "Bluepine Ventures", url: "#", step: "branding.logo_approved", stepTitle: "Logo suite approved", track: "branding", date: "2026-12-09", recordedAt: "2026-12-09T11:00:00Z", at: "2026-12-09" },
+      { tenantSlug: "demo-harbor-lane", tenantName: "Harbor Lane Capital", url: "#", step: "branding.brand_kit_delivered", stepTitle: "Brand kit delivered", track: "branding", date: "2026-12-08", recordedAt: "2026-12-08T11:00:00Z", at: "2026-12-08" },
+    ], bumps: [
+      { tenantSlug: "demo-harbor-lane", tenantName: "Harbor Lane Capital", url: "#", step: "webdev.concept_design", stepTitle: "Concept design delivered", at: "2026-12-10T09:30:00Z" },
+    ], due: { available: false, reason: "current_state_unavailable", note: "Current milestones per client (the most due half) are not readable from this console yet: full journey state lives in the Client Hub, and its milestone-state read for Admin (HO-0155) is still open." } },
+  },
+};
 const DEMO_FLOOR = {
   asOf: "2026-12-10T16:00:00Z", limit: 100, truncated: false,
   events: [
@@ -2128,6 +2167,73 @@ function crashActivity(ff){
   if(bars) lines.push(`Events per hour, last 12 hours, from the ${ff.events.length} loaded events.${buckets.some((v) => v == null) ? " Hours the loaded events do not reach are left blank, not counted as zero." : ""}`);
   return crashCard("floorfeed", "Latest activity", null, lines, bars);
 }
+/* ---- Crash Board feeds (ADMIN-0015, Hayden's order Dec 12,
+   2026): four feeds under the verdict line, composed from the one
+   /api/crash-feeds payload. Each column degrades alone. Every
+   column footer names its source and its scope; a feed whose
+   source is not reachable says what is missing, never a list of
+   invented entries. Client items deep-link to that client's own
+   hub (the tenant named on the link). ---- */
+function feedItem(what, meta){
+  return `<li><span class="fi-what">${what}</span><span class="fi-meta">${meta}</span></li>`;
+}
+function feedCol(title, bodyHtml, srcLine){
+  return `<div class="feed"><span class="mlabel">${title}</span>${bodyHtml}<span class="fi-src">${srcLine}</span></div>`;
+}
+function feedOutreach(f){
+  if(!f) return feedCol("Recent outreach", `<span class="fi-note">Outreach could not load this time.</span>`, "Source: floor events.");
+  if(!f.available) return feedCol("Recent outreach", `<span class="fi-note">The floor event store could not be read this time, so recorded outreach cannot be listed.</span>`, "Source: floor events (first touches and follow-ups).");
+  const body = f.items.length
+    ? `<ul>${f.items.map((i) => feedItem(
+        `<a href="#" data-feednav="floorfeed">${escHtml(i.kind)}${i.summary ? ": " + escHtml(i.summary) : ""}</a>`,
+        `${escHtml(i.tenantName || i.tenantSlug || "Unknown tenant")}${i.actorLabel ? " · " + escHtml(i.actorLabel) : ""} · ${fmtWhen(i.at)}`)).join("")}</ul>`
+    : `<span class="fi-note">No outreach has been recorded on the floor yet.</span>`;
+  return feedCol("Recent outreach", body, "Source: floor events (first touches and follow-ups recorded on the floor, partner lanes included). Outreach that never reaches the floor, including HW Sales last-contact records, is not shown here.");
+}
+function feedOnboards(f){
+  if(!f) return feedCol("Recent onboards", `<span class="fi-note">Onboards could not load this time.</span>`, "Source: Client Hub tenant records.");
+  if(!f.available) return feedCol("Recent onboards", `<span class="fi-note">The tenant records could not be read this time, so recent onboards cannot be listed.</span>`, "Source: Client Hub tenant records, by provisioning date.");
+  const body = f.items.length
+    ? `<ul>${f.items.map((i) => feedItem(
+        `<a href="${escHtml(i.url)}" target="_blank" rel="noopener">${escHtml(i.tenantName || i.tenantSlug)}</a>`,
+        `Hub provisioned · ${fmtWhen(i.at)}`)).join("")}</ul>`
+    : `<span class="fi-note">No active Client Hubs are on record.</span>`;
+  return feedCol("Recent onboards", body, "Source: Client Hub tenant records (active entitlement), newest by provisioning date. Each name opens that client's hub.");
+}
+function feedLaunches(f){
+  if(!f) return feedCol("Recent launches", `<span class="fi-note">Launches could not load this time.</span>`, "Source: Client Hub journey journal.");
+  if(!f.available) return feedCol("Recent launches", `<span class="fi-note">${f.reason === "journal_not_exposed"
+    ? "Waiting on the hub journey journal: client_hub_writes is not readable from this console yet, so launches recorded in the hubs cannot be listed."
+    : "The hub journey journal could not be read this time, so recorded launches cannot be listed."}</span>`, "Source: Client Hub journey journal (launch steps marked delivered).");
+  const body = f.items.length
+    ? `<ul>${f.items.map((i) => feedItem(
+        `<a href="${escHtml(i.url)}" target="_blank" rel="noopener">${escHtml(i.stepTitle)}</a>`,
+        `${escHtml(i.tenantName || i.tenantSlug || "")} · ${escHtml(i.date || fmtWhen(i.recordedAt))}`)).join("")}</ul>`
+    : `<span class="fi-note">No launches have been recorded in the hub journey journal yet. Brands launched before the journal began are listed in the Directory.</span>`;
+  return feedCol("Recent launches", body, "Source: Client Hub journey journal (launch steps marked delivered in a client's hub). Each item opens that client's hub.");
+}
+function feedMilestones(f){
+  if(!f) return feedCol("Client milestones", `<span class="fi-note">Milestones could not load this time.</span>`, "Source: Client Hub journey journal.");
+  if(!f.available) return feedCol("Client milestones", `<span class="fi-note">${f.reason === "journal_not_exposed"
+    ? "Waiting on the hub journey journal: client_hub_writes is not readable from this console yet, so milestones recorded in the hubs cannot be listed."
+    : "The hub journey journal could not be read this time, so recorded milestones cannot be listed."}</span>`, "Source: Client Hub journey journal (milestones marked delivered).");
+  let body = f.items.length
+    ? `<ul>${f.items.map((i) => feedItem(
+        `<a href="${escHtml(i.url)}" target="_blank" rel="noopener">${escHtml(i.stepTitle)}</a>`,
+        `${escHtml(i.tenantName || i.tenantSlug || "")} · delivered ${escHtml(i.date || fmtWhen(i.recordedAt))}`)).join("")}</ul>`
+    : `<span class="fi-note">No milestones have been marked delivered in the hub journey journal yet.</span>`;
+  if(f.bumps && f.bumps.length){
+    body += `<div class="fi-sub"><span class="mlabel">Delivery queue</span><ul>${f.bumps.map((i) => feedItem(
+      `<a href="${escHtml(i.url)}" target="_blank" rel="noopener">Delivery queued: ${escHtml(i.stepTitle)}</a>`,
+      `${escHtml(i.tenantName || i.tenantSlug || "")} · ${fmtWhen(i.at)}`)).join("")}</ul></div>`;
+  }
+  if(f.due && !f.due.available) body += `<span class="fi-note">Most due: ${escHtml(f.due.note)}</span>`;
+  return feedCol("Client milestones", body, "Source: Client Hub journey journal (milestones marked delivered in the hubs, plus delivery queue bumps). Each item opens that client's hub.");
+}
+function feedsHtml(feeds){
+  const f = feeds && feeds.feeds ? feeds.feeds : null;
+  return `<div class="feeds">${feedOutreach(f ? f.outreach : null)}${feedOnboards(f ? f.onboards : null)}${feedLaunches(f ? f.launches : null)}${feedMilestones(f ? f.milestones : null)}</div>`;
+}
 /* The verdict line: one dominant sentence composed from the same
    payloads as the cards, critical first, then attention, then
    what waits, then the healthy count. A source that did not load
@@ -2172,6 +2278,7 @@ let boardLoadedAt = null;
 function renderCrashBoard(d){
   $("crash-board").innerHTML =
     verdictHtml(d)
+    + feedsHtml(d.feeds)
     + `<div class="crash">${crashWaiting(d.approvals)}${crashInMotion(d.insights)}</div>`
     + `<div class="crash">${crashAttention(d.insights)}${crashSystem(d.system)}${crashConnections(d.connections)}</div>`
     + `<div class="crash sub">${crashDirectory(d.directory)}${crashActivity(d.floor)}</div>`;
@@ -2192,22 +2299,29 @@ function ensureBoardPoller(){
 }
 async function loadCrashBoard(soft){
   if(demoMode){
-    renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR });
+    renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR, feeds: DEMO_FEEDS });
     return;
   }
   if(!soft) $("crash-board").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
   const grab = async (p) => { try{ return await api(p); }catch{ return null; } };
-  const [appr, ins, con, dir, sys, ff] = await Promise.all([
+  const [appr, ins, con, dir, sys, ff, feeds] = await Promise.all([
     grab("/api/approvals"), grab("/api/insights"), grab("/api/connections"),
     grab("/api/directory"), grab("/api/system-status"), grab("/api/floor-feed?limit=100"),
+    grab("/api/crash-feeds"),
   ]);
   if(dir) directoryData = dir;
   if(appr || ins || con || dir || sys || ff) boardLoadedAt = Date.now();
-  renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff });
+  renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff, feeds });
   ensureBoardPoller();
 }
 
 $("crash-board").addEventListener("click", (ev) => {
+  const f = ev.target.closest("[data-feednav]");
+  if(f){
+    ev.preventDefault();
+    navTo(f.dataset.feednav);
+    return;
+  }
   const a = ev.target.closest("[data-crash]");
   if(!a) return;
   ev.preventDefault();
