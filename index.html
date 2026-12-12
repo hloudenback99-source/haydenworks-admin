@@ -253,6 +253,62 @@
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{transition:none !important;animation:none !important}
   }
+
+/* ---- CLIP relay/nav build (ADMIN-0013, Dec 12, 2026) ---- */
+/* Side tab navigator: vertical rail, icon plus label, the
+   active tab unmistakable (accent edge, raised surface, full
+   text color). Narrow widths collapse to a slim icon rail. */
+.clip-layout{display:flex;gap:16px;align-items:flex-start}
+.clip-rail{position:sticky;top:12px;flex:none;width:196px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:8px;color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.clip-tab svg{width:19px;height:19px;flex:none}
+.clip-tab:hover{color:var(--text);background:var(--elevated)}
+.clip-tab.on{color:var(--text);background:var(--elevated);border-color:var(--border-strong);border-left-color:var(--accent);font-weight:600}
+.clip-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.clip-main{flex:1;min-width:0}
+@media (max-width:760px){
+  .clip-rail{width:56px;padding:6px}
+  .clip-tab{justify-content:center;padding:9px 0}
+  .clip-tab-label{display:none}
+}
+/* Interactive calendar: day cells, event chips (posted solid,
+   scheduled outlined), today marker, selected day ring. */
+.clip-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.clip-cal-pad{border:1px solid transparent;min-height:64px}
+.clip-cal-day{border:1px solid var(--border);border-radius:8px;padding:6px;min-height:64px}
+.clip-cal-day.today{border-color:var(--accent)}
+.clip-cal-day.sel{box-shadow:0 0 0 2px var(--border-strong) inset}
+.clip-cal-daynum{display:block;background:none;border:none;color:var(--text);font:inherit;font-weight:600;font-size:12px;padding:0 2px;cursor:pointer;text-align:left}
+.clip-cal-daynum:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.clip-cal-today{color:var(--accent);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.clip-ev{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 6px;border-radius:6px;font:inherit;font-size:11px;line-height:1.35;cursor:pointer;color:var(--text)}
+.clip-ev.posted{background:color-mix(in srgb, var(--ok) 26%, var(--elevated));border:1px solid color-mix(in srgb, var(--ok) 55%, transparent)}
+.clip-ev.scheduled{background:transparent;border:1.5px dashed color-mix(in srgb, var(--pending) 65%, transparent)}
+.clip-ev:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.clip-ev-kind{font-weight:700;text-transform:uppercase;font-size:9.5px;letter-spacing:.05em}
+.clip-ev-meta{display:block;color:var(--muted)}
+.clip-hl{box-shadow:0 0 0 2px var(--accent)}
+/* Sparklines (chart research spec): tile 160 by 36, the
+   readout sits under the chart and carries the hovered
+   value in words. */
+.clip-spark-wrap{display:inline-block}
+.clip-spark{display:block}
+.clip-spark-read{display:block;margin-top:2px}
+.clip-stale-line{background:color-mix(in srgb, var(--warn) 10%, transparent);border-radius:8px;padding:8px 10px}
+/* Color-coded card backgrounds (Part 4): state families from
+   the shell tokens at low tint on the dark surfaces. The tint
+   never carries meaning alone; every card keeps its labels
+   and state words. Rows inside cards take the same classes. */
+.tint-ok{background:color-mix(in srgb, var(--ok) 7%, var(--surface))}
+.tint-warn{background:color-mix(in srgb, var(--warn) 8%, var(--surface))}
+.tint-bad{background:color-mix(in srgb, var(--bad) 8%, var(--surface))}
+.tint-pending{background:color-mix(in srgb, var(--pending) 8%, var(--surface))}
+.tint-neutral{background:var(--surface)}
+.card.tint-ok{border-color:color-mix(in srgb, var(--ok) 32%, var(--border))}
+.card.tint-warn{border-color:color-mix(in srgb, var(--warn) 34%, var(--border))}
+.card.tint-bad{border-color:color-mix(in srgb, var(--bad) 36%, var(--border))}
+.card.tint-pending{border-color:color-mix(in srgb, var(--pending) 34%, var(--border))}
+.row.tint-ok,.row.tint-warn,.row.tint-bad,.row.tint-pending,.row.tint-neutral{border-radius:8px;padding-left:10px;padding-right:10px}
 </style>
 </head>
 <body>
@@ -448,23 +504,25 @@
       <button class="btn ghost small" id="clip-sign-out" type="button">Sign out</button>
     </div>
     <p class="muted" style="margin:0 0 12px">The lane's Drive data files are the record of truth. This console works on the synced store and on the operator's own console work; disagreements are flagged in the Command Queue, never silently resolved.</p>
-    <div class="toolbar" style="grid-template-columns:1fr">
-      <select id="clip-section" aria-label="Console area">
-        <option value="engine">Engine management</option>
-        <option value="approvals">Approvals inbox</option>
-        <option value="channels">Channels</option>
-        <option value="pipeline">Content pipeline</option>
-        <option value="recent">Recent content posted</option>
-        <option value="calendar">Content calendar</option>
-        <option value="insights">Insights</option>
-        <option value="notifications">Notifications</option>
-        <option value="rewards">Rewards</option>
-        <option value="research">Research bank</option>
-        <option value="connections">Connections</option>
-      </select>
+    <div class="clip-layout">
+      <nav class="clip-rail" id="clip-rail" aria-label="Console sections" role="tablist">
+        <button type="button" class="clip-tab on" data-clip-tab="engine" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h4v4H6a2 2 0 0 1-2-2zM14 3h4a2 2 0 0 1 2 2v4h-6V3zM4 14a2 2 0 0 1 2-2h4v7H6a2 2 0 0 1-2-2v-3zM14 12h6v5a2 2 0 0 1-2 2h-4v-7z"/></svg><span class="clip-tab-label">Engine</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="approvals" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12.5l2.2 2.2L16 9.9M12 3l2.1 1.2 2.4-.3 1 2.3 2.2 1.1-.9 2.4.9 2.4-2.2 1.1-1 2.3-2.4-.3L12 21l-2.1-1.2-2.4.3-1-2.3L4.3 16.7l.9-2.4-.9-2.4 2.2-1.1 1-2.3 2.4.3L12 3z"/></svg><span class="clip-tab-label">Approvals</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="channels" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 13.5v-7zM10 16.5h4"/></svg><span class="clip-tab-label">Channels</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="pipeline" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4zM9 7h6M9 17h6M7 9v6M17 9v6"/></svg><span class="clip-tab-label">Pipeline</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="recent" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3.5 2M12 21a9 9 0 1 1 9-9 9 9 0 0 1-9 9z"/></svg><span class="clip-tab-label">Recent</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="calendar" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg><span class="clip-tab-label">Calendar</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="insights" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M11 20V4M17 20v-8M3 20h18"/></svg><span class="clip-tab-label">Insights</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="notifications" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16zM10 21a2.2 2.2 0 0 0 4 0"/></svg><span class="clip-tab-label">Notifications</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="rewards" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4"/></svg><span class="clip-tab-label">Rewards</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="research" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5a6 6 0 1 0 3.5 10.5L21 21M8.5 11h5"/></svg><span class="clip-tab-label">Research</span></button>
+        <button type="button" class="clip-tab" data-clip-tab="connections" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0l1 1M15 9a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0l-1-1"/></svg><span class="clip-tab-label">Connections</span></button>
+      </nav>
+      <div class="clip-main">
+        <div id="clip-body"><p class="muted">Loading…</p></div>
+        <div class="error" id="clip-msg" role="alert"></div>
+      </div>
     </div>
-    <div id="clip-body"><p class="muted">Loading…</p></div>
-    <div class="error" id="clip-msg" role="alert"></div>
   </section>
 
   <!-- HADOS section (ADMIN-0014, Hayden's order Dec 12, 2026;
@@ -4817,23 +4875,37 @@ const DEMO_HADOS = {
 const DEMO_HADOS_BODY = { provisioned: true, generatedAt: "2026-12-12T00:00:00Z", refreshedBy: "demo", ageSeconds: 3600, stale: false, snapshot: DEMO_HADOS };
 
 /* ---- CLIP-001 scoped operator console (ADMIN-0013) ----
-   One view, areas switched by the area dropdown (one focus
-   per screen). A scoped operator session (me.scope "operator")
-   renders only this view; the gate and every other view stay
-   unrendered for her, and the /api/clip routes enforce the same
-   scope server-side. Field names follow the lane's data feed
-   (doc 08, DATA FEED REQUIREMENTS): the pipeline board, channel
-   records, monitoring views, and research bank read that shape.
-   Demo mode renders DEMO_CLIP only; a real session never sees it.
-   Auto-sync (Hayden's ruling Dec 12, 2026, ADMIN-CLIP-AUTOSYNC-
-   DESIGN-v1): every record in the data areas arrives from
-   Aubrey's Muse sync (live reads and analytics reports) and
-   carries its provenance; there are no data-entry forms in this
-   view. The operator's work here is decisions: approvals,
-   permission calls, pipeline judgments. A gap in the data is
-   flagged for the lane, never typed in. */
+   One view, areas switched by the side tab navigator (a
+   vertical rail of tabs at the side of the view; Hayden's
+   order Dec 12, 2026, for this console, which overrides the
+   dropdown default for this navigator). One focus per screen.
+   A scoped operator session (me.scope "operator") renders
+   only this view; the gate and every other view stay
+   unrendered for her, and the /api/clip routes enforce the
+   same scope server-side. Field names follow the lane's data
+   feed (doc 08, DATA FEED REQUIREMENTS): the pipeline board,
+   channel records, monitoring views, and research bank read
+   that shape. Demo mode renders DEMO_CLIP only; a real
+   session never sees it. Auto-sync (Hayden's ruling Dec 12,
+   2026, ADMIN-CLIP-AUTOSYNC-DESIGN-v1): every record in the
+   data areas arrives from Aubrey's Muse sync (live reads
+   and analytics reports) and carries its provenance; there
+   are no data-entry forms in this view. The operator's work
+   here is decisions: approvals, permission calls, pipeline
+   judgments. A gap in the data is flagged for the lane, never
+   typed in. Commands and edits relay out (Dec 12, 2026): the
+   controls bar addresses the engine legs, Buddy, or Juno, and
+   console edits are recorded in the relay outbox so the
+   proper legs execute them; the outbox panel shows each
+   entry's recorded status, queued never dressed as sent. */
+const CLIP_TABS = [
+  ["engine", "Engine"], ["approvals", "Approvals"], ["channels", "Channels"],
+  ["pipeline", "Pipeline"], ["recent", "Recent"], ["calendar", "Calendar"],
+  ["insights", "Insights"], ["notifications", "Notifications"], ["rewards", "Rewards"],
+  ["research", "Research"], ["connections", "Connections"],
+];
 let clipSection = "engine";
-let clipData = { engine: null, approvals: null, channels: null, pipeline: null, research: null, campaigns: null, rewards: null, notifications: null, calendar: null, recent: null, insights: null, connections: null };
+let clipData = { engine: null, approvals: null, channels: null, pipeline: null, research: null, campaigns: null, rewards: null, notifications: null, calendar: null, recent: null, insights: null, connections: null, relay: null };
 let clipPipeState = "all", clipPipeChannel = "all", clipBank = "all", clipQuery = "";
 /* Engine view style (Hayden's order Dec 12, 2026): the engine
    area renders its legs three ways, List (the default), Web
@@ -4896,7 +4968,7 @@ function clipSyncLineHtml(sync, areaLabel){
     return `<p class="muted" style="margin:0 0 12px">No sync received yet for ${escHtml(areaLabel)}. Records appear here automatically when Aubrey's Muse syncs them; nothing in this area is added by hand.</p>`;
   }
   const age = clipAgeText(sync.lastSyncedAt);
-  return `<p class="muted" style="margin:0 0 12px">Synced from Aubrey's Muse · last sync ${escHtml(age || fmtWhen(sync.lastSyncedAt))}${sync.stale ? ' · <strong style="color:var(--warn)">STALE, showing the last synced values</strong>' : ""}</p>`;
+  return `<p class="muted${sync.stale ? " clip-stale-line" : ""}" style="margin:0 0 12px">Synced from Aubrey's Muse · last sync ${escHtml(age || fmtWhen(sync.lastSyncedAt))}${sync.stale ? ' · <strong style="color:var(--warn)">STALE, showing the last synced values</strong>' : ""}</p>`;
 }
 function clipGapFlagHtml(area){
   return `<div class="card"><h3 class="mlabel-h">See a gap in this data?</h3>
@@ -4925,6 +4997,97 @@ function clipAnalyticsHtml(an){
   const age = clipAgeText(an.capturedAt);
   return `<div class="meta" style="margin-top:6px">Channel analytics: ${bits.length ? bits.join(" · ") : "no figures in this snapshot"} · captured ${fmtWhen(an.capturedAt)}${age ? " (" + escHtml(age) + ")" : ""} · Source: ${escHtml(srcText)}</div>`;
 }
+/* ---- Chart cards (Canonical UI Standard 10, chart research
+   tokens): a number becomes a chart only where the payload
+   carries a real series. Sparklines follow the research spec:
+   tile 160 by 36, stroke 1.75px, endpoint dot on the newest
+   real value, compared sets share one domain, the y span is
+   floored at 5 percent of magnitude so a drift never fills
+   the card, a null point breaks the line (gaps stay gaps) and
+   a stranded point draws as its own dot. Hover snaps a
+   crosshair to the nearest point and reads its value in the
+   readout line; numbers elsewhere change instantly, never
+   counted up. Fewer than two real points is not a series:
+   the helper returns nothing and the number stays a number. */
+function clipSparkDomain(seriesList, key){
+  let lo = Infinity, hi = -Infinity, n = 0;
+  for(const s of seriesList || []){
+    for(const p of s || []){
+      const v = p ? p[key] : null;
+      if(typeof v === "number"){ if(v < lo) lo = v; if(v > hi) hi = v; n++; }
+    }
+  }
+  if(!n) return null;
+  const mag = Math.max(Math.abs(hi), Math.abs(lo), 1);
+  let span = hi - lo;
+  const floor = mag * 0.05;
+  if(span < floor){
+    const mid = (hi + lo) / 2;
+    lo = mid - floor / 2;
+    hi = mid + floor / 2;
+    span = floor;
+  }
+  return { lo, hi, span };
+}
+function clipSparkSvg(series, key, domain, color, label){
+  const pts = (series || []).map((p) => ({ at: p.at || null, v: p && typeof p[key] === "number" ? p[key] : null }));
+  const real = pts.filter((p) => p.v != null);
+  if(real.length < 2 || !domain) return "";
+  const w = 160, h = 36, padT = 4, padB = 4;
+  const times = pts.map((p) => Date.parse(p.at || ""));
+  const tOk = times.every((t) => Number.isFinite(t)) && times[times.length - 1] > times[0];
+  const x = (i) => tOk
+    ? 2 + ((times[i] - times[0]) / (times[times.length - 1] - times[0])) * (w - 4)
+    : 2 + (i / Math.max(1, pts.length - 1)) * (w - 4);
+  const y = (v) => padT + (1 - (v - domain.lo) / domain.span) * (h - padT - padB);
+  const pos = pts.map((p, i) => (p.v == null ? null : { x: x(i), y: y(p.v), v: p.v, at: p.at }));
+  let segs = "", dots = "";
+  let run = [];
+  const flush = () => {
+    if(run.length >= 2) segs += `<path d="M${run.map((q) => q.x.toFixed(1) + "," + q.y.toFixed(1)).join(" L")}" fill="none" stroke="${color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>`;
+    else if(run.length === 1) dots += `<circle cx="${run[0].x.toFixed(1)}" cy="${run[0].y.toFixed(1)}" r="2" fill="${color}"/>`;
+    run = [];
+  };
+  for(const q of pos){ if(q) run.push(q); else flush(); }
+  flush();
+  const last = [...pos].reverse().find((q) => q);
+  const hoverPts = pos.filter(Boolean).map((q) => ({ x: Number(q.x.toFixed(1)), y: Number(q.y.toFixed(1)), label: q.at ? fmtWhen(q.at) : "Snapshot", text: Number(q.v).toLocaleString("en-US") }));
+  const latestText = last ? (last.at ? fmtWhen(last.at) : "Snapshot") + ": " + Number(last.v).toLocaleString("en-US") : "";
+  return `<span class="clip-spark-wrap" data-points="${escHtml(JSON.stringify(hoverPts))}" data-latest="${escHtml(latestText)}"><svg class="clip-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escHtml(label)} sparkline, ${real.length} snapshots, latest ${escHtml(latestText)}">${segs}${dots}<line class="clip-spark-cross" x1="0" y1="0" x2="0" y2="${h}" stroke="var(--crosshair)" stroke-width="1" opacity="0"/><circle class="clip-spark-hover-dot" r="2.5" fill="${color}" opacity="0"/>${last ? `<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="2.5" fill="${color}"/>` : ""}</svg><span class="clip-spark-read meta">${escHtml(latestText)}</span></span>`;
+}
+function clipSparkRow(series, key, domain, color, label){
+  const svg = clipSparkSvg(series, key, domain, color, label);
+  if(!svg) return "";
+  return `<div style="margin-top:8px"><div class="meta">${escHtml(label)} per snapshot, one shared scale across channels</div>${svg}</div>`;
+}
+function clipWireSparks(){
+  document.querySelectorAll(".clip-spark-wrap").forEach((wrap) => {
+    const svg = wrap.querySelector("svg");
+    const read = wrap.querySelector(".clip-spark-read");
+    if(!svg || !read) return;
+    let pts = [];
+    try{ pts = JSON.parse(wrap.dataset.points || "[]"); }catch(e){ pts = []; }
+    if(!pts.length) return;
+    const cross = svg.querySelector(".clip-spark-cross");
+    const dot = svg.querySelector(".clip-spark-hover-dot");
+    svg.addEventListener("mousemove", (ev) => {
+      const r = svg.getBoundingClientRect();
+      const sx = (ev.clientX - r.left) * (160 / (r.width || 160));
+      let best = 0, bd = Infinity;
+      pts.forEach((p, i) => { const d = Math.abs(p.x - sx); if(d < bd){ bd = d; best = i; } });
+      const p = pts[best];
+      read.textContent = p.label + ": " + p.text;
+      if(cross){ cross.setAttribute("x1", p.x); cross.setAttribute("x2", p.x); cross.setAttribute("opacity", "1"); }
+      if(dot){ dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); dot.setAttribute("opacity", "1"); }
+    });
+    svg.addEventListener("mouseleave", () => {
+      if(cross) cross.setAttribute("opacity", "0");
+      if(dot) dot.setAttribute("opacity", "0");
+      read.textContent = wrap.dataset.latest || "";
+    });
+  });
+}
+
 async function loadClipAll(){
   if(demoMode){ clipData = DEMO_CLIP; renderClip(); return; }
   const grab = async (p) => { try{ return await api(p); }catch(e){ if(e.status === 503) return { __np: true }; return null; } };
@@ -4940,11 +5103,12 @@ async function loadClipAll(){
   clipData.recent = await grab("/api/clip/recent");
   clipData.insights = await grab("/api/clip/insights");
   clipData.connections = await grab("/api/clip/connections");
+  clipData.relay = await grab("/api/clip/relay");
   renderClip();
 }
 async function clipReload(area){
   if(demoMode){ renderClip(); return; }
-  const paths = { engine: "/api/clip/engine", approvals: "/api/clip/approvals", channels: "/api/clip/channels", pipeline: "/api/clip/pipeline", research: "/api/clip/research", campaigns: "/api/clip/campaigns", rewards: "/api/clip/rewards", notifications: "/api/clip/notifications", calendar: "/api/clip/calendar", recent: "/api/clip/recent", insights: "/api/clip/insights", connections: "/api/clip/connections" };
+  const paths = { engine: "/api/clip/engine", approvals: "/api/clip/approvals", channels: "/api/clip/channels", pipeline: "/api/clip/pipeline", research: "/api/clip/research", campaigns: "/api/clip/campaigns", rewards: "/api/clip/rewards", notifications: "/api/clip/notifications", calendar: "/api/clip/calendar", recent: "/api/clip/recent", insights: "/api/clip/insights", connections: "/api/clip/connections", relay: "/api/clip/relay" };
   try{ clipData[area] = await api(paths[area]); }
   catch(e){ if(e.status === 503) clipData[area] = { __np: true }; }
   renderClip();
@@ -4960,8 +5124,24 @@ async function clipPost(path, body, areas){
     clipNotice("That did not go through: " + detail);
   }
 }
+/* The side tab navigator: the rail is static markup in the
+   view; renderClip keeps the active tab unmistakable (the
+   .on class plus aria-selected) on every render. */
+function clipSyncTabs(){
+  document.querySelectorAll("[data-clip-tab]").forEach((t) => {
+    const on = t.dataset.clipTab === clipSection;
+    t.classList.toggle("on", on);
+    t.setAttribute("aria-selected", on ? "true" : "false");
+  });
+}
+function clipGoSection(name){
+  if(!CLIP_TABS.some(([k]) => k === name)) return;
+  clipSection = name;
+  clipNotice("");
+  renderClip();
+}
 function renderClip(){
-  $("clip-section").value = clipSection;
+  clipSyncTabs();
   const body = $("clip-body");
   if(clipSection === "engine") body.innerHTML = clipEngineHtml();
   else if(clipSection === "approvals") body.innerHTML = clipApprovalsHtml();
@@ -4976,7 +5156,7 @@ function renderClip(){
   else body.innerHTML = clipResearchHtml();
   clipWire();
 }
-$("clip-section").addEventListener("change", () => { clipSection = $("clip-section").value; clipNotice(""); renderClip(); });
+document.querySelectorAll("[data-clip-tab]").forEach((t) => t.addEventListener("click", () => clipGoSection(t.dataset.clipTab)));
 $("clip-sign-out").addEventListener("click", () => $("sign-out").click());
 
 /* ---- Engine view styles: List, Web, Orb ----
@@ -5174,24 +5354,47 @@ function clipEngineHtml(){
       ${clipEngineView === "web" ? clipEngineWebHtml(b) : clipEngineView === "orb" ? clipEngineOrbHtml(b) : `<ul class="legs">${(b.legs || []).map((l) => `<li><strong>${escHtml(l.name)}</strong> <span class="meta">${escHtml(l.legKey)}</span>${ladderHtml(l.level, l.label, l.derived)}
       <div class="meta">State: ${escHtml(l.state || "no report yet")}${l.haltState !== "running" ? " · " + escHtml(l.haltState) : ""}${l.lastEventAt ? " · last report " + fmtWhen(l.lastEventAt) : ""}</div></li>`).join("")}</ul>`}</div>`;
     if((b.health || []).length){
-      h += `<div class="card"><h3 class="mlabel-h">Health items</h3>${b.health.map((x) => `<div class="row"><div><strong>${escHtml(x.legName)}</strong><div class="meta">${escHtml(x.state)}${x.since ? " since " + fmtWhen(x.since) : ""}</div></div></div>`).join("")}</div>`;
+      h += `<div class="card tint-bad"><h3 class="mlabel-h">Health items</h3>${b.health.map((x) => `<div class="row"><div><strong>${escHtml(x.legName)}</strong><div class="meta">${escHtml(x.state)}${x.since ? " since " + fmtWhen(x.since) : ""}</div></div></div>`).join("")}</div>`;
     }
   }
   if(e.seeded) h += clipControlsHtml(b);
   if(b.queue){
     if(b.queue.provisioned === false){
-      h += `<div class="card"><h3 class="mlabel-h">Command queue</h3><p class="muted" style="margin:0">The shared command store (engine_commands) waits on migration 008, which is Hayden's to run. Open queue items appear here once it lands. The lane's Command Queue record in the Drive coordination folder stays the record of truth between the two Muses.</p></div>`;
+      h += `<div class="card tint-pending"><h3 class="mlabel-h">Command queue</h3><p class="muted" style="margin:0">The shared command store (engine_commands) waits on migration 008, which is Hayden's to run. Open queue items appear here once it lands. The lane's Command Queue record in the Drive coordination folder stays the record of truth between the two Muses.</p></div>`;
     } else if(b.queue.provisioned === true){
       const items = b.queue.items || [];
-      h += `<div class="card"><h3 class="mlabel-h">Open queue items (${items.length})</h3>${items.length ? items.map((c) => `<div class="row"><div><strong>${escHtml(c.text)}</strong><div class="meta">To ${escHtml(c.target)} · ${escHtml(c.status)}${c.stale ? " · stale" : ""} · issued ${fmtWhen(c.issuedAt)} by ${escHtml(c.issuedBy || "")}</div></div></div>`).join("") : '<p class="muted" style="margin:0">No commands are open for CLIP-001.</p>'}</div>`;
+      h += `<div class="card tint-neutral"><h3 class="mlabel-h">Open queue items (${items.length})</h3>${items.length ? items.map((c) => `<div class="row"><div><strong>${escHtml(c.text)}</strong><div class="meta">To ${escHtml(c.target)} · ${escHtml(c.status)}${c.stale ? " · stale" : ""} · issued ${fmtWhen(c.issuedAt)} by ${escHtml(c.issuedBy || "")}</div></div></div>`).join("") : '<p class="muted" style="margin:0">No commands are open for CLIP-001.</p>'}</div>`;
     }
   }
   if(b.approvalsWaiting != null){
-    h += `<div class="card"><div class="row" style="padding:0;border:none"><div><strong>Approvals waiting on the operator: ${b.approvalsWaiting}</strong><div class="meta">Decisions are made in the approvals inbox and recorded on the queue record.</div></div><button type="button" class="btn ghost small" data-clip-goto="approvals">Open the inbox</button></div></div>`;
+    h += `<div class="card tint-pending"><div class="row" style="padding:0;border:none"><div><strong>Approvals waiting on the operator: ${b.approvalsWaiting}</strong><div class="meta">Decisions are made in the approvals inbox and recorded on the queue record.</div></div><button type="button" class="btn ghost small" data-clip-goto="approvals">Open the inbox</button></div></div>`;
   } else if(clipData.approvals && clipData.approvals.__np){
     h += clipWaitingHtml();
   }
+  h += clipRelayHtml();
   return h;
+}
+
+/* The relay outbox panel (Part 5): commands addressed to
+   Buddy or Juno and the relay copies of console edits, with
+   each entry's recorded status. Queued reads as queued, in
+   words; nothing here ever claims a delivery the record does
+   not show. Until migration 013 runs, the panel names the
+   wait instead of pretending the outbox exists. */
+function clipRelayHtml(){
+  const b = clipData.relay;
+  if(!b) return "";
+  if(b.__np || b.provisioned === false){
+    return `<div class="card tint-pending"><h3 class="mlabel-h">Relay outbox</h3><p class="muted" style="margin:0">The relay outbox waits on migration 013. Once it runs, commands for Buddy or Juno and the relay copies of console edits (leg changes, reschedules, channel edits) record here with their pickup status. Until then they are not recorded, and actions that would relay say so instead of claiming a send.</p></div>`;
+  }
+  const entries = b.entries || [];
+  const targetLabel = { engine: "CLIP-001 engine legs", buddy: "Buddy (Hayden's MetaMuse)", juno: "Juno (Aubrey's MetaMuse)" };
+  const statusWord = { queued: "Queued, not yet picked up", relayed: "Relayed to the coordination record", acknowledged: "Acknowledged by the reader", done: "Done", failed: "Failed" };
+  const statusTint = { queued: "tint-pending", relayed: "tint-neutral", acknowledged: "tint-neutral", done: "tint-ok", failed: "tint-bad" };
+  return `<div class="card tint-neutral"><h3 class="mlabel-h">Relay outbox (${entries.length})</h3>
+    <p class="muted" style="margin:0 0 8px">Commands for Buddy or Juno and edits that imply execution are recorded here. A status moves only when the pickup is recorded back; queued means recorded, not delivered.</p>
+    ${entries.length ? entries.map((e) => `<div class="row ${statusTint[e.status] || "tint-neutral"}"><div><strong>${escHtml(e.summary)}</strong><span class="tag">${e.kind === "edit" ? "Edit" : "Command"}</span><span class="tag">${escHtml(statusWord[e.status] || e.status)}</span>
+    <div class="meta">To ${escHtml(targetLabel[e.target] || e.target)} · queued ${fmtWhen(e.createdAt)} by ${escHtml(e.actor || "")}${e.statusChangedBy ? " · status by " + escHtml(e.statusChangedBy) + (e.statusChangedAt ? " " + fmtWhen(e.statusChangedAt) : "") : ""}${e.statusNote ? " · " + escHtml(e.statusNote) : ""}</div></div></div>`).join("") : '<p class="muted" style="margin:0">Nothing has been relayed yet.</p>'}</div>`;
 }
 
 function clipApprovalsHtml(){
@@ -5201,7 +5404,7 @@ function clipApprovalsHtml(){
   const items = b.items || [];
   const pending = items.filter((i) => i.status === "pending");
   const decided = items.filter((i) => i.status !== "pending");
-  let h = `<div class="card"><h3 class="mlabel-h">Stage an item for decision</h3>
+  let h = `<div class="card tint-neutral"><h3 class="mlabel-h">Stage an item for decision</h3>
     <label for="clip-stage-kind">Kind</label>
     <select id="clip-stage-kind"><option value="calibration_pass">Calibration pass</option><option value="clip_packet">Clip packet</option><option value="channel_action">Channel action</option><option value="other">Other</option></select>
     <label for="clip-stage-title">Title</label>
@@ -5209,7 +5412,10 @@ function clipApprovalsHtml(){
     <label for="clip-stage-detail">Detail (the staged text, verbatim)</label>
     <textarea id="clip-stage-detail"></textarea>
     <div style="margin-top:12px"><button type="button" class="btn small" id="clip-stage-btn">Stage item</button></div></div>`;
-  h += `<div class="card"><h3 class="mlabel-h">Waiting on the operator (${pending.length})</h3>`;
+  if(items.length){
+    h += `<div class="card tint-neutral"><h3 class="mlabel-h">Approvals at a glance</h3>${barsSvg([pending.length, decided.length], { w: 160, h: 40, label: "Approvals waiting versus decided" })}<div class="meta" style="margin-top:4px">Waiting ${pending.length} · Decided ${decided.length}</div></div>`;
+  }
+  h += `<div class="card tint-pending"><h3 class="mlabel-h">Waiting on the operator (${pending.length})</h3>`;
   h += pending.length ? pending.map((i) => `
     <div class="row" style="align-items:flex-start">
       <div style="flex:1;min-width:0"><strong>${escHtml(i.title)}</strong><span class="tag">${escHtml(i.kind)}</span>
@@ -5225,7 +5431,7 @@ function clipApprovalsHtml(){
     </div>`).join("") : '<p class="muted" style="margin:0">Nothing is waiting. Items the lane stages for the operator land here.</p>';
   h += "</div>";
   if(decided.length){
-    h += `<div class="card"><h3 class="mlabel-h">Decided</h3>${decided.map((i) => `
+    h += `<div class="card tint-neutral"><h3 class="mlabel-h">Decided</h3>${decided.map((i) => `
       <div class="row"><div><strong>${escHtml(i.title)}</strong><span class="tag">${escHtml(i.status)}</span>
       <div class="meta">Decided ${fmtWhen(i.decidedAt)} by ${escHtml(i.decidedBy || "")}${i.decisionNote ? " · " + escHtml(i.decisionNote) : ""}</div></div></div>`).join("")}</div>`;
   }
@@ -5242,16 +5448,21 @@ function clipChannelsHtml(){
     h += `<div class="card"><p class="muted" style="margin:0">Channel analytics snapshots are waiting on migration 011 (the auto-sync store). The roster below still syncs; no analytics are shown in their place.</p></div>`;
   }
   if(!channels.length) h += '<div class="card"><p class="muted" style="margin:0">No channel records yet. Channels land here through the sync from Aubrey\'s Muse; none are added by hand.</p></div>';
+  const chanViewsDomain = clipSparkDomain(channels.map((c) => c.series), "totalViews");
+  const chanSubsDomain = clipSparkDomain(channels.map((c) => c.series), "subscribers");
   h += channels.map((c) => {
     const perf = c.performance || {};
     const optEntries = Object.entries(c.optimization || {});
-    return `<div class="card">
+    const tint = c.permissionStatus === "DENIED" ? "tint-bad" : c.status === "retired" ? "tint-neutral" : c.status === "paused" ? "tint-warn" : "tint-ok";
+    return `<div class="card ${tint}">
       <div class="row" style="padding:0;border:none"><div><strong style="font-size:16px">${escHtml(c.name || c.nicheUnit || "Channel")}</strong>${c.handle ? `<span class="tag mono">${escHtml(c.handle)}</span>` : ""}<span class="tag">${escHtml(c.status)}</span>${c.permissionStatus ? `<span class="tag">${escHtml(c.permissionStatus)}</span>` : ""}
       <div class="meta">${escHtml(c.platform)} · Niche unit: ${escHtml(c.nicheUnit)}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}</div>
       <div class="meta">${c.createdOn ? "Created " + escHtml(c.createdOn) : "Creation date not recorded"}${c.creationRoute ? " · Route: " + escHtml(c.creationRoute) : ""} · Warm-up: ${escHtml(c.warmupState)}</div></div></div>
       ${optEntries.length ? `<div class="meta" style="margin-top:8px">Optimization: ${optEntries.map(([k, v]) => escHtml(k) + ": " + (v === true || v === "done" ? "done" : "open")).join(" · ")}</div>` : ""}
       ${(c.crossPosts || []).length ? `<div class="meta" style="margin-top:6px">Cross posts to: ${c.crossPosts.map(escHtml).join(", ")}</div>` : ""}
       ${clipAnalyticsHtml(c.analytics)}
+      ${clipSparkRow(c.series, "totalViews", chanViewsDomain, "var(--series-1)", "Total views")}
+      ${clipSparkRow(c.series, "subscribers", chanSubsDomain, "var(--series-3)", "Subscribers")}
       ${perf.monitoredClips ? `<div class="meta" style="margin-top:6px">Monitoring rollup (latest checkpoint per clip): ${perf.monitoredClips} clip${perf.monitoredClips === 1 ? "" : "s"} · ${perf.views} views · ${perf.likes} likes · ${perf.comments} comments · ${perf.shares} shares · ${perf.saves} saves</div>` : '<div class="meta" style="margin-top:6px">No monitored clips on this channel yet.</div>'}
       ${c.source ? `<div class="meta" style="margin-top:6px">Record source: ${escHtml(c.source)}${c.syncedAt ? " · synced " + escHtml(clipAgeText(c.syncedAt) || fmtWhen(c.syncedAt)) : ""}</div>` : ""}
       ${(c.healthLog || []).length ? `<h4 class="mlabel-h" style="margin:12px 0 4px">Health log</h4>${c.healthLog.map((e) => `<div class="meta">${fmtWhen(e.at)} · ${escHtml(e.kind || "event")} · ${escHtml(e.detail || "")}</div>`).join("")}` : ""}
@@ -5283,6 +5494,10 @@ function clipPipelineHtml(){
       <select id="clip-pipe-channel" aria-label="Filter by channel"><option value="all">All channels</option>${chans.map((c) => `<option value="${escHtml(c.id)}"${clipPipeChannel === c.id ? " selected" : ""}>${escHtml(c.handle || c.nicheUnit || "Channel")}</option>`).join("")}</select>
     </div>`;
   h += clipSyncLineHtml(b.sync, "the pipeline");
+  if(clips.length){
+    const states = b.states || [];
+    h += `<div class="card tint-neutral"><h3 class="mlabel-h">Pipeline by state, in order</h3>${barsSvg(states.map((s) => counts[s] || 0), { w: 336, h: 48, label: "Clips by pipeline state, in pipeline order" })}<div style="display:flex;gap:0;margin-top:4px">${states.map((s) => `<span class="meta" style="flex:1;text-align:center">${escHtml(s)} ${counts[s] || 0}</span>`).join("")}</div></div>`;
+  }
   const rows = clips.filter((c) => (clipPipeState === "all" || c.state === clipPipeState) && (clipPipeChannel === "all" || c.channelId === clipPipeChannel));
   if(!clips.length) h += '<div class="card"><p class="muted" style="margin:0">The pipeline is empty. Records land here through the sync from Aubrey\'s Muse; none are opened by hand.</p></div>';
   else if(!rows.length) h += '<div class="card"><p class="muted" style="margin:0">No clips match this filter.</p></div>';
@@ -5294,7 +5509,8 @@ function clipCardHtml(c, chanLabel){
   const next = { DRAFT: "EDITING", EDITING: "SCHEDULING", SCHEDULING: "SCHEDULED", SCHEDULED: "MONITORING" }[c.state];
   const terminal = c.state === "KILLED" || c.state === "PULLED";
   const pk = c.postingPacket || {};
-  let h = `<div class="card">
+  const tint = { MONITORING: "tint-ok", SCHEDULING: "tint-pending", SCHEDULED: "tint-pending", KILLED: "tint-bad", PULLED: "tint-bad" }[c.state] || "tint-neutral";
+  let h = `<div class="card ${tint}${clipHighlightClip === c.id ? " clip-hl" : ""}" id="clip-card-${escHtml(c.id)}">
     <div class="row" style="padding:0;border:none"><div><strong>${escHtml(c.sourceTitle || "Untitled source piece")}</strong><span class="tag">${escHtml(c.state)}</span>${c.laneClipId ? `<span class="tag mono">${escHtml(c.laneClipId)}</span>` : ""}
     <div class="meta">${escHtml(chanLabel(c.channelId))}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}${c.highlightWindow ? " · Window: " + escHtml(c.highlightWindow) : ""}${c.stateEnteredAt ? " · In this state since " + fmtWhen(c.stateEnteredAt) : ""}${c.source ? " · Source: " + escHtml(c.source) : ""} · Campaign: ${c.campaignName ? escHtml(c.campaignName) : "not stated yet"}</div>
     ${c.sourceUrl ? `<div class="meta">Source: <a href="${escHtml(c.sourceUrl)}" target="_blank" rel="noopener">${escHtml(c.sourceUrl)}</a></div>` : ""}</div></div>`;
@@ -5370,6 +5586,7 @@ function clipResearchHtml(){
    figure arrives from the sync or the engine store; the only
    actions here are judgments, same as the rest of the view. */
 let clipCmdTarget = "master", clipCmdTemplate = null, clipCalCursor = null;
+let clipCalDay = null, clipHighlightClip = null, clipCmdDest = "engine";
 let clipPendingKey = null, clipPendingSig = "";
 function clipKeyFor(sig){
   if(clipPendingKey && clipPendingSig === sig) return clipPendingKey;
@@ -5378,7 +5595,7 @@ function clipKeyFor(sig){
   return clipPendingKey;
 }
 function clipAmendmentWaitingHtml(area){
-  return `<div class="card"><strong>Waiting on the amendment store.</strong>
+  return `<div class="card tint-pending"><strong>Waiting on the amendment store.</strong>
     <p class="muted" style="margin:6px 0 0">Migration 012 (campaigns, rewards programs, and notifications) has not run in the shared project yet, so ${escHtml(area)} has no store to read. Nothing is shown in its place.</p></div>`;
 }
 function clipTimeText(iso){
@@ -5398,7 +5615,7 @@ function clipTimeText(iso){
 function clipControlsHtml(b){
   const ctl = b.controls || { state: "unknown", canIssue: false, note: "The command store state could not be read, so the controls bar stays in its waiting state." };
   if(ctl.state !== "live"){
-    return `<div class="card"><h3 class="mlabel-h">Controls bar</h3>
+    return `<div class="card tint-pending"><h3 class="mlabel-h">Controls bar</h3>
       <p class="muted" style="margin:0 0 10px">${escHtml(ctl.note || "")}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${STANDING_PRESETS.map((p) => `<button type="button" class="btn ghost small" disabled>${escHtml(p.label)}</button>`).join("")}</div>
       <p class="muted" style="margin:10px 0 0">The bar renders disabled until the engine side opens it; nothing can issue from this console in this state.</p></div>`;
@@ -5410,13 +5627,29 @@ function clipControlsHtml(b){
   const items = (b.queue && b.queue.items) || [];
   const counts = {};
   for(const c of items) counts[c.status] = (counts[c.status] || 0) + 1;
-  let h = `<div class="card"><h3 class="mlabel-h">Controls bar</h3>
+  let h = `<div class="card tint-neutral"><h3 class="mlabel-h">Controls bar</h3>
     <p class="muted" style="margin:0">${escHtml(ctl.note || "")}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${STANDING_PRESETS.map((p, i) => `<button type="button" class="btn ghost small" data-clip-preset="${i}">${escHtml(p.label)}</button>`).join("")}</div>
+    <label for="clip-cmd-dest">Send this command to</label>
+    <select id="clip-cmd-dest">
+      <option value="engine"${clipCmdDest === "engine" ? " selected" : ""}>CLIP-001 engine legs (command ledger)</option>
+      <option value="buddy"${clipCmdDest === "buddy" ? " selected" : ""}>Buddy, Hayden's MetaMuse</option>
+      <option value="juno"${clipCmdDest === "juno" ? " selected" : ""}>Juno, Aubrey's MetaMuse</option>
+    </select>
+    <p class="muted" style="margin:6px 0 0">Engine commands ride the command ledger below. A command for Buddy or Juno is recorded in the relay outbox under this bar and picked up through the HW Coordination Hub; queued there means recorded, not yet picked up.</p>`;
+  if(clipCmdDest !== "engine"){
+    const who = clipCmdDest === "buddy" ? "Buddy" : "Juno";
+    h += `<label for="clip-cmd-text">Command for ${who}</label>
+    <textarea id="clip-cmd-text" placeholder="Type the command exactly as ${who} should receive it"></textarea>
+    <div style="margin-top:12px"><button type="button" class="btn" id="clip-relay-issue">Queue for ${who}</button></div>
+    <p class="muted" style="margin:10px 0 0">Presets and leg targets apply to engine commands only. Leg status stays below; it rides the engine path either way.</p>`;
+  } else {
+    h += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${STANDING_PRESETS.map((p, i) => `<button type="button" class="btn ghost small" data-clip-preset="${i}">${escHtml(p.label)}</button>`).join("")}</div>
     <div class="cmd-emblems" role="listbox" aria-label="Command target">${targets.map((t) => `<button type="button" class="cmd-emblem ${emblemStateClass(t)}${t.target === clipCmdTarget ? " on" : ""}" role="option" aria-selected="${t.target === clipCmdTarget ? "true" : "false"}" data-clip-target="${escHtml(t.target)}" title="${escHtml(t.name)}" aria-label="Command target: ${escHtml(t.name)}"><span class="glyph">${t.target === "master" ? glyphSVG("core") : legGlyphHtml(t.leg)}</span><span class="emblem-name">${escHtml(t.name)}</span></button>`).join("")}</div>
     <label for="clip-cmd-text">Command</label>
     <textarea id="clip-cmd-text" placeholder="Type the command exactly as the leg should receive it"></textarea>
-    <div style="margin-top:12px"><button type="button" class="btn" id="clip-cmd-issue">Issue command</button></div>
+    <div style="margin-top:12px"><button type="button" class="btn" id="clip-cmd-issue">Issue command</button></div>`;
+  }
+  h += `
     <div class="cmd-strip"><span class="lbl">Commands for CLIP-001:</span>${CMD_STATUS_ORDER.map((s) => { const n = counts[s] || 0; const hot = (s === "failed" || s === "blocked") && n > 0; return `<span class="tag" ${hot ? 'style="color:var(--bad);border-color:var(--bad)"' : ""}>${s[0].toUpperCase() + s.slice(1)} ${n}</span>`; }).join("")}</div>`;
   h += items.length ? `<h4 class="mlabel-h" style="margin:14px 0 4px">Command ledger</h4>` + items.slice(0, 10).map((c) => `<div class="row"><div><span class="tag">${escHtml(c.target === "master" ? "Master Assistant" : c.target)}</span><div style="margin-top:6px"><strong style="font-weight:600">${escHtml(c.text)}</strong></div><div class="meta">Issued by ${escHtml(c.issuedBy || "unknown")}${c.issuedAt ? " · " + fmtWhen(c.issuedAt) : ""}${c.resultNote ? "<br>" + escHtml(c.resultNote) : ""}</div><div style="margin-top:6px">${cmdStatusHtml(c)}</div></div></div>`).join("") : '<p class="muted" style="margin:10px 0 0">No commands yet for CLIP-001.</p>';
   h += `<h4 class="mlabel-h" style="margin:16px 0 4px">Leg status</h4>` + legs.map((l) => `<div class="row"><div><strong>${escHtml(l.name)}</strong><div class="meta">${escHtml(l.legKey)} · ${escHtml(l.haltState && l.haltState !== "running" ? l.haltState : (l.state || "no state yet"))}</div></div>
@@ -5448,17 +5681,41 @@ function clipRecentHtml(){
 /* Area 5: the visual content calendar, a month grid over the
    derived entries plus the month's entries in order. */
 function clipMonthOf(iso){ return String(iso || "").slice(0, 7); }
+function clipTodayKey(){ return new Date().toISOString().slice(0, 10); }
+/* The interactive calendar (Hayden's order Dec 12, 2026): month
+   navigation with previous, next, and today; today carries a
+   marker; each day cell holds event chips, posted solid and
+   scheduled outlined, from the /api/clip/calendar derivation.
+   Clicking an event chip opens that clip's pipeline record;
+   clicking a day selects it and the panel below lists that
+   day's events. Chips and day numbers are real buttons, so
+   the whole grid is keyboard reachable. Day bucketing follows
+   the derivation's ISO dates. The month cursor stays where
+   the operator puts it; it initializes from the entries only
+   when unset, so paging into an empty month is possible. */
+function clipCalOpenClip(clipId){
+  clipHighlightClip = clipId;
+  clipPipeState = "all";
+  clipPipeChannel = "all";
+  clipGoSection("pipeline");
+  const el = document.getElementById("clip-card-" + clipId);
+  if(el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
+}
+function clipCalSelectDay(dayKey){
+  clipCalDay = dayKey;
+  renderClip();
+}
+function clipCalEventRow(e){
+  return `<div class="row"><div><strong>${escHtml(e.title || "Untitled source piece")}</strong><span class="tag">${e.kind === "posted" ? "Posted" : "Scheduled"}</span><div class="meta">${fmtWhen(e.at)} · ${escHtml(e.channelLabel || "No channel")} · ${escHtml(e.platform || "")} · Campaign: ${e.campaignName ? escHtml(e.campaignName) : "not stated yet"}${e.schedulerOfRecord ? " · Scheduler: " + escHtml(e.schedulerOfRecord) : ""}</div></div><button type="button" class="btn ghost small" data-clip-ev="${escHtml(e.clipId)}">Open clip</button></div>`;
+}
 function clipCalendarHtml(){
   const b = clipData.calendar;
   if(!b) return clipLoadFailHtml();
   if(b.__np) return clipWaitingHtml();
   const entries = b.entries || [];
   let h = clipSyncLineHtml(b.sync, "the calendar");
-  if(!entries.length){
-    h += '<div class="card"><p class="muted" style="margin:0">Nothing is scheduled or posted yet. The calendar is a view over the pipeline records: scheduled clips and posted clips appear here from the sync, with their timestamps.</p></div>';
-    return h;
-  }
-  if(!clipCalCursor || !entries.some((e) => clipMonthOf(e.at) === clipCalCursor)) clipCalCursor = clipMonthOf(entries[entries.length - 1].at);
+  const todayKey = clipTodayKey();
+  if(!clipCalCursor) clipCalCursor = entries.length ? clipMonthOf(entries[entries.length - 1].at) : todayKey.slice(0, 7);
   const parts = clipCalCursor.split("-").map(Number);
   const yy = parts[0], mm = parts[1];
   const first = new Date(Date.UTC(yy, mm - 1, 1));
@@ -5468,22 +5725,33 @@ function clipCalendarHtml(){
   const byDay = new Map();
   for(const e of entries){
     if(clipMonthOf(e.at) !== clipCalCursor) continue;
-    const d = Number(String(e.at).slice(8, 10));
-    const l = byDay.get(d) || [];
+    const k = String(e.at).slice(0, 10);
+    const l = byDay.get(k) || [];
     l.push(e);
-    byDay.set(d, l);
+    byDay.set(k, l);
+  }
+  if(!clipCalDay || clipMonthOf(clipCalDay) !== clipCalCursor){
+    const firstEventDay = [...byDay.keys()].sort()[0];
+    clipCalDay = clipMonthOf(todayKey) === clipCalCursor ? todayKey : (firstEventDay || clipCalCursor + "-01");
   }
   let cells = "";
-  for(let i = 0; i < startDow; i++) cells += '<div style="border:1px solid transparent;min-height:64px"></div>';
+  for(let i = 0; i < startDow; i++) cells += '<div class="clip-cal-pad"></div>';
   for(let d = 1; d <= daysInMonth; d++){
-    const dayEntries = byDay.get(d) || [];
-    cells += `<div style="border:1px solid var(--border);border-radius:8px;padding:6px;min-height:64px"><div style="font-weight:600;font-size:12px">${d}</div>${dayEntries.map((e) => `<div style="font-size:11px;margin-top:4px;border-left:2px solid ${e.kind === "posted" ? "var(--ok)" : "var(--pending)"};padding-left:5px" title="${escHtml(e.title || "")}"><strong>${e.kind === "posted" ? "Posted" : "Scheduled"}</strong> ${escHtml(clipTimeText(e.at))}<br>${escHtml(e.platform || "")}${e.campaignName ? " · " + escHtml(e.campaignName) : ""}</div>`).join("")}</div>`;
+    const key = clipCalCursor + "-" + String(d).padStart(2, "0");
+    const dayEntries = byDay.get(key) || [];
+    const isToday = key === todayKey;
+    const isSel = key === clipCalDay;
+    cells += `<div class="clip-cal-day${isToday ? " today" : ""}${isSel ? " sel" : ""}"><button type="button" class="clip-cal-daynum" data-clip-day="${key}" aria-pressed="${isSel ? "true" : "false"}" aria-label="${escHtml(monthName)} ${d}${isToday ? ", today" : ""}">${d}${isToday ? ' <span class="clip-cal-today">Today</span>' : ""}</button>${dayEntries.map((e) => `<button type="button" class="clip-ev ${e.kind}" data-clip-ev="${escHtml(e.clipId)}" title="${escHtml((e.title || "Untitled source piece") + " · " + (e.channelLabel || "") + " · " + (e.platform || "") + (e.campaignName ? " · " + e.campaignName : ""))}"><span class="clip-ev-kind">${e.kind === "posted" ? "Posted" : "Scheduled"}</span> ${escHtml(clipTimeText(e.at))} · ${escHtml(e.title || "Untitled source piece")}<span class="clip-ev-meta">${escHtml(e.channelLabel || "")}${e.platform ? " · " + escHtml(e.platform) : ""}${e.campaignName ? " · " + escHtml(e.campaignName) : ""}</span></button>`).join("")}</div>`;
   }
-  h += `<div class="card"><div class="row" style="padding:0;border:none"><div><strong style="font-size:16px">${escHtml(monthName)}</strong><div class="meta">Posted and upcoming, through what channel and platform, for what campaign, from the pipeline records.</div></div>
-    <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" data-clip-cal="prev">Previous month</button><button type="button" class="btn ghost small" data-clip-cal="next">Next month</button></span></div>
-    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px">${cells}</div></div>`;
+  h += `<div class="card tint-neutral"><div class="row" style="padding:0;border:none"><div><strong style="font-size:16px">${escHtml(monthName)}</strong><div class="meta">Posted and upcoming, through what channel and platform, for what campaign, from the pipeline records. Select a day to see its events below; select an event to open its clip.</div></div>
+    <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" data-clip-cal="prev">Previous month</button><button type="button" class="btn ghost small" data-clip-cal="today">Today</button><button type="button" class="btn ghost small" data-clip-cal="next">Next month</button></span></div>
+    <div class="clip-cal-grid">${cells}</div></div>`;
+  const dayEntries = byDay.get(clipCalDay) || [];
+  const dayTitle = new Date(clipCalDay + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  h += `<div class="card tint-neutral"><h3 class="mlabel-h">${escHtml(dayTitle)}${clipCalDay === todayKey ? " (today)" : ""}</h3>${dayEntries.length ? dayEntries.map(clipCalEventRow).join("") : '<p class="muted" style="margin:0">Nothing posted or scheduled on this day.</p>'}</div>`;
   const monthEntries = entries.filter((e) => clipMonthOf(e.at) === clipCalCursor);
-  h += `<div class="card"><h3 class="mlabel-h">This month, in order</h3>${monthEntries.length ? monthEntries.map((e) => `<div class="row"><div><strong>${escHtml(e.title || "Untitled source piece")}</strong><span class="tag">${e.kind === "posted" ? "Posted" : "Scheduled"}</span><div class="meta">${fmtWhen(e.at)} · ${escHtml(e.channelLabel || "No channel")} · ${escHtml(e.platform || "")} · Campaign: ${e.campaignName ? escHtml(e.campaignName) : "not stated yet"}${e.schedulerOfRecord ? " · Scheduler: " + escHtml(e.schedulerOfRecord) : ""}</div></div></div>`).join("") : '<p class="muted" style="margin:0">Nothing in this month.</p>'}</div>`;
+  h += `<div class="card tint-neutral"><h3 class="mlabel-h">This month, in order</h3>${monthEntries.length ? monthEntries.map(clipCalEventRow).join("") : '<p class="muted" style="margin:0">Nothing in this month.</p>'}</div>`;
+  if(!entries.length) h += '<div class="card tint-neutral"><p class="muted" style="margin:0">Nothing is scheduled or posted yet. The calendar is a view over the pipeline records: scheduled clips and posted clips appear here from the sync, with their timestamps.</p></div>';
   return h;
 }
 
@@ -5496,12 +5764,16 @@ function clipInsightsHtml(){
   const num = (v) => (v != null ? Number(v).toLocaleString("en-US") : "0");
   let h = clipSyncLineHtml(b.sync, "insights");
   if(b.analyticsProvisioned === false) h += `<div class="card"><p class="muted" style="margin:0">Channel analytics snapshots are waiting on migration 011 (the auto-sync store). Monitoring figures still show; no snapshot totals are claimed in their place.</p></div>`;
-  h += `<div class="card"><h3 class="mlabel-h">Total insights, all channels and platforms</h3>
+  h += `<div class="card tint-neutral"><h3 class="mlabel-h">Total insights, all channels and platforms</h3>
     <p style="margin:0 0 6px;font-size:15px">${num(t.subscribers)} subscribers · ${num(t.followers)} followers · ${num(t.totalViews)} total views · ${num(t.totalLikes)} total likes · ${num(t.videosCount)} videos</p>
     <p class="muted" style="margin:0">Monitoring totals (latest checkpoint per clip): ${num(t.views)} views · ${num(t.likes)} likes · ${num(t.comments)} comments · ${num(t.shares)} shares · ${num(t.saves)} saves across ${t.monitoredClips || 0} monitored clips.</p>
     <p class="muted" style="margin:6px 0 0">Totals sum the latest analytics snapshot per channel. ${t.channelsWithSnapshots || 0} of ${t.channelCount || 0} channels have a snapshot; a channel without one contributes nothing, so a partial total is never dressed as complete. Platforms: ${(t.platforms || []).map(escHtml).join(", ") || "none yet"}.</p></div>`;
-  h += (b.perChannel || []).map((c) => `<div class="card"><div><strong style="font-size:16px">${escHtml(c.name || c.handle || "Channel")}</strong>${c.handle ? `<span class="tag mono">${escHtml(c.handle)}</span>` : ""}<div class="meta">${escHtml(c.platform || "")}</div></div>
+  const insViewsDomain = clipSparkDomain((b.perChannel || []).map((c) => c.series), "totalViews");
+  const insSubsDomain = clipSparkDomain((b.perChannel || []).map((c) => c.series), "subscribers");
+  h += (b.perChannel || []).map((c) => `<div class="card tint-neutral"><div><strong style="font-size:16px">${escHtml(c.name || c.handle || "Channel")}</strong>${c.handle ? `<span class="tag mono">${escHtml(c.handle)}</span>` : ""}<div class="meta">${escHtml(c.platform || "")}</div></div>
     ${clipAnalyticsHtml(c.analytics)}
+    ${clipSparkRow(c.series, "totalViews", insViewsDomain, "var(--series-1)", "Total views")}
+    ${clipSparkRow(c.series, "subscribers", insSubsDomain, "var(--series-3)", "Subscribers")}
     ${c.performance && c.performance.monitoredClips ? `<div class="meta" style="margin-top:6px">Monitoring rollup: ${c.performance.monitoredClips} clip(s) · ${c.performance.views} views · ${c.performance.likes} likes · ${c.performance.comments} comments · ${c.performance.shares} shares · ${c.performance.saves} saves</div>` : '<div class="meta" style="margin-top:6px">No monitored clips on this channel yet.</div>'}
   </div>`).join("");
   if(!(b.perChannel || []).length) h += '<div class="card"><p class="muted" style="margin:0">No channels yet, so there are no insights to sum. Channels and their snapshots arrive from the sync.</p></div>';
@@ -5521,12 +5793,13 @@ function clipNotificationsHtml(){
   const counts = b.counts || { seriousOpen: 0, open: 0, total: items.length };
   let h = clipSyncLineHtml(b.sync, "notifications");
   if(counts.seriousOpen > 0){
-    h += `<div class="card" style="border-color:var(--bad)"><strong style="color:var(--bad)">SERIOUS: ${counts.seriousOpen} serious event${counts.seriousOpen === 1 ? "" : "s"} open, copyright strikes first.</strong><p class="muted" style="margin:6px 0 0">Serious events are copyright strikes, removals, and distribution limits, plus anything the lane files as serious. They stay at the top of this list until they are resolved.</p></div>`;
+    h += `<div class="card tint-bad" style="border-color:var(--bad)"><strong style="color:var(--bad)">SERIOUS: ${counts.seriousOpen} serious event${counts.seriousOpen === 1 ? "" : "s"} open, copyright strikes first.</strong><p class="muted" style="margin:6px 0 0">Serious events are copyright strikes, removals, and distribution limits, plus anything the lane files as serious. They stay at the top of this list until they are resolved.</p></div>`;
   }
   if(!items.length) h += '<div class="card"><p class="muted" style="margin:0">No content events on record. Copyright strikes, claims, removals, and distribution limits land here from the sync the day they are observed.</p></div>';
   h += items.map((n) => {
     const serious = n.severity === "serious";
-    return `<div class="card"${serious ? ' style="border-color:var(--bad)"' : ""}>
+    const tint = serious ? "tint-bad" : n.state === "resolved" ? "tint-ok" : "tint-neutral";
+    return `<div class="card ${tint}"${serious ? ' style="border-color:var(--bad)"' : ""}>
       <div><strong>${escHtml(n.eventLabel)}</strong>${serious ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">SERIOUS</span>' : '<span class="tag">standard</span>'}<span class="tag">${escHtml(n.state)}</span>
       <div class="meta">${fmtWhen(n.observedAt)}${n.channelLabel ? " · " + escHtml(n.channelLabel) : ""}${n.platform ? " · " + escHtml(n.platform) : ""}${n.laneClipId ? " · Clip " + escHtml(n.laneClipId) : ""}${n.sourceText ? " · Read from " + escHtml(n.sourceText) : ""}</div>
       ${n.detail ? `<p style="margin:8px 0 0">${escHtml(n.detail)}</p>` : ""}
@@ -5558,13 +5831,13 @@ function clipRewardsHtml(){
   if(b.provisioned === false) return clipAmendmentWaitingHtml("Rewards");
   let h = clipSyncLineHtml(b.sync, "rewards");
   const programs = b.programs || [];
-  h += `<div class="card"><h3 class="mlabel-h">Rewards program connections</h3>` + (programs.length ? programs.map((p) => `<div class="row"><div><strong>${escHtml(p.programName)}</strong>${p.connectionStatus === "connected" ? '<span class="tag" style="color:var(--ok);border-color:var(--ok)">Connected</span>' : p.connectionStatus === "blocked" ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">Blocked</span>' : '<span class="tag">Not connected</span>'}
+  h += `<div class="card tint-neutral"><h3 class="mlabel-h">Rewards program connections</h3>` + (programs.length ? programs.map((p) => `<div class="row ${p.connectionStatus === "connected" ? "tint-ok" : p.connectionStatus === "blocked" ? "tint-bad" : "tint-pending"}"><div><strong>${escHtml(p.programName)}</strong>${p.connectionStatus === "connected" ? '<span class="tag" style="color:var(--ok);border-color:var(--ok)">Connected</span>' : p.connectionStatus === "blocked" ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">Blocked</span>' : '<span class="tag">Not connected</span>'}
     <div class="meta">${p.accountIdentity ? "Account: " + escHtml(p.accountIdentity) : "Account identity not recorded"}${p.programStatus ? " · Program status: " + escHtml(p.programStatus) : ""}${p.syncedAt ? " · Synced " + escHtml(clipAgeText(p.syncedAt) || fmtWhen(p.syncedAt)) : ""}</div>
     ${p.blocker ? `<div class="meta" style="color:var(--warn)">Blocker: ${escHtml(p.blocker)}</div>` : ""}</div></div>`).join("") : '<p class="muted" style="margin:0">No rewards program has synced yet. Whop creator rewards and any other content or creator rewards program the lane joins appear here with their connection state, account identity, and program status, from the sync.</p>') + "</div>";
   const active = b.activeCampaigns || [];
-  h += `<div class="card"><h3 class="mlabel-h">Active rewards campaigns (${active.length})</h3>` + (active.length ? active.map((c) => clipCampaignRowHtml(c)).join("") : '<p class="muted" style="margin:0">No rewards campaign is active right now.</p>') + "</div>";
+  h += `<div class="card tint-neutral"><h3 class="mlabel-h">Active rewards campaigns (${active.length})</h3>` + (active.length ? active.map((c) => clipCampaignRowHtml(c)).join("") : '<p class="muted" style="margin:0">No rewards campaign is active right now.</p>') + "</div>";
   const all = (clipData.campaigns && clipData.campaigns.campaigns) || [];
-  h += `<div class="card"><h3 class="mlabel-h">All campaigns (${all.length})</h3>` + (all.length ? all.map((c) => clipCampaignRowHtml(c)).join("") : '<p class="muted" style="margin:0">No campaigns on record yet. Campaigns land here from the sync; every clip carries its campaign name, or NONE stated.</p>') + "</div>";
+  h += `<div class="card tint-neutral"><h3 class="mlabel-h">All campaigns (${all.length})</h3>` + (all.length ? all.map((c) => clipCampaignRowHtml(c)).join("") : '<p class="muted" style="margin:0">No campaigns on record yet. Campaigns land here from the sync; every clip carries its campaign name, or NONE stated.</p>') + "</div>";
   return h;
 }
 
@@ -5577,9 +5850,10 @@ function clipConnectionsHtml(){
   if(!b) return clipLoadFailHtml();
   if(b.__np) return clipWaitingHtml();
   let h = `<p class="muted" style="margin:0 0 12px">${escHtml(b.stateNote || "")}</p>`;
-  h += (b.groups || []).map((g) => `<div class="card"><h3 class="mlabel-h">${escHtml(g.label)}</h3>${(g.items || []).map((c) => {
+  h += (b.groups || []).map((g) => `<div class="card tint-neutral"><h3 class="mlabel-h">${escHtml(g.label)}</h3>${(g.items || []).map((c) => {
     const stateTag = c.standard11 === "connected" ? '<span class="tag" style="color:var(--ok);border-color:var(--ok)">Connected</span>' : c.standard11 === "available" ? '<span class="tag" style="color:var(--pending);border-color:var(--pending)">Available</span>' : '<span class="tag">Unavailable</span>';
-    return `<div class="row"><div><strong>${escHtml(c.name)}</strong>${stateTag}<div class="meta">${escHtml(c.note || "")}</div>${c.standard11 === "unavailable" && c.reason ? `<div class="meta">Why: ${escHtml(c.reason)}</div>` : ""}</div>
+    const rowTint = c.standard11 === "connected" ? "tint-ok" : c.standard11 === "available" ? "tint-pending" : "tint-neutral";
+    return `<div class="row ${rowTint}"><div><strong>${escHtml(c.name)}</strong>${stateTag}<div class="meta">${escHtml(c.note || "")}</div>${c.standard11 === "unavailable" && c.reason ? `<div class="meta">Why: ${escHtml(c.reason)}</div>` : ""}</div>
     ${c.standard11 === "available" && c.setupUrl ? `<a class="btn ghost small" href="${escHtml(c.setupUrl)}" target="_blank" rel="noopener" style="flex:none">Set up</a>` : ""}
     ${c.standard11 === "connected" && c.manageUrl ? `<a class="btn ghost small" href="${escHtml(c.manageUrl)}" target="_blank" rel="noopener" style="flex:none">Open</a>` : ""}</div>`;
   }).join("")}</div>`).join("");
@@ -5617,24 +5891,50 @@ function clipWireAmendment(){
   document.querySelectorAll("[data-clip-legctl]").forEach((btn) => btn.addEventListener("click", () => {
     const action = btn.dataset.action;
     if(action === "reset" && typeof confirm === "function" && !confirm("Reset this leg to its calibration baseline? Any pause or stop on it clears.")) return;
-    clipPost("/api/clip/legs/control", { leg_key: btn.dataset.clipLegctl, action }, ["engine"]);
+    clipPost("/api/clip/legs/control", { leg_key: btn.dataset.clipLegctl, action }, ["engine", "relay"]);
   }));
   document.querySelectorAll("[data-clip-notif]").forEach((btn) => btn.addEventListener("click", () => {
-    clipPost("/api/clip/notifications/action", { id: btn.dataset.clipNotif, action: btn.dataset.naction }, ["notifications"]);
+    clipPost("/api/clip/notifications/action", { id: btn.dataset.clipNotif, action: btn.dataset.naction }, ["notifications", "relay"]);
   }));
   document.querySelectorAll("[data-clip-cal]").forEach((btn) => btn.addEventListener("click", () => {
+    if(btn.dataset.clipCal === "today"){
+      clipCalCursor = clipTodayKey().slice(0, 7);
+      clipCalDay = clipTodayKey();
+      renderClip();
+      return;
+    }
     if(!clipCalCursor) return;
     const parts = clipCalCursor.split("-").map(Number);
     const d = new Date(Date.UTC(parts[0], parts[1] - 1 + (btn.dataset.clipCal === "next" ? 1 : -1), 1));
     clipCalCursor = d.toISOString().slice(0, 7);
+    clipCalDay = null;
     renderClip();
   }));
+  document.querySelectorAll("[data-clip-day]").forEach((btn) => btn.addEventListener("click", () => clipCalSelectDay(btn.dataset.clipDay)));
+  document.querySelectorAll("[data-clip-ev]").forEach((btn) => btn.addEventListener("click", () => clipCalOpenClip(btn.dataset.clipEv)));
+  const destSel = $("clip-cmd-dest");
+  if(destSel) destSel.addEventListener("change", () => {
+    const draftEl = $("clip-cmd-text");
+    const draft = draftEl ? draftEl.value : null;
+    clipCmdDest = destSel.value;
+    renderClip();
+    const el = $("clip-cmd-text");
+    if(el && draft != null) el.value = draft;
+  });
+  const relayBtn = $("clip-relay-issue");
+  if(relayBtn) relayBtn.addEventListener("click", () => {
+    const textEl = $("clip-cmd-text");
+    const text = textEl ? textEl.value.trim() : "";
+    if(!text){ clipNotice("Write the command first.", true); return; }
+    clipPost("/api/clip/relay", { kind: "command", target: clipCmdDest, command_text: text }, ["relay", "engine"]);
+  });
 }
 
 function clipWire(){
   clipWireAmendment();
   clipWireViews();
-  document.querySelectorAll("[data-clip-goto]").forEach((btn) => btn.addEventListener("click", () => { clipSection = btn.dataset.clipGoto; renderClip(); }));
+  clipWireSparks();
+  document.querySelectorAll("[data-clip-goto]").forEach((btn) => btn.addEventListener("click", () => clipGoSection(btn.dataset.clipGoto)));
   const stageBtn = $("clip-stage-btn");
   if(stageBtn) stageBtn.addEventListener("click", () => clipPost("/api/clip/approvals", {
     kind: $("clip-stage-kind").value, title: $("clip-stage-title").value, detail: $("clip-stage-detail").value,
@@ -5652,12 +5952,12 @@ function clipWire(){
   }));
   document.querySelectorAll("[data-clip-chact]").forEach((btn) => btn.addEventListener("click", () => {
     const reasonEl = $("clip-reason-" + btn.dataset.clipChact);
-    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChact, action: btn.dataset.action, reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline"]);
+    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChact, action: btn.dataset.action, reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline", "relay"]);
   }));
   document.querySelectorAll("[data-clip-chperm]").forEach((btn) => btn.addEventListener("click", () => {
     const sel = $("clip-perm-" + btn.dataset.clipChperm);
     const reasonEl = $("clip-reason-" + btn.dataset.clipChperm);
-    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChperm, action: "permission", permission_status: sel ? sel.value : "", reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline"]);
+    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChperm, action: "permission", permission_status: sel ? sel.value : "", reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline", "relay"]);
   }));
   const pipeState = $("clip-pipe-state"), pipeChan = $("clip-pipe-channel");
   if(pipeState) pipeState.addEventListener("change", () => { clipPipeState = pipeState.value; renderClip(); });
@@ -5667,18 +5967,18 @@ function clipWire(){
     const clip = (clipData.pipeline.clips || []).find((c) => c.id === id);
     const checklist = { ...((clip && clip.checklist) || {}) };
     document.querySelectorAll(`[data-clip-check="${id}"]`).forEach((b2) => { checklist[b2.dataset.key] = b2.checked; });
-    clipPost("/api/clip/clips/action", { id, action: "checklist", checklist }, ["pipeline"]);
+    clipPost("/api/clip/clips/action", { id, action: "checklist", checklist }, ["pipeline", "relay"]);
   }));
   document.querySelectorAll("[data-clip-packet]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipPacket;
     clipPost("/api/clip/clips/action", { id, action: "packet", posting_packet: {
       title: $("clip-pk-title-" + id).value, caption: $("clip-pk-caption-" + id).value,
       hashtags: $("clip-pk-tags-" + id).value.split("\n").map((s) => s.trim()).filter(Boolean),
-    } }, ["pipeline"]);
+    } }, ["pipeline", "relay"]);
   }));
   document.querySelectorAll("[data-clip-schedule]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipSchedule;
-    clipPost("/api/clip/clips/action", { id, action: "schedule", scheduled_for: $("clip-sc-when-" + id).value, scheduler_of_record: $("clip-sc-who-" + id).value }, ["pipeline"]);
+    clipPost("/api/clip/clips/action", { id, action: "schedule", scheduled_for: $("clip-sc-when-" + id).value, scheduler_of_record: $("clip-sc-who-" + id).value }, ["pipeline", "relay"]);
   }));
   document.querySelectorAll("[data-clip-transition]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipTransition;
@@ -5688,12 +5988,12 @@ function clipWire(){
     const whenEl = $("clip-sc-when-" + id), whoEl = $("clip-sc-who-" + id);
     if(whenEl && whenEl.value) body.scheduled_for = whenEl.value;
     if(whoEl && whoEl.value) body.scheduler_of_record = whoEl.value;
-    clipPost("/api/clip/clips/action", body, ["pipeline", "channels"]);
+    clipPost("/api/clip/clips/action", body, ["pipeline", "channels", "relay"]);
   }));
   document.querySelectorAll("[data-clip-kill]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipKill;
     const reasonEl = $("clip-kill-" + id);
-    clipPost("/api/clip/clips/action", { id, action: "kill", reason: reasonEl ? reasonEl.value : "" }, ["pipeline", "channels"]);
+    clipPost("/api/clip/clips/action", { id, action: "kill", reason: reasonEl ? reasonEl.value : "" }, ["pipeline", "channels", "relay"]);
   }));
   const bankSel = $("clip-bank"), queryEl = $("clip-research-q");
   if(bankSel) bankSel.addEventListener("change", async () => {
@@ -5799,6 +6099,26 @@ DEMO_CLIP.connections = { provisioned: true, standard: "Canonical UI Standard 11
       { name: "Aubrey's Muse sync", kind: "lane", standard11: "connected", setupUrl: null, manageUrl: null, reason: null, note: "Sample: the recorded-state bridge is landing data." },
     ] },
   ] };
+
+/* ---- Relay and chart demo extensions (Dec 12, 2026): the
+   sample channel carries a five-snapshot series (one views
+   figure missing mid-series, so the sparkline breaks there,
+   exactly as a real gap would), and the relay outbox shows
+   its three honest states on the sample cast. ---- */
+const DEMO_CLIP_SERIES = [
+  { at: "2026-12-06T14:00:00Z", subscribers: 7600, followers: null, totalViews: 39800, totalLikes: 2700, videosCount: 10 },
+  { at: "2026-12-07T14:00:00Z", subscribers: 7750, followers: null, totalViews: 41200, totalLikes: 2820, videosCount: 11 },
+  { at: "2026-12-08T14:00:00Z", subscribers: 7900, followers: null, totalViews: null, totalLikes: 2950, videosCount: 11 },
+  { at: "2026-12-09T14:00:00Z", subscribers: 8050, followers: null, totalViews: 43800, totalLikes: 3010, videosCount: 12 },
+  { at: "2026-12-10T14:00:00Z", subscribers: 8200, followers: null, totalViews: 45200, totalLikes: 3100, videosCount: 12 },
+];
+DEMO_CLIP.channels.channels[0].series = DEMO_CLIP_SERIES;
+DEMO_CLIP.insights.perChannel[0].series = DEMO_CLIP_SERIES;
+DEMO_CLIP.relay = { provisioned: true, entries: [
+  { id: "demo-rel1", kind: "command", target: "juno", summary: "Command for Juno: Pull the Whop campaign figures for this week.", actor: "sample-operator@example.com", status: "acknowledged", statusNote: "Picked up in the coordination record (sample).", statusChangedBy: "juno (sample)", statusChangedAt: "2026-12-10T15:45:00Z", createdAt: "2026-12-10T15:40:00Z" },
+  { id: "demo-rel2", kind: "command", target: "buddy", summary: "Command for Buddy: Check the Hub for the lane's open items.", actor: "sample-operator@example.com", status: "queued", statusNote: null, statusChangedBy: null, statusChangedAt: null, createdAt: "2026-12-10T15:50:00Z" },
+  { id: "demo-rel3", kind: "edit", target: "engine", summary: "Leg Channel Ops paused from the console controls.", actor: "sample-operator@example.com", status: "done", statusNote: "Ledger command reached done (sample).", statusChangedBy: "hw-coord-relay (sample)", statusChangedAt: "2026-12-10T15:20:00Z", createdAt: "2026-12-10T15:10:00Z" },
+] };
 const PAL_VIEWS = [
   ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
   ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
