@@ -280,6 +280,7 @@
       <a href="#" data-nav="system"><strong>System Status</strong><span>Recorded status for every HaydenWorks app, plus this console's own health.</span></a>
       <a href="#" data-nav="operator"><strong>Operator Review</strong><span>Asset Foundry funnel submissions: full step answers, the strength score and band, and the mock-up contract.</span></a>
       <a href="#" data-nav="clip"><strong>Clipping Engine</strong><span>CLIP-001 operator console: engine management, the approvals inbox, channels, the content pipeline, and the research bank. Scoped to the lane; its operator sees only this module.</span></a>
+      <a href="#" data-nav="hados"><strong>HADOS</strong><span>Everything HADOS-001: stage gates and the Stage 1 threshold meters, the buyers pipeline, outreach, scanners, legal, legs, and the command queue. Read-only; the records live in the lane.</span></a>
       <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
       <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
@@ -438,6 +439,23 @@
     <div class="error" id="clip-msg" role="alert"></div>
   </section>
 
+  <!-- HADOS section (ADMIN-0014, Hayden's order Dec 12, 2026;
+       governing spec: ADMIN-CONSOLE-SECTION-SPEC-v1-2026-12-12
+       in the HADOS lane folder). Read-only display of the
+       HADOS-001 engine's recorded state: the payload is staged
+       from the lane's files and the live buyers board by the
+       Muse-side refresh and served by GET /api/hados behind
+       the full-admin gate. No control here sends, scans,
+       changes a gate, or edits a record; actions deep-link to
+       the owning surface. -->
+  <section id="view-hados" class="view">
+    <div class="card">
+      <h3 class="mlabel-h">HADOS</h3>
+      <p class="muted">The HaydenWorks Acquisition and Disposition Operating System (HADOS-001), everything in one place: gates, buyers, outreach, scanners, legal, legs, and the command queue. Read-only; every figure names its source and its as-of time.</p>
+    </div>
+    <div id="hados-body"></div>
+  </section>
+
   <!-- HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) -->
   <section id="view-quarter" class="hidden">
     <h2>HaydenWorks Quarter</h2>
@@ -528,8 +546,8 @@ function show(view){
   if(view === "controls") view = "engines";
   currentView = view;
   closePalette();
-  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","operator","clip"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system" || view === "operator" || view === "clip"));
+  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","operator","clip","hados"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system" || view === "operator" || view === "clip" || view === "hados"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
@@ -606,6 +624,7 @@ async function enter(){
     $("webapps-list").innerHTML = "";
     $("crash-board").innerHTML = "";
     $("clip-body").innerHTML = "";
+    $("hados-body").innerHTML = "";
     show("gate");
     loadCrashBoard();
   }catch(e){
@@ -625,6 +644,7 @@ function navTo(target){
   if(target !== "quarter") backDest = "gate";
   show(target);
   if(target === "clip") loadClipAll();
+  if(target === "hados") loadHados();
   if(target === "directory") loadDirectory();
   if(target === "engines") loadEngines();
   if(target === "insights") loadInsights();
@@ -1245,7 +1265,9 @@ $("exit-demo").addEventListener("click", () => {
   $("webapps-list").innerHTML = "";
   $("crash-board").innerHTML = "";
   $("webapps-notice").textContent = "";
+  $("hados-body").innerHTML = "";
   approvalsData = null;
+  hadosData = null;
   floorData = null;
   systemData = null;
   enginesData = null;
@@ -3128,6 +3150,159 @@ $("report-form").addEventListener("submit", async (ev) => {
    data the console already holds, topped up on open from the
    routes it already reads. */
 let palActive = 0, palItems = [];
+/* ---- HADOS section (ADMIN-0014) ----
+   Read-only. The payload is staged from the lane's records
+   (engine health doc, command queue, the live buyers board,
+   the send checklist, the legal ruling) by the Muse-side
+   refresh and served by GET /api/hados. Stage 1 renders OFF
+   unless the function's guard says the threshold is met. */
+let hadosData = null;
+const HADOS_LANE = "workspace/haydenworks/hados/";
+function hadosSrcLine(label, asOf){
+  return `<div class="meta">Source: ${escHtml(label || "")}${asOf ? " · as of " + escHtml(asOf) : ""}</div>`;
+}
+function hadosTag(text, color){
+  return `<span class="tag"${color ? ` style="color:${color}"` : ""}>${escHtml(text)}</span>`;
+}
+function hadosMeter(label, have, want){
+  const pct = want > 0 ? Math.min(100, Math.round((have / want) * 100)) : 0;
+  return `<div style="margin:6px 0"><div class="row" style="justify-content:space-between"><span>${escHtml(label)}</span><span class="meta">${have} of ${want}</span></div><div style="height:6px;border-radius:3px;background:var(--panel2);overflow:hidden"><div style="height:100%;width:${pct}%;background:${have >= want ? "var(--ok)" : "var(--warn)"}"></div></div></div>`;
+}
+function hadosWaiting(title, text){
+  $("hados-body").innerHTML = `<div class="card"><h3 class="mlabel-h">${escHtml(title)}</h3><p class="muted">${escHtml(text)}</p></div>`;
+}
+function renderHados(){
+  const b = hadosData; if(!b) return;
+  const el = $("hados-body");
+  if(!b.snapshot){
+    el.innerHTML = `<div class="card"><h3 class="mlabel-h">Waiting for the first refresh</h3><p class="muted">The HADOS store is provisioned, but no snapshot has landed yet. The Muse-side refresh (build/refresh-hados-payload.mjs in the admin console build) stages the payload from the lane's records and the live buyers board; the section lights up when the first refresh posts. Nothing is shown until then, because figures are never invented.</p></div>`;
+    return;
+  }
+  const s = b.snapshot;
+  const S = s.sources || {};
+  const srcOf = (k) => (S[k] || {});
+  let h = "";
+  // Snapshot line: when this picture was built, and whether it is stale.
+  h += `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="meta">Snapshot built ${escHtml(fmtWhen(b.generatedAt || ""))}${b.refreshedBy ? " · refreshed by " + escHtml(b.refreshedBy) : ""}</span>${b.stale ? hadosTag("STALE, last good values shown; a refresh is overdue", "var(--warn)") : hadosTag("Current", "var(--ok)")}</div><p class="muted">Read-only. Actions live on the owning surfaces; this section deep-links to them.</p></div>`;
+  // Panel 1: engine header.
+  const hd = s.header || {};
+  h += `<div class="card"><h3 class="mlabel-h">${escHtml(hd.engineCode || "HADOS-001")} · ${escHtml(hd.name || "")}</h3><div class="row">${hadosTag(hd.phase || "")}${hadosTag("Autonomy Ladder Level " + (hd.ladderLevel ?? "") + (hd.ladderLabel ? ": " + String(hd.ladderLabel).replace(/^Level \d+,?\s*/, "") : ""))}${hadosTag(hd.promiseSet || "")}${hadosTag("Spent to date: $" + (hd.spentToDate ?? 0))}</div><p class="muted">${escHtml(hd.spentNote || "")}</p><p class="meta">${escHtml(hd.lastActivityNote || "")}</p>${hadosSrcLine((srcOf("health").label || "") + " and the lane command queue", srcOf("health").asOf)}</div>`;
+  // Panel 2: stage gates.
+  const g = s.gates || {}; const s0 = g.stage0 || {}; const s1 = g.stage1 || {};
+  h += `<div class="card"><h3 class="mlabel-h">Stage Gates</h3><div class="row"><span>${escHtml(s0.name || "Stage 0, Buyers")}</span>${hadosTag(s0.state || "", s0.state === "ACTIVE" ? "var(--ok)" : "")}</div><p class="muted">${escHtml(s0.note || "")}</p><div class="row"><span>${escHtml(s1.name || "Stage 1, Deals")}</span>${hadosTag(s1.available ? "AVAILABLE" : "OFF", s1.available ? "var(--ok)" : "var(--critical)")}</div><p class="muted">${escHtml(s1.rule || "")}</p>`;
+  for(const c of (s1.counties || [])){
+    h += `<div style="margin-top:10px"><div class="mlabel">${escHtml(c.county || "")}</div>${hadosMeter("Qualified, consented buyers", Number(c.qualifiedConsented || 0), Number(c.thresholdQualified || 10))}${hadosMeter("Proof-of-funds verified", Number(c.pofVerified || 0), Number(c.thresholdPof || 5))}<p class="meta">${escHtml(c.note || "")}</p></div>`;
+  }
+  h += `<p class="muted">${escHtml(s1.firstRecordingsGate || "")}</p>${hadosSrcLine((srcOf("health").label || "") + " (the wall) and " + (srcOf("board").label || ""), srcOf("board").asOf)}</div>`;
+  // Panel 3: buyers pipeline.
+  const by = s.buyers || {};
+  const flagLine = Object.entries(by.flagBreakdown || {}).map(([k, n]) => `${k}: ${n}`).join(" · ");
+  h += `<div class="card"><h3 class="mlabel-h">Buyers Pipeline</h3><div class="row">${hadosTag((by.total ?? 0) + " staged")}${hadosTag((by.qualified ?? 0) + " qualified")}${hadosTag((by.consented ?? 0) + " consented")}${hadosTag((by.flagged ?? 0) + " flagged", by.flagged ? "var(--warn)" : "")}</div><p class="meta">By run: ${(by.byRun || []).map((r) => "Run " + r.run + ": " + r.count + " staged").join(" · ")} · Board status: ${Object.entries(by.byBoardStatus || {}).map(([k, n]) => k + " " + n).join(" · ")}</p>${flagLine ? `<p class="meta">Flags: ${escHtml(flagLine)}</p>` : ""}<p class="muted">${escHtml(by.consentNote || "")}</p><div class="row"><a class="btn ghost small" href="${escHtml(by.boardUrl || "#")}" target="_blank" rel="noopener">Open the board</a><span class="meta">Tenant: ${escHtml(by.tenant || "")}</span></div>`;
+  for(const c of (by.candidates || [])){
+    h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><a href="${escHtml(c.url || "#")}" target="_blank" rel="noopener">${escHtml(c.name || "")}</a> <span class="meta">${escHtml(c.id || "")} · Run ${c.run ?? ""}</span></span><span class="row">${hadosTag(c.status || "")}${(c.flags || []).map((f) => hadosTag(f, "var(--warn)")).join("")}</span></div><div class="meta" style="margin:-2px 0 4px">Qualification ${escHtml(c.qualification || "")} · Consent ${escHtml(c.consent || "")} · Proof of funds ${escHtml(c.proofOfFunds || "")} · County ${escHtml(c.county || "")}</div>`;
+  }
+  h += `${hadosSrcLine(srcOf("board").label || "", srcOf("board").asOf)}</div>`;
+  // Panel 4: outreach.
+  const oc = s.outreach || {};
+  h += `<div class="card"><h3 class="mlabel-h">Outreach, ${escHtml(oc.cycle || "")}</h3><p class="muted">Templates: ${(oc.templates || []).map(escHtml).join("; ")}</p><p class="meta">${escHtml(oc.draftsLine || "")}</p>`;
+  for(const sd of (oc.sends || [])){
+    const color = sd.state === "sent-verified" ? "var(--ok)" : sd.state === "unconfirmed" ? "var(--warn)" : sd.state === "replied" ? "var(--ok)" : "var(--pending)";
+    const label = sd.state === "unconfirmed" ? "UNCONFIRMED" : sd.state;
+    h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${escHtml(sd.name || "")} <span class="meta">${escHtml(sd.id || "")} · ${escHtml(sd.channel || "")}</span></span>${hadosTag(label, color)}</div><div class="meta" style="margin:-2px 0 4px">${escHtml(sd.stateNote || "")}</div>`;
+  }
+  h += `<p class="meta">Replies awaiting response: ${oc.repliesAwaiting ?? 0} · ${escHtml(oc.consentLedger || "")}</p>${hadosSrcLine(srcOf("checklist").label || "", srcOf("checklist").asOf)}</div>`;
+  // Panel 5: scanners.
+  const sc = s.scanners || {}; const sb = sc.buyers || {}; const sdl = sc.deals || {};
+  h += `<div class="card"><h3 class="mlabel-h">Scanners</h3><div class="row"><span>Buyers scanner, tenant ${escHtml(sb.tenant || "")}</span>${hadosTag(sb.state || "", sb.state === "LIVE" ? "var(--ok)" : "")}</div><p class="muted">${escHtml(sb.note || "")}</p><div class="row"><a class="btn ghost small" href="${escHtml(sb.boardUrl || "#")}" target="_blank" rel="noopener">Buyers board</a><a class="btn ghost small" href="${escHtml(sb.hqUrl || "#")}" target="_blank" rel="noopener">Buyers HQ</a></div><p class="meta">${escHtml(sb.groupJoins || "")}</p>`;
+  for(const r of (sb.runs || [])){
+    h += `<div style="border-top:1px solid var(--line);padding:6px 0"><div class="row" style="justify-content:space-between"><span>Run ${r.run} · ${escHtml(r.date || "")} · ${escHtml(r.leg || "")}</span>${hadosTag((r.staged ?? 0) + " staged")}</div><p class="meta">Window ${escHtml(r.window || "")} · Groups in scope ${r.groupsInScope ?? ""} · Group joins landed ${r.groupJoinsLanded ?? ""} · Qualifying posts ${r.qualifyingPosts ?? ""} · Re-sights of earlier runs ${r.reSights ?? ""}</p>${(r.notCovered || []).length ? `<p class="meta">Not covered: ${(r.notCovered || []).map(escHtml).join("; ")}</p>` : ""}</div>`;
+  }
+  h += `<div class="row" style="margin-top:8px"><span>Deals scanner</span>${hadosTag(sdl.state || "", "var(--warn)")}</div><p class="muted">${escHtml(sdl.note || "")}</p>${hadosSrcLine((srcOf("health").label || "") + " and the staging run files", srcOf("staging").asOf)}</div>`;
+  // Panel 6: legal.
+  const lg = s.legal || {};
+  h += `<div class="card"><h3 class="mlabel-h">Legal</h3><p style="color:var(--warn)">${escHtml(lg.ruling || "")}</p><p class="muted">${escHtml(lg.note || "")}</p>`;
+  for(const c of (lg.counties || [])){
+    h += `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span>${escHtml(c.county || "")}</span>${hadosTag(c.status || "", "var(--warn)")}</div><p class="meta">Legal Pass: ${escHtml(c.legalPass || "")} · Spend tier: ${escHtml(c.tier0 || "")}</p><p class="muted">Packet: ${(c.packetContents || []).map(escHtml).join("; ")}</p></div>`;
+  }
+  const alt = lg.alternative || {};
+  h += `<div class="mlabel" style="margin-top:8px">Guardrails</div>${(lg.guardrails || []).map((x) => `<p class="muted">${escHtml(x)}</p>`).join("")}<div class="mlabel" style="margin-top:8px">The proven alternative</div><p class="muted">${escHtml(alt.name || "")}. ${escHtml(alt.status || "")}</p><div class="mlabel" style="margin-top:8px">Open items</div>${(lg.openItems || []).map((x) => `<p class="muted">${escHtml(x)}</p>`).join("")}${hadosSrcLine(srcOf("legal").label || "", srcOf("legal").asOf)}</div>`;
+  // Panel 7: legs.
+  h += `<div class="card"><h3 class="mlabel-h">Legs</h3>`;
+  for(const l of (s.legs || [])){
+    h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${escHtml(l.name || "")}</span><span class="row">${hadosTag("Level " + (l.level ?? 0))}${hadosTag(l.state || "", /ACTIVE|BUILT/.test(l.state || "") && !/NOT BUILT/.test(l.state || "") ? "var(--ok)" : "")}</span></div><div class="meta" style="margin:-2px 0 4px">${escHtml(l.note || "")}</div>`;
+  }
+  h += `${hadosSrcLine(srcOf("health").label || "", srcOf("health").asOf)}</div>`;
+  // Panel 8: command queue and founding decisions.
+  const q = s.queue || {};
+  h += `<div class="card"><h3 class="mlabel-h">Command Queue</h3><p class="meta">${q.openCount ?? 0} open of ${(q.items || []).length} commands</p>`;
+  for(const it of (q.items || [])){
+    h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${escHtml(it.id || "")} · ${escHtml(it.title || "")}</span>${hadosTag(it.status || "", it.status === "Done" ? "var(--ok)" : "var(--pending)")}</div><div class="meta" style="margin:-2px 0 4px">Lane: ${escHtml(it.lane || "")} · ${escHtml(it.statusText || "")}</div>`;
+  }
+  h += `<div class="mlabel" style="margin-top:10px">The six founding decisions (Prebuild Onboard, section H)</div>`;
+  for(const d of (q.decisions || [])){
+    h += `<div style="border-top:1px solid var(--line);padding:6px 0"><div class="row" style="justify-content:space-between"><span>${escHtml(d.id || "")} · ${escHtml(d.title || "")}</span><span class="meta">Ruled ${escHtml(d.ruledOn || "")}</span></div><p class="muted">${escHtml(d.ruling || "")}</p></div>`;
+  }
+  h += `<div class="mlabel" style="margin-top:10px">Key files (in the HADOS lane folder)</div>${(q.keyFiles || []).map((f) => `<p class="meta" style="font-family:var(--mono)">${escHtml(HADOS_LANE + f)}</p>`).join("")}${hadosSrcLine((srcOf("queue").label || "") + " and the Prebuild Onboard", srcOf("queue").asOf)}</div>`;
+  el.innerHTML = h;
+}
+async function loadHados(){
+  if(demoMode){ hadosData = DEMO_HADOS_BODY; renderHados(); return; }
+  $("hados-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
+  try{ hadosData = await api("/api/hados"); renderHados(); }
+  catch(e){
+    if(e.status === 503) hadosWaiting("Waiting on provisioning", "The HADOS section store is not provisioned yet: migration 010 (hados_section_state) has not run in the shared Supabase project. Hayden runs it in the SQL Editor; the section lights up on the next refresh after that. Nothing is shown until then, because figures are never invented.");
+    else hadosWaiting("HADOS did not load", "The section could not be read (" + (e.message || "error") + "). The lane's records are unaffected; try again from the gate.");
+  }
+}
+const DEMO_HADOS = {
+  schema: "hados-section/v1", generatedAt: "2026-12-12T00:00:00Z", refreshedBy: "demo",
+  sources: {
+    health: { label: "Sample engine health doc", asOf: "2026-12-12" },
+    queue: { label: "Sample command queue", asOf: "2026-12-12" },
+    board: { label: "Sample buyers board (live query at refresh)", asOf: "2026-12-12" },
+    checklist: { label: "Sample first-touch checklist", asOf: "2026-12-12" },
+    legal: { label: "Sample interim ruling record", asOf: "2026-12-11" },
+    staging: { label: "Sample scanner staging files", asOf: "2026-12-12" }
+  },
+  header: { engineCode: "HADOS-001", name: "HaydenWorks Acquisition and Disposition Operating System (sample)", phase: "Phase 0", ladderLevel: 0, ladderLabel: "Level 0, Build and Calibration", promiseCount: 17, promiseSet: "Promise Set v1: 17 promises (sample)", spentToDate: 0, spentNote: "Sample: Phase 0, free-first, nothing spent.", lastActivityNote: "Sample activity line." },
+  gates: {
+    stage0: { name: "Stage 0, Buyers", state: "ACTIVE", note: "Sample: the buyers-first stage." },
+    stage1: { name: "Stage 1, Deals", state: "OFF", available: false, healthSaysThresholdMet: false, rule: "Sample rule: Stage 1 stays off until a county clears both thresholds.", firstRecordingsGate: "Sample: first recordings are human-confirmed per county.", counties: [
+      { county: "Sample County A", qualifiedConsented: 2, pofVerified: 1, thresholdQualified: 10, thresholdPof: 5, note: "Sample county." },
+      { county: "Sample County B", qualifiedConsented: 0, pofVerified: 0, thresholdQualified: 10, thresholdPof: 5, note: "Sample county." }
+    ] }
+  },
+  buyers: { total: 3, qualified: 0, consented: 0, flagged: 1, byRun: [{ run: 1, count: 2 }, { run: 2, count: 1 }], byBoardStatus: { New: 3 }, byQualification: { NEW: 3 }, flagBreakdown: { "Sample flag": 1 }, consentNote: "Sample: no consent recorded yet.", boardUrl: "https://example.com/board", tenant: "sample-buyers", candidates: [
+    { id: "SAMPLE-0001", name: "Sample Buyer One", run: 1, status: "New", flags: [], qualification: "NEW", consent: "NONE", proofOfFunds: "NOT STATED", county: "UNVERIFIED", url: "https://example.com/1" },
+    { id: "SAMPLE-0002", name: "Sample Buyer Two", run: 2, status: "New", flags: ["Sample flag"], qualification: "NEW", consent: "NONE", proofOfFunds: "NOT STATED", county: "UNVERIFIED", url: "https://example.com/2" }
+  ] },
+  outreach: { cycle: "Sample Cycle 1", templates: ["Sample template"], draftsLine: "Sample: 3 drafts filled, all approved.", repliesAwaiting: 0, consentLedger: "Sample consent ledger line.", sends: [
+    { id: "SAMPLE-0001", name: "Sample Buyer One", channel: "Messenger", state: "sent-verified", stateNote: "Sample: sent and verified in thread." },
+    { id: "SAMPLE-0002", name: "Sample Buyer Two", channel: "Email", state: "unconfirmed", stateNote: "Sample: no sent confirmation on record; rendered UNCONFIRMED." },
+    { id: "SAMPLE-0003", name: "Sample Buyer Three", channel: "Messenger", state: "approved", stateNote: "Sample: approved, not yet sent." }
+  ] },
+  scanners: {
+    buyers: { tenant: "sample-buyers", state: "LIVE", note: "Sample: the buyers tenant is live.", boardUrl: "https://example.com/board", hqUrl: "https://example.com/hq", groupJoins: "Sample group joins line.", runs: [
+      { run: 1, date: "2026-12-10", leg: "Sample leg", window: "Nov 10 to Dec 10, 2026", staged: 2, groupsInScope: 4, groupJoinsLanded: 3, qualifyingPosts: 2, reSights: 0, notCovered: ["Sample uncovered source"] }
+    ] },
+    deals: { state: "NOT CREATED", note: "Sample: the deals tenant does not exist; the scanner is off by rule." }
+  },
+  legal: { ruling: "Sample ruling: interim use only, NOT legally cleared.", note: "Sample note.", counties: [
+    { county: "Sample County A", status: "INTERIM USE, NOT LEGALLY CLEARED", legalPass: "Sample: pass not run.", tier0: "Sample tier.", packetContents: ["Sample packet item"] },
+    { county: "Sample County B", status: "INTERIM USE, NOT LEGALLY CLEARED", legalPass: "Sample: pass not run.", tier0: "Sample tier.", packetContents: ["Sample packet item"] }
+  ], guardrails: ["Sample guardrail: clause 12.3 is not to be used.", "Sample guardrail: clause 12.6 is not to be relied on as written."], alternative: { name: "Sample Alternative Form 00-00", status: "Sample: the proven alternative form awaits a ruling." }, openItems: ["Sample open item."] },
+  legs: [
+    { id: "G1", name: "G1 Sample Guardrail", state: "SAMPLE STATE", level: 0, note: "Sample leg note." },
+    { id: "Leg 1", name: "Leg 1 Sample Acquisition", state: "SAMPLE STATE", level: 0, note: "Sample leg note." }
+  ],
+  queue: { openCount: 1, items: [
+    { id: "CMD-SAMPLE", title: "Sample command", status: "In progress", statusText: "Sample status text.", lane: "Sample lane" }
+  ], decisions: [
+    { id: "D1", title: "Sample decision", ruling: "Sample ruling text.", ruledOn: "2026-12-10" }
+  ], keyFiles: ["SAMPLE-FILE.md"] }
+};
+const DEMO_HADOS_BODY = { provisioned: true, generatedAt: "2026-12-12T00:00:00Z", refreshedBy: "demo", ageSeconds: 3600, stale: false, snapshot: DEMO_HADOS };
+
 /* ---- CLIP-001 scoped operator console (ADMIN-0013) ----
    One view, five areas, switched by the area dropdown (one focus
    per screen). A scoped operator session (me.scope "operator")
@@ -3606,7 +3781,7 @@ const PAL_VIEWS = [
   ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
   ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
   ["approvals", "Approvals"], ["floorfeed", "Floor Feed"], ["system", "System Status"],
-  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["quarter", "HaydenWorks Quarter"],
+  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["hados", "HADOS (HADOS-001)"], ["quarter", "HaydenWorks Quarter"],
 ];
 function palScore(q, text){
   q = String(q || "").toLowerCase();
