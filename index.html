@@ -97,6 +97,8 @@
   .row .meta{color:var(--muted);font-size:13px}
   .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
   .tag.mono{font-family:var(--mono);letter-spacing:.02em}
+  .tag.build{color:var(--pending);border-color:var(--pending)}
+  .build-line{margin-top:8px;font-size:13px;color:var(--muted)}
   /* Autonomy Ladder chip: same style as the engine webapp's .autotag (Phase 22).
      Hayden, Dec 11, 2026: the gate label beside the chip stays hidden until
      the chip is hovered, or clicked/tapped (then it shows for 3 seconds). The
@@ -615,6 +617,38 @@ function ladderHtml(level, label, derived){
   const full = `Autonomy level ${level} · ${label}${derived ? " · default (not granted)" : ""}`;
   return `<span class="ladder-wrap"><button type="button" class="autotag" title="${full}" aria-label="${full}">L${level}</button><span class="ladder-meta">${label}${derived ? " (default)" : ""}</span></span>`;
 }
+/* Builder state mirror (ADMIN-0011): the marker and the stage
+   counts are derived here at render from the legs' build
+   records, never stored, per the Engine Builder design. A leg
+   with no build block carries build null and renders nothing:
+   absence of builder data is never a state. Counts list in
+   progress order (the design's worked examples: "5 tested,
+   3 built"), zero counts omitted. */
+const BUILD_STAGE_ORDER = ["live", "tested", "built", "building", "scoped"];
+function buildCounts(e){
+  const counts = {};
+  for(const l of e.legs || []){ if(l.build && l.build.stage) counts[l.build.stage] = (counts[l.build.stage] || 0) + 1; }
+  return counts;
+}
+function engineBuilding(e){
+  if(e.status === "building") return true;
+  return (e.legs || []).some((l) => l.build && l.build.stage && l.build.stage !== "live");
+}
+function buildCountsLine(e){
+  const counts = buildCounts(e);
+  const parts = BUILD_STAGE_ORDER.filter((s) => counts[s]).map((s) => `${counts[s]} ${s}`);
+  return parts.length ? parts.join(", ") : "";
+}
+function buildTagHtml(l){
+  if(!l.build || !l.build.stage) return "";
+  const b = l.build;
+  const bits = [];
+  if(b.note) bits.push(b.note);
+  if(b.updatedAt) bits.push("Updated " + String(b.updatedAt).replace("T", " ").slice(0, 16));
+  if(b.by) bits.push("by " + b.by);
+  const title = bits.length ? ` title="${escHtml(bits.join(" · "))}"` : "";
+  return `<span class="tag build"${title}>Build: ${b.stage}</span>`;
+}
 /* One delegated listener survives every re-render: a chip click/tap shows
    its label for 3 seconds, and re-clicking the chip restarts the timer. */
 let ladderTimer = null;
@@ -784,14 +818,15 @@ function renderEngines(){
   $("engine-list").innerHTML = b.engines.length ? b.engines.map((e) => `
     <div class="card">
       <div class="row" style="border:none;padding:0">
-        <div><strong>${e.name}</strong><span class="tag mono">${e.code}</span>
+        <div><strong>${e.name}</strong><span class="tag mono">${e.code}</span>${engineBuilding(e) ? '<span class="tag build">Building</span>' : ""}
         ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
         <span style="display:flex;gap:8px;flex:none">
           <button type="button" class="btn ghost small pv-toggle" data-code="${e.code}">${previewCode === e.code ? "Close preview" : "Preview"}</button>
           <a class="btn ghost small" href="${e.url}" target="_blank" rel="noopener">Open</a>
         </span>
       </div>
-      <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${legStateWord(l)}</span>${ladderHtml(l.level, l.label, l.derived)}</li>`).join("")}</ul>
+      ${buildCountsLine(e) ? `<div class="build-line">Build stages, from the legs' build records: ${buildCountsLine(e)}</div>` : ""}
+      <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${legStateWord(l)}</span>${buildTagHtml(l)}${ladderHtml(l.level, l.label, l.derived)}</li>`).join("")}</ul>
       ${previewCode === e.code ? `<div id="pv-host"></div>` : ""}
     </div>`).join("")
     : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
@@ -1006,6 +1041,10 @@ function renderLegStatus(){
     if(en.state === "paused" && l.pauseBy) line += ` · by ${l.pauseBy}${l.pauseSource ? " (" + l.pauseSource + ")" : ""}`;
     if(en.state === "stopped" && l.stopBy) line += ` · by ${l.stopBy}${l.stopSource ? " (" + l.stopSource + ")" : ""}`;
     if(!en.reset) line += " · No calibration baseline on file";
+    if(l.build && l.build.stage){
+      line += ` · Build stage: ${l.build.stage}`;
+      if(l.build.note) line += " · " + escHtml(l.build.note);
+    }
     return `<div class="ls-row">
       <span class="ls-emblem ${emblemStateClass({ state: l.state, halt: en.state })}">${legGlyphHtml(l)}</span>
       <div class="ls-who"><div class="ls-name">${l.name}</div><div class="ls-state">${line}</div></div>
@@ -1107,6 +1146,13 @@ const DEMO_ENGINES = { engines: [
     presets: [ { label: "Run a coordination cycle", target: "master", template: "coordination-cycle", text: "Run a coordination cycle now." } ],
     legs: [
       { legKey: "sample-scan", name: "Sample scan leg", state: "idle", level: 1, label: "Micro-managed", derived: true, haltState: "running", hasBaseline: false, symbol: { family: null, text: null } } ] },
+  { code: "DEMO-003", name: "Sample Builder Engine", url: "#", status: "building", headlineLevel: 1, headlineLabel: "Micro-managed",
+    presets: [ { label: "Run a coordination cycle", target: "master", template: "coordination-cycle", text: "Run a coordination cycle now." } ],
+    legs: [
+      { legKey: "sample-hub", name: "Sample hub leg", state: "active", level: 2, label: "Daily packet", derived: false, haltState: "running", hasBaseline: false, symbol: { family: "hub", text: null }, build: { stage: "building", note: "Sample note: folders created, doc writes paused.", updatedAt: "2026-12-10T15:04:00-06:00", by: "Sample Builder" } },
+      { legKey: "sample-discovery", name: "Sample discovery leg", state: "idle", level: 1, label: "Micro-managed", derived: true, haltState: "running", hasBaseline: false, symbol: { family: "search", text: null }, build: { stage: "scoped", note: "Sample note: designed, nothing built yet.", updatedAt: "2026-12-10T15:04:00-06:00", by: "Sample Builder" } },
+      { legKey: "sample-snapshot", name: "Sample snapshot leg", state: "idle", level: 1, label: "Micro-managed", derived: true, haltState: "running", hasBaseline: true, symbol: { family: "snapshot", text: null }, build: { stage: "built", note: "Sample note: construction complete, unproven.", updatedAt: "2026-12-10T15:04:00-06:00", by: "Sample Builder" } },
+      { legKey: "sample-health", name: "Sample health leg", state: "finished", level: 2, label: "Daily packet", derived: false, haltState: "running", hasBaseline: false, symbol: { family: "health", text: null }, build: { stage: "tested", note: "Sample note: test criterion passed with evidence.", updatedAt: "2026-12-10T15:04:00-06:00", by: "Sample Builder" } } ] },
 ]};
 const DEMO_APPROVALS = [
   "Sample brand concept pick · Harbor Lane Capital · sam@example.com · (555) 0101",
