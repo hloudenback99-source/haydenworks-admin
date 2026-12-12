@@ -38,6 +38,13 @@
     padding:22px;color:var(--text);text-decoration:none}
   .gate a strong{display:block;font-size:19px;margin-bottom:6px}
   .gate a span{color:var(--muted);font-size:14px}
+  /* Crash Board: highlight cards at the top of the gate home. */
+  .crash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:0 0 18px}
+  .crash a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:16px 18px;color:var(--text);text-decoration:none}
+  .crash a strong{display:block;font-size:15px}
+  .crash .crash-num{display:block;font-size:30px;font-weight:700;line-height:1.2;margin:2px 0 2px}
+  .crash .crash-line{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
   .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
   .row:last-child{border-bottom:none}
   .row .meta{color:var(--muted);font-size:13px}
@@ -115,6 +122,8 @@
       <div><h1>Admin Console</h1><p class="muted" id="gate-who" style="margin:0"></p></div>
       <button class="btn ghost small" id="sign-out">Sign out</button>
     </div>
+    <h2 style="font-size:19px;margin:2px 0 10px">Crash Board</h2>
+    <div class="crash" id="crash-board"><p class="muted" style="margin:0">Loading…</p></div>
     <div class="gate">
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level.</span></a>
@@ -395,7 +404,9 @@ async function enter(){
     $("ff-body").innerHTML = "";
     $("sys-body").innerHTML = "";
     $("webapps-list").innerHTML = "";
+    $("crash-board").innerHTML = "";
     show("gate");
+    loadCrashBoard();
   }catch(e){
     token = null; sessionStorage.removeItem("admin_token");
     show("login");
@@ -636,6 +647,7 @@ $("view-demo").addEventListener("click", () => {
     $("demo-notice").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
   }));
   show("gate");
+  loadCrashBoard();
 });
 $("exit-demo").addEventListener("click", () => {
   demoMode = false; directoryData = null;
@@ -652,6 +664,7 @@ $("exit-demo").addEventListener("click", () => {
   $("ff-body").innerHTML = "";
   $("sys-body").innerHTML = "";
   $("webapps-list").innerHTML = "";
+  $("crash-board").innerHTML = "";
   $("webapps-notice").textContent = "";
   approvalsData = null;
   floorData = null;
@@ -1074,6 +1087,133 @@ const DEMO_SYSTEM = {
     { key: "admin-console", name: "Admin Console", url: "#", record: { state: "operational", headline: "Demo data: sample systems operational.", lastChangeWhat: null, lastChangeAt: null, nextChangeWhat: null, nextChangeAt: null, updatedAt: "2026-12-10T15:00:00Z", ageSeconds: 3600 } },
   ],
 };
+/* ---- Crash Board (Hayden, Dec 11, 2026): the at-a-glance board at
+   the top of the gate home. Highlights only, composed client-side from
+   the routes the console already reads: /api/approvals (waiting on
+   you), /api/insights (engines), /api/system-status (system status),
+   /api/connections (connections), /api/directory (directory pulse),
+   /api/floor-feed (latest activity). A source that fails or is empty
+   degrades its own card to an honest line; nothing is invented, and
+   recorded states are labeled recorded, never live checks. ---- */
+function crashCard(view, title, num, lines){
+  return `<a href="#" data-crash="${view}"><strong>${title}</strong>${num != null ? `<span class="crash-num">${num}</span>` : ""}${lines.map((l) => `<span class="crash-line">${l}</span>`).join("")}</a>`;
+}
+function crashWaiting(appr){
+  if(!appr) return crashCard("approvals", "Waiting on you", null, ["Approvals could not load this time."]);
+  const lines = [];
+  if(appr.items.length){
+    const top = appr.items[0];
+    lines.push(`Longest waiting: ${top.title}${top.ageSeconds != null ? " · " + fmtAge(top.ageSeconds) + " so far" : ""}`);
+  }else{
+    lines.push("Nothing is waiting from the sources the inbox covers.");
+  }
+  if(appr.coverage && appr.coverage.commands && appr.coverage.commands.provisioned === false)
+    lines.push("Blocked and failed commands join this count once migration 008 runs.");
+  lines.push("As of " + fmtWhen(appr.asOf));
+  return crashCard("approvals", "Waiting on you", appr.items.length, lines);
+}
+function crashEngines(ins){
+  if(!ins) return crashCard("engines", "Engines", null, ["Engine highlights could not load this time."]);
+  const c = ins.collective;
+  const stuck = c.attentionLegs.filter((a) => a.state === "stuck").length;
+  const bugged = c.attentionLegs.filter((a) => a.state === "bugged").length;
+  const other = c.attentionLegs.length - stuck - bugged;
+  const total = c.attentionLegs.length + (c.pausedLegs || 0);
+  const bits = [];
+  if(stuck) bits.push(stuck + " stuck");
+  if(bugged) bits.push(bugged + " bugged");
+  if(other) bits.push(other + " needing attention");
+  if(c.pausedLegs) bits.push(c.pausedLegs + " paused");
+  const lines = [total ? bits.join(" · ") + "." : "No legs stuck, bugged, or paused."];
+  const noRep = (c.stateCounts && c.stateCounts.no_report) || 0;
+  if(noRep) lines.push(noRep + (noRep === 1 ? " leg has" : " legs have") + " not reported yet.");
+  lines.push(`${c.engineCount} engines · ${c.legCount} legs · as of ${fmtWhen(ins.asOf)}`);
+  return crashCard("engines", "Engines", total, lines);
+}
+function crashSystem(sys){
+  if(!sys) return crashCard("system", "System status", null, ["System status could not load this time."]);
+  if(!sys.storeReachable) return crashCard("system", "System status", null, ["The shared status store could not be read this time. Recorded states are unavailable, not green.", "As of " + fmtWhen(sys.asOf)]);
+  const withRec = sys.apps.filter((a) => a.record);
+  const noRec = sys.apps.length - withRec.length;
+  const off = withRec.filter((a) => a.record.state !== "operational");
+  const lines = [];
+  if(off.length){
+    for(const a of off.slice(0, 3)) lines.push(`${a.name}: ${a.record.headline || a.record.state}`);
+    if(off.length > 3) lines.push(`Plus ${off.length - 3} more in System Status.`);
+  }else{
+    lines.push("All recorded systems reporting normal.");
+  }
+  if(noRec) lines.push(noRec + (noRec === 1 ? " app has" : " apps have") + " no status record on file.");
+  lines.push("As of " + fmtWhen(sys.asOf));
+  return crashCard("system", "System status", off.length ? off.length : null, lines);
+}
+function crashConnections(con){
+  if(!con) return crashCard("connections", "Connections", null, ["Connections could not load this time."]);
+  const items = con.groups.flatMap((g) => g.items);
+  const flagged = items.filter((i) => i.statusClass === "B");
+  const lines = [];
+  if(flagged.length){
+    for(const i of flagged) lines.push(`${i.name}: recorded connected, with a known expiry on the record.`);
+  }else{
+    lines.push("No recorded connection is flagging a problem or a known expiry.");
+  }
+  lines.push(`Recorded states as of ${con.recordedAt}, not live checks.`);
+  return crashCard("connections", "Connections", flagged.length ? flagged.length : null, lines);
+}
+function crashDirectory(dir){
+  if(!dir) return crashCard("directory", "Directory pulse", null, ["Directory counts could not load this time."]);
+  const total = dir.clientHubs.length + dir.scopedHqs.length + dir.affiliates.length + dir.assetFoundry.length;
+  const roster = dir.affiliates.reduce((n, a) => n + (a.memberCount || 0), 0);
+  const members = [...dir.clientHubs, ...dir.scopedHqs, ...dir.affiliates].reduce((n, e) => n + (e.memberCount || 0), 0);
+  return crashCard("directory", "Directory pulse", total, [
+    `${dir.clientHubs.length} active Client Hubs · ${dir.scopedHqs.length} scoped HQs · ${roster} affiliates on roster`,
+    `${members} active members across the hubs and HQs.`,
+  ]);
+}
+function crashActivity(ff){
+  if(!ff) return crashCard("floorfeed", "Latest activity", null, ["The Floor Feed could not load this time."]);
+  const e = ff.events && ff.events[0];
+  if(!e) return crashCard("floorfeed", "Latest activity", null, ["No floor events recorded yet."]);
+  return crashCard("floorfeed", "Latest activity", null, [
+    e.summary || "(no summary recorded)",
+    `${e.tenantName ? e.tenantName + " · " : ""}${fmtWhen(e.at)}`,
+  ]);
+}
+function renderCrashBoard(d){
+  $("crash-board").innerHTML = [
+    crashWaiting(d.approvals), crashEngines(d.insights), crashSystem(d.system),
+    crashConnections(d.connections), crashDirectory(d.directory), crashActivity(d.floor),
+  ].join("");
+}
+async function loadCrashBoard(){
+  if(demoMode){
+    renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR });
+    return;
+  }
+  $("crash-board").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
+  const grab = async (p) => { try{ return await api(p); }catch{ return null; } };
+  const [appr, ins, con, dir, sys, ff] = await Promise.all([
+    grab("/api/approvals"), grab("/api/insights"), grab("/api/connections"),
+    grab("/api/directory"), grab("/api/system-status"), grab("/api/floor-feed?limit=1"),
+  ]);
+  if(dir) directoryData = dir;
+  renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff });
+}
+$("crash-board").addEventListener("click", (ev) => {
+  const a = ev.target.closest("[data-crash]");
+  if(!a) return;
+  ev.preventDefault();
+  const target = a.dataset.crash;
+  backDest = "gate";
+  show(target);
+  if(target === "directory") loadDirectory();
+  if(target === "engines") loadEngines();
+  if(target === "insights") loadInsights();
+  if(target === "connections") loadConnections();
+  if(target === "approvals") loadApprovals();
+  if(target === "floorfeed") loadFloorFeed();
+  if(target === "system") loadSystem();
+});
 /* ---- HaydenWorks Quarter: 3D voxel navigator (ADMIN-0003) ----
    Hayden rulings, Dec 10, 2026: the Quarter renders as a 3D voxel scene
    (never a silent flat substitute: a failure shows the notice in the
