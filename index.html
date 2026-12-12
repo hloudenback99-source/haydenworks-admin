@@ -12,6 +12,7 @@
   :root{
     --bg:#0b1220; --surface:#121c30; --surface2:#182642; --text:#eef2f8; --muted:#9db0cc;
     --border:#26385c; --accent:#f2a007; --accent-text:#131313; --ok:#3ecf6e; --warn:#f2b705; --bad:#ef5350;
+    --ladder-orange:#ff8a00;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
@@ -41,7 +42,12 @@
   .row:last-child{border-bottom:none}
   .row .meta{color:var(--muted);font-size:13px}
   .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
-  .tag.level{color:var(--accent);border-color:var(--accent)}
+  /* Autonomy Ladder chip: same style as the engine webapp's .autotag (Phase 22).
+     The gate label and the derived marker render as muted meta text beside it. */
+  .autotag{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.4;border-radius:999px;
+    padding:2px 8px;border:1px solid var(--ladder-orange);color:var(--ladder-orange);background:transparent;
+    white-space:nowrap;margin-left:8px;vertical-align:middle}
+  .ladder-meta{color:var(--muted);font-size:12.5px;margin-left:6px;white-space:nowrap}
   .toolbar{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:0 0 8px}
   @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
   /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
@@ -390,6 +396,12 @@ async function loadDirectory(){
 }
 $("dir-search").addEventListener("input", renderDirectory);
 $("dir-type").addEventListener("change", renderDirectory);
+/* Ladder label, engine webapp style: an "L{N}" chip, with the gate label and
+   the derived "(default)" marker kept as muted meta text beside the chip so a
+   derived level never reads as granted. */
+function ladderHtml(level, label, derived){
+  return `<span class="autotag">L${level}</span><span class="ladder-meta">${label}${derived ? " (default)" : ""}</span>`;
+}
 async function loadEngines(){
   try{
     const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
@@ -397,10 +409,10 @@ async function loadEngines(){
       <div class="card">
         <div class="row" style="border:none;padding:0">
           <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
-          ${e.headlineLabel ? `<span class="tag level">Level ${e.headlineLevel} · ${e.headlineLabel}</span>` : ""}</div>
+          ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
           <a class="btn ghost small" href="${e.url}" target="_blank" rel="noopener">Open</a>
         </div>
-        <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.state || "no state yet"}</span><span class="tag level">Level ${l.level} · ${l.label}${l.derived ? " (default)" : ""}</span></li>`).join("")}</ul>
+        <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.state || "no state yet"}</span>${ladderHtml(l.level, l.label, l.derived)}</li>`).join("")}</ul>
       </div>`).join("")
       : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
@@ -451,7 +463,7 @@ function renderControlsLegs(){
   if(!e){ $("ec-legs").innerHTML = '<p class="muted">No engines are on record yet.</p>'; return; }
   $("ec-legs").innerHTML = e.legs.map((l) => `
     <div class="row">
-      <div><strong>${l.name}</strong><span class="tag">${l.paused ? "paused" + (l.pauseSource ? " (" + l.pauseSource + ")" : "") : (l.state || "no state yet")}</span><span class="tag level">Level ${l.level} · ${l.label}${l.derived ? " (default)" : ""}</span></div>
+      <div><strong>${l.name}</strong><span class="tag">${l.paused ? "paused" + (l.pauseSource ? " (" + l.pauseSource + ")" : "") : (l.state || "no state yet")}</span>${ladderHtml(l.level, l.label, l.derived)}</div>
       ${demoMode ? "" : `<button type="button" class="btn ghost small ec-pause" data-leg="${l.legKey}" data-paused="${l.paused ? "1" : ""}">${l.paused ? "Resume" : "Pause"}</button>`}
     </div>`).join("");
   document.querySelectorAll(".ec-pause").forEach((b) => b.addEventListener("click", async () => {
@@ -664,10 +676,10 @@ function renderInsights(b){
     parts.push(`<div class="card">
       <div class="row" style="border:none;padding:0">
         <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
-        ${e.headlineLabel ? `<span class="tag level">Level ${e.headlineLevel} · ${e.headlineLabel}</span>` : ""}</div>
+        ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
       </div>
       <p class="meta" style="margin:8px 0 0">${e.legCount} legs · states: ${stateText(e.stateCounts)}${e.eventsToday != null ? ` · events today: ${e.eventsToday}` : ""}</p>
-      <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.paused ? "paused" : (STATE_LABEL[l.state] || l.state || "no report yet")}</span><span class="tag level">Level ${l.level} · ${l.label}${l.derived ? " (default)" : ""}</span>
+      <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.paused ? "paused" : (STATE_LABEL[l.state] || l.state || "no report yet")}</span>${ladderHtml(l.level, l.label, l.derived)}
       <div class="meta">${l.lastEventAt ? "Last report " + fmtWhen(l.lastEventAt) : "No report yet"}${l.eventsToday != null ? " · " + l.eventsToday + " events today" : ""}${l.paused ? `<br>Paused by ${l.pauseBy || "unknown"}${l.pauseReason ? " · " + l.pauseReason : ""}` : ""}</div></li>`).join("")}</ul>
     </div>`);
   }
