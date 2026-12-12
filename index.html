@@ -179,6 +179,7 @@
       <a href="#" data-nav="approvals"><strong>Approvals</strong><span>What is waiting on you: paused legs, stuck or bugged legs, and blocked or failed commands.</span></a>
       <a href="#" data-nav="floorfeed"><strong>Floor Feed</strong><span>The live event stream across every HQ and engine, newest first.</span></a>
       <a href="#" data-nav="system"><strong>System Status</strong><span>Recorded status for every HaydenWorks app, plus this console's own health.</span></a>
+      <a href="#" data-nav="operator"><strong>Operator Review</strong><span>Asset Foundry funnel submissions: full step answers, the strength score and band, and the mock-up contract.</span></a>
       <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
       <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
@@ -286,6 +287,28 @@
     <div id="sys-body"><p class="muted">Loading…</p></div>
   </section>
 
+  <!-- Operator Review: the Asset Foundry funnel's operator review,
+       migrated out of the public funnel (Hayden's ruling,
+       Dec 11, 2026). Reads /api/operator-review; until the Asset
+       Foundry lane stages the submission feed (HO-0161) the view
+       carries an honest waiting state. -->
+  <section id="view-operator" class="hidden">
+    <h2>Operator Review</h2>
+    <p class="muted" style="margin:0 0 12px">Asset Foundry funnel submissions, newest first: full step answers, the internal strength score and band, and the generated mock-up contract. This data never appears on any prospect-facing surface.</p>
+    <div id="op-list-wrap">
+      <div class="toolbar">
+        <select id="op-band" aria-label="Filter by strength band">
+          <option value="all">All bands</option>
+        </select>
+        <select id="op-status" class="hidden" aria-label="Filter by review status">
+          <option value="all">All statuses</option>
+        </select>
+      </div>
+      <div class="card" id="op-list"><p class="muted">Loading…</p></div>
+    </div>
+    <div id="op-detail" class="hidden"></div>
+  </section>
+
   <!-- HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) -->
   <section id="view-quarter" class="hidden">
     <h2>HaydenWorks Quarter</h2>
@@ -366,8 +389,8 @@ let backDest = "gate";
 function show(view){
   if(view === "controls") view = "engines";
   currentView = view;
-  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system"));
+  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","operator"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system" || view === "operator"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
@@ -430,6 +453,8 @@ async function enter(){
     $("appr-body").innerHTML = "";
     $("ff-body").innerHTML = "";
     $("sys-body").innerHTML = "";
+    $("op-list").innerHTML = "";
+    $("op-detail").innerHTML = "";
     $("webapps-list").innerHTML = "";
     $("crash-board").innerHTML = "";
     show("gate");
@@ -457,6 +482,7 @@ document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click
   if(target === "approvals") loadApprovals();
   if(target === "floorfeed") loadFloorFeed();
   if(target === "system") loadSystem();
+  if(target === "operator") loadOperatorReview();
   if(target === "webapps") loadWebapps();
   if(target === "quarter") loadQuarter();
 }));
@@ -1458,6 +1484,119 @@ const DEMO_SYSTEM = {
     { key: "client-hub", name: "Client Hub", url: "#", record: { state: "operational", headline: "Demo data: Client Hub sample status operational.", lastChangeWhat: null, lastChangeAt: null, nextChangeWhat: "Sample upcoming change", nextChangeAt: "2026-12-12", updatedAt: "2026-12-10T09:30:00Z", ageSeconds: 23400 } },
     { key: "affiliate-hub", name: "Affiliate Hub", url: "#", record: null },
     { key: "admin-console", name: "Admin Console", url: "#", record: { state: "operational", headline: "Demo data: sample systems operational.", lastChangeWhat: null, lastChangeAt: null, nextChangeWhat: null, nextChangeAt: null, updatedAt: "2026-12-10T15:00:00Z", ageSeconds: 3600 } },
+  ],
+};
+/* ---- Operator Review (Hayden's ruling, Dec 11, 2026): the Asset
+   Foundry funnel's operator review, migrated out of the public
+   funnel into this console. Reads /api/operator-review, which
+   serves the shared-project submission feed the Asset Foundry
+   lane stages (HO-0161). Until the feed exists the route answers
+   503 and this view says so plainly; nothing is exposed in the
+   meantime. Submission records are prospect-submitted text, so
+   every field renders escaped. Demo mode shows fictional
+   submissions only. ---- */
+let operatorData = null;
+function escHtml(v){
+  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function opAnswersHtml(answers){
+  if(answers == null) return '<p class="muted" style="margin:0">No step answers were recorded on this submission.</p>';
+  if(typeof answers === "string") return `<p style="margin:0;white-space:pre-wrap">${escHtml(answers)}</p>`;
+  const entries = Array.isArray(answers)
+    ? answers.map((a, i) => [a && a.step ? a.step : (a && a.question ? a.question : "Step " + (i + 1)), a ? (a.answer !== undefined ? a.answer : a.value) : null])
+    : Object.entries(answers);
+  if(!entries.length) return '<p class="muted" style="margin:0">No step answers were recorded on this submission.</p>';
+  return entries.map(([k, v]) => `
+    <div class="row" style="padding:8px 0">
+      <div><strong>${escHtml(k)}</strong>
+      <div class="meta" style="white-space:pre-wrap">${escHtml(v && typeof v === "object" ? JSON.stringify(v, null, 2) : v)}</div></div>
+    </div>`).join("");
+}
+function renderOperatorReview(){
+  const b = operatorData;
+  if(!b) return;
+  const subs = b.submissions || [];
+  const bands = [...new Set(subs.map((s) => s.icpBand).filter(Boolean))].sort();
+  const bandSel = $("op-band");
+  const keepBand = bands.includes(bandSel.value) ? bandSel.value : "all";
+  bandSel.innerHTML = '<option value="all">All bands</option>' + bands.map((x) => `<option value="${escHtml(x)}">${escHtml(x)}</option>`).join("");
+  bandSel.value = keepBand;
+  const statuses = [...new Set(subs.map((s) => s.status).filter(Boolean))].sort();
+  const statusSel = $("op-status");
+  let keepStatus = "all";
+  if(statuses.length){
+    statusSel.classList.remove("hidden");
+    keepStatus = statuses.includes(statusSel.value) ? statusSel.value : "all";
+    statusSel.innerHTML = '<option value="all">All statuses</option>' + statuses.map((x) => `<option value="${escHtml(x)}">${escHtml(x)}</option>`).join("");
+    statusSel.value = keepStatus;
+  } else statusSel.classList.add("hidden");
+  const rows = subs.filter((s) => (keepBand === "all" || s.icpBand === keepBand) && (keepStatus === "all" || s.status === keepStatus));
+  $("op-detail").classList.add("hidden");
+  $("op-list-wrap").classList.remove("hidden");
+  $("op-list").innerHTML = subs.length ? (rows.length ? rows.map((s) => `
+    <div class="row">
+      <div><strong>${escHtml(s.name)}</strong>${s.icpBand ? `<span class="tag">${escHtml(s.icpBand)}${s.icpScore != null ? " · " + s.icpScore : ""}</span>` : (s.icpScore != null ? `<span class="tag">Score ${s.icpScore}</span>` : "")}
+      <div class="meta">${escHtml([s.email, s.phone].filter(Boolean).join(" · "))}${s.email || s.phone ? " · " : ""}${fmtWhen(s.at)}${s.intentPath ? " · " + escHtml(s.intentPath) : ""}${s.status ? " · Status: " + escHtml(s.status) : ""}</div>
+      ${s.packageOutline ? `<div class="meta">${escHtml(s.packageOutline)}</div>` : ""}</div>
+      <button type="button" class="btn ghost small" data-op-open="${escHtml(s.id)}">Review</button>
+    </div>`).join("") : '<p class="muted">No submissions match this filter.</p>')
+    : '<p class="muted">No submissions yet. When a prospect completes the funnel, their submission lands here.</p>';
+  document.querySelectorAll("[data-op-open]").forEach((btn) => btn.addEventListener("click", () => openSubmission(btn.dataset.opOpen)));
+}
+function openSubmission(id){
+  const s = (operatorData.submissions || []).find((x) => x.id === id);
+  if(!s) return;
+  $("op-list-wrap").classList.add("hidden");
+  $("op-detail").classList.remove("hidden");
+  $("op-detail").innerHTML = `
+    <div class="card">
+      <div class="row" style="border:none;padding:0">
+        <div><strong style="font-size:17px">${escHtml(s.name)}</strong>
+        <div class="meta">${escHtml([s.email, s.phone].filter(Boolean).join(" · "))}${s.email || s.phone ? " · " : ""}Submitted ${fmtWhen(s.at)}${s.intentPath ? " · " + escHtml(s.intentPath) : ""}</div></div>
+        <button type="button" class="btn ghost small" id="op-back-list">Back to submissions</button>
+      </div>
+      <div style="margin-top:10px">
+        <span class="tag">ICP score: ${s.icpScore != null ? s.icpScore : "not recorded"}</span>
+        <span class="tag">Band: ${escHtml(s.icpBand || "not recorded")}</span>
+        ${s.status ? `<span class="tag">Status: ${escHtml(s.status)}</span>` : ""}
+      </div>
+      ${s.packageOutline ? `<h3 style="font-size:15px;margin:16px 0 6px">Package outline</h3><p style="margin:0;white-space:pre-wrap">${escHtml(s.packageOutline)}</p>` : ""}
+      <h3 style="font-size:15px;margin:16px 0 6px">Step answers</h3>
+      ${opAnswersHtml(s.answers)}
+      <h3 style="font-size:15px;margin:16px 0 6px">Mock-up contract</h3>
+      ${s.contractText ? `<pre style="white-space:pre-wrap;word-break:break-word;margin:0;font:inherit">${escHtml(s.contractText)}</pre>` : '<p class="muted" style="margin:0">No contract was generated for this submission.</p>'}
+    </div>`;
+  $("op-back-list").addEventListener("click", renderOperatorReview);
+  window.scrollTo(0,0);
+}
+async function loadOperatorReview(){
+  if(demoMode){ operatorData = DEMO_SUBMISSIONS; renderOperatorReview(); return; }
+  $("op-list").innerHTML = '<p class="muted">Loading…</p>';
+  try{ operatorData = await api("/api/operator-review"); renderOperatorReview(); }
+  catch(e){
+    $("op-detail").classList.add("hidden");
+    $("op-list-wrap").classList.remove("hidden");
+    if(e.status === 503){
+      $("op-list").innerHTML = `<div>
+        <strong>Waiting on the submission feed.</strong>
+        <p class="muted" style="margin:6px 0 0">Funnel submissions are still saved inside the Asset Foundry funnel itself, in a store this console cannot read. The review lights up as soon as the Asset Foundry lane stages the submission feed (a funnel_submissions table in the shared project, HO-0161) carrying each submission's step answers, strength score and band, and mock-up contract. Until then, nothing is exposed here and no substitute is shown.</p>
+      </div>`;
+    } else {
+      $("op-list").innerHTML = '<p class="muted">Operator Review could not load. Try again in a moment.</p>';
+    }
+  }
+}
+$("op-band").addEventListener("change", renderOperatorReview);
+$("op-status").addEventListener("change", renderOperatorReview);
+const DEMO_SUBMISSIONS = {
+  asOf: "2026-12-10T16:00:00Z", provisioned: true,
+  submissions: [
+    { id: "demo-s1", at: "2026-12-10T15:20:00Z", name: "Sample Prospect One", email: "sample.one@example.com", phone: "(555) 010-1000", intentPath: "A Build (Custom)", packageOutline: "GBrands 4.0 Core + OpportunityHQ + AI Engine build", packageData: null, icpScore: 82, icpBand: "Priority", status: "New",
+      answers: { "Name": "Sample Prospect One", "Role": "Business owner", "Team size": 6, "Looking for": "A Build", "Current industry": "Home services", "Package": "GBrands 4.0 Core, OpportunityHQ, AI Engine build", "Payment posture": "Portion down, balance monthly", "Decision maker": "Yes" },
+      contractText: "MOCK-UP DIGITAL CONTRACT (SAMPLE)\n\nParties: HaydenWorks and Sample Prospect One.\nPackage: GBrands 4.0 Core, OpportunityHQ, and an AI Engine build, as selected in the funnel.\n\nThis sample contract is generated from the prospect's funnel answers for the pre-consultation package review. It is a mock-up for review only and binds neither party." },
+    { id: "demo-s2", at: "2026-12-10T11:05:00Z", name: "Sample Prospect Two", email: "sample.two@example.com", phone: "(555) 010-2000", intentPath: "PreBuilt asset", packageOutline: "PreBuilt asset: sample seasoned business asset", packageData: null, icpScore: 57, icpBand: "Nurture", status: null,
+      answers: { "Name": "Sample Prospect Two", "Role": "Partner", "Team size": 2, "Looking for": "A Build", "Path": "PreBuilt browser", "Disclaimer accepted": "Yes" },
+      contractText: null },
   ],
 };
 /* ---- Crash Board (Hayden, Dec 11, 2026): the at-a-glance board at
