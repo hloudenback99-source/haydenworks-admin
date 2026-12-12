@@ -130,6 +130,8 @@
   .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
   .tag.mono{font-family:var(--mono);letter-spacing:.02em}
   .tag.build{color:var(--pending);border-color:var(--pending)}
+  .tag.avail{color:var(--pending);border-color:var(--pending)}
+  .tag.unavail{color:var(--text-3);border-color:var(--border)}
   .build-line{margin-top:8px;font-size:13px;color:var(--muted)}
   /* Autonomy Ladder chip: same style as the engine webapp's .autotag (Phase 22).
      Hayden, Dec 11, 2026: the gate label beside the chip stays hidden until
@@ -204,6 +206,9 @@
   .status-cluster button:hover{background:var(--hover)}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--text-3);margin-right:6px;vertical-align:middle}
   .dot.operational{background:var(--ok)} .dot.updates{background:var(--warn)} .dot.issue{background:var(--bad)}
+  /* Standard 11 (DEC-0195, as corrected by DEC-0196): an Available
+     connection reads in the pending family, never the ok family. */
+  .dot.pending{background:var(--pending)}
   .panel{position:fixed;right:14px;bottom:60px;width:min(360px,calc(100vw - 28px));z-index:41;
     background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;max-height:70vh;overflow:auto;
     box-shadow:0 12px 32px rgba(0,0,0,.5)}
@@ -289,7 +294,7 @@
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level. Preview one to command and control it.</span></a>
       <a href="#" data-nav="insights"><strong>Insights</strong><span>Per-engine and per-leg insight cards, plus the collective rollups across all of them.</span></a>
-      <a href="#" data-nav="connections"><strong>Connections</strong><span>Every channel, platform, scheduler, and tool your systems leverage, with its recorded state.</span></a>
+      <a href="#" data-nav="connections"><strong>Connections</strong><span>All potential connections: what is connected, what is available to set up, and what is not, each with its recorded state.</span></a>
       <a href="#" data-nav="webapps"><strong>Webapps</strong><span>A live preview of every HaydenWorks webapp, with a door into each one.</span></a>
       <a href="#" data-nav="approvals"><strong>Approvals</strong><span>What is waiting on you: paused legs, stuck or bugged legs, and blocked or failed commands.</span></a>
       <a href="#" data-nav="floorfeed"><strong>Floor Feed</strong><span>The live event stream across every HQ and engine, newest first.</span></a>
@@ -354,6 +359,7 @@
       </select>
     </div>
     <div id="con-body"><p class="muted">Loading…</p></div>
+    <p class="error hidden" id="con-notice" role="alert" style="color:var(--warn);margin:0 0 12px"></p>
     <div class="card">
       <h2 class="mlabel-h">Live calendar</h2>
       <p style="margin:0 0 8px">This panel will merge Google Calendar events and Calendly bookings into one live timeline, each event tagged with its source.</p>
@@ -1444,21 +1450,70 @@ async function loadInsights(){
   try{ insightsData = await api("/api/insights"); renderInsights(insightsData); }
   catch{ $("ins-body").innerHTML = '<div class="card"><p class="muted">Insights could not load. Try again in a moment.</p></div>'; }
 }
+/* ---- Connections under Canonical UI Standard 11 (DEC-0195, as
+   corrected by DEC-0196): the view lists ALL potential connections,
+   not only the connected ones. Sections run Connected, then
+   Available, then Unavailable or coming soon, grouped by category
+   inside each section. The four-class status model is untouched:
+   a Connected row still says what its record rests on (recorded,
+   with its date), never a live check the console did not run.
+   Available rows carry a working Set up link into the service's
+   own setup or sign-in flow; Unavailable rows carry the plain
+   reason no setup path exists today, and no button at all. */
+const CON_STATE_SECTIONS = [
+  { state: "connected", label: "Connected" },
+  { state: "available", label: "Available" },
+  { state: "unavailable", label: "Unavailable or coming soon" },
+];
+function conState11(i){
+  if(i.standard11) return i.standard11;
+  return i.status && i.status.state === "connected" ? "connected" : "unavailable";
+}
+function conRowHtml(i){
+  const st = conState11(i);
+  if(st === "connected"){
+    return `<div class="row">
+      <div><span class="dot operational"></span><strong>${i.name}</strong><span class="tag">Class ${i.statusClass}</span>
+      <div class="meta">${i.note}</div>
+      <div class="meta">Connected${i.status.recordedAt ? " · recorded " + i.status.recordedAt : ""}</div></div>
+      ${i.manageUrl ? (demoMode ? `<button class="btn ghost small con-demo-link" type="button">Manage</button>` : `<a class="btn ghost small" href="${i.manageUrl}" target="_blank" rel="noopener">Manage</a>`) : ""}
+    </div>`;
+  }
+  if(st === "available"){
+    return `<div class="row">
+      <div><span class="dot pending"></span><strong>${i.name}</strong><span class="tag avail">Available</span>
+      <div class="meta">${i.note}</div>
+      <div class="meta">Not recorded as connected in this console. Set up through the service's own flow.</div></div>
+      ${i.setupUrl ? (demoMode ? `<button class="btn ghost small con-demo-link" type="button">Set up</button>` : `<a class="btn ghost small" href="${i.setupUrl}" target="_blank" rel="noopener">Set up</a>`) : ""}
+    </div>`;
+  }
+  return `<div class="row">
+    <div><span class="dot"></span><strong>${i.name}</strong><span class="tag unavail">Unavailable</span>
+    <div class="meta">${i.note}</div>
+    <div class="meta">${i.reason || "No setup path exists today."}</div></div>
+  </div>`;
+}
 function renderConnections(){
   const b = connectionsData;
   if(!b) return;
   const kind = $("con-kind").value;
   const groups = b.groups.filter((g) => kind === "all" || g.kind === kind);
-  $("con-body").innerHTML = `<p class="meta" style="margin:0 0 12px">${b.stateNote}</p>` + groups.map((g) => `
-    <div class="card">
-      <h2 class="mlabel-h">${g.label}</h2>
-      ${g.items.map((i) => `<div class="row">
-        <div><span class="dot ${i.status.state === "connected" ? "operational" : ""}"></span><strong>${i.name}</strong><span class="tag">Class ${i.statusClass}</span>
-        <div class="meta">${i.note}</div>
-        <div class="meta">${i.status.state === "connected" ? "Connected" + (i.status.recordedAt ? " · recorded " + i.status.recordedAt : "") : "No check yet · listed in the inventory, not verified"}</div></div>
-        ${i.manageUrl ? `<a class="btn ghost small" href="${i.manageUrl}" target="_blank" rel="noopener">Manage</a>` : ""}
-      </div>`).join("")}
-    </div>`).join("");
+  const counts = b.standard11Counts || null;
+  let html = `<p class="meta" style="margin:0 0 12px">${b.stateNote}</p>`;
+  if(counts) html += `<p class="meta" style="margin:0 0 4px">${counts.connected} connected · ${counts.available} available · ${counts.unavailable} unavailable, of ${counts.total} potential connections (Canonical UI Standard 11).</p>`;
+  for(const sec of CON_STATE_SECTIONS){
+    const cards = [];
+    for(const g of groups){
+      const items = g.items.filter((i) => conState11(i) === sec.state);
+      if(items.length) cards.push(`<div class="card"><h2 class="mlabel-h">${g.label}</h2>${items.map(conRowHtml).join("")}</div>`);
+    }
+    if(cards.length) html += `<h3 class="mlabel-h" style="margin:18px 0 10px">${sec.label}</h3>` + cards.join("");
+  }
+  if(!html.includes('class="card"')) html += '<div class="card"><p class="muted">Nothing in this part of the catalog yet.</p></div>';
+  $("con-body").innerHTML = html;
+  if(demoMode) document.querySelectorAll(".con-demo-link").forEach((el) => el.addEventListener("click", () => {
+    const n = $("con-notice"); n.textContent = "Demo mode: links are off. Sign in to work the real console."; n.classList.remove("hidden");
+  }));
 }
 async function loadConnections(){
   if(demoMode){ connectionsData = DEMO_CONNECTIONS; renderConnections(); return; }
@@ -1504,17 +1559,19 @@ const DEMO_INSIGHTS = {
 const DEMO_CONNECTIONS = {
   recordedAt: "2026-12-11",
   stateNote: "Demo data: sample connection states. Nothing here is real.",
+  standard: "Canonical UI Standard 11 (DEC-0195, as corrected by DEC-0196)",
+  standard11Counts: { connected: 4, available: 1, unavailable: 1, total: 6 },
   groups: [
     { kind: "channel", label: "Communication channels", items: [
-      { name: "Sample Mail", note: "Sample mailbox for the demo brands.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null } },
-      { name: "Sample Social", note: "Sample social channel, session-based.", manageUrl: "#", statusClass: "D", status: { state: "no_check", recordedAt: null } } ] },
+      { name: "Sample Mail", note: "Sample mailbox for the demo brands.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null }, standard11: "connected", setupUrl: null, reason: null },
+      { name: "Sample Social", note: "Sample social channel, session-based.", manageUrl: "#", statusClass: "D", status: { state: "no_check", recordedAt: null }, standard11: "available", setupUrl: "#", reason: null } ] },
     { kind: "scheduler", label: "Schedulers", items: [
-      { name: "Sample Calendar", note: "Sample scheduling source.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null } } ] },
+      { name: "Sample Calendar", note: "Sample scheduling source.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null }, standard11: "connected", setupUrl: null, reason: null } ] },
     { kind: "platform", label: "Platforms", items: [
-      { name: "Sample Docs", note: "Sample document platform.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null } } ] },
+      { name: "Sample Docs", note: "Sample document platform.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null }, standard11: "connected", setupUrl: null, reason: null } ] },
     { kind: "tool", label: "Tools and services", items: [
-      { name: "Sample Payments", note: "Sample payments tool with a known sign-in expiry.", manageUrl: "#", statusClass: "B", status: { state: "connected", recordedAt: null } },
-      { name: "Sample Vault", note: "Sample vault with no check defined.", manageUrl: "#", statusClass: "D", status: { state: "no_check", recordedAt: null } } ] },
+      { name: "Sample Payments", note: "Sample payments tool with a known sign-in expiry.", manageUrl: "#", statusClass: "B", status: { state: "connected", recordedAt: null }, standard11: "connected", setupUrl: null, reason: null },
+      { name: "Sample Vault", note: "Sample vault that pairs on a device.", manageUrl: null, statusClass: "D", status: { state: "no_check", recordedAt: null }, standard11: "unavailable", setupUrl: null, reason: "Sample reason: the vault pairs on a device, so there is no web setup flow to link to." } ] },
   ],
 };
 /* ---- Webapps: previews of the other HaydenWorks webapps ----
