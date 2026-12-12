@@ -121,6 +121,7 @@
       <a href="#" data-nav="controls"><strong>Engine Controls</strong><span>Issue commands into an engine or a leg, and watch the command ledger.</span></a>
       <a href="#" data-nav="insights"><strong>Insights</strong><span>Per-engine and per-leg insight cards, plus the collective rollups across all of them.</span></a>
       <a href="#" data-nav="connections"><strong>Connections</strong><span>Every channel, platform, scheduler, and tool your systems leverage, with its recorded state.</span></a>
+      <a href="#" data-nav="webapps"><strong>Webapps</strong><span>A live preview of every HaydenWorks webapp, with a door into each one.</span></a>
       <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
       <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
@@ -223,6 +224,13 @@
     </div>
   </section>
 
+  <!-- Webapps: live previews of the other HaydenWorks webapps -->
+  <section id="view-webapps" class="hidden">
+    <h2>Webapps</h2>
+    <div id="webapps-list"><p class="muted">Loading…</p></div>
+    <div class="error" id="webapps-notice" role="alert" style="color:var(--warn)"></div>
+  </section>
+
   <!-- HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) -->
   <section id="view-quarter" class="hidden">
     <h2>HaydenWorks Quarter</h2>
@@ -290,8 +298,8 @@ let currentView = "login";
 let backDest = "gate";
 function show(view){
   currentView = view;
-  for(const v of ["login","gate","directory","engines","controls","quarter","insights","connections"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter" || view === "insights" || view === "connections"));
+  for(const v of ["login","gate","directory","engines","controls","quarter","insights","connections","webapps"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
@@ -353,6 +361,7 @@ async function enter(){
     $("ec-ledger").innerHTML = "";
     $("ins-body").innerHTML = "";
     $("con-body").innerHTML = "";
+    $("webapps-list").innerHTML = "";
     show("gate");
   }catch(e){
     token = null; sessionStorage.removeItem("admin_token");
@@ -375,6 +384,7 @@ document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click
   if(target === "controls") loadControls();
   if(target === "insights") loadInsights();
   if(target === "connections") loadConnections();
+  if(target === "webapps") loadWebapps();
   if(target === "quarter") loadQuarter();
 }));
 const KIND_LABEL = { client_hub: "Client Hub", opphq: "OppHQ", partnerhq: "PartnerHQ", territoryhq: "TerritoryHQ", affiliate_hub: "Affiliate Hub", asset_foundry: "Asset Foundry" };
@@ -602,6 +612,8 @@ $("exit-demo").addEventListener("click", () => {
   $("ec-ledger").innerHTML = "";
   $("ins-body").innerHTML = "";
   $("con-body").innerHTML = "";
+  $("webapps-list").innerHTML = "";
+  $("webapps-notice").textContent = "";
   controlsEngines = null;
   insightsData = null;
   connectionsData = null;
@@ -791,6 +803,98 @@ const DEMO_CONNECTIONS = {
       { name: "Sample Vault", note: "Sample vault with no check defined.", manageUrl: "#", statusClass: "D", status: { state: "no_check", recordedAt: null } } ] },
   ],
 };
+/* ---- Webapps: previews of the other HaydenWorks webapps ----
+   Hayden, Dec 11, 2026: the console shows a preview card for each
+   webapp, with a button into the full system, and the button says
+   it opens in a new window. A card is a genuine preview, never
+   decoration: the name and one-line purpose, a live summary from
+   the routes Admin already reads (/api/directory counts,
+   /api/engines leg states), and the app's live status only where
+   the shared app_status store carries a row under that app's own
+   key (read through /api/insights systemStatus, the one route that
+   returns every app's row). No row, no status line; nothing is
+   invented and no app is framed in (they are login-gated, so an
+   iframe would show a login wall, not a preview). */
+const STATUS_DOT = { operational: "operational", updating: "updates", issue: "issue" };
+function webappStatusFor(ins, keys){
+  const rows = (ins && ins.systemStatus) || [];
+  const row = rows.find((r) => keys.includes(r.app));
+  return row ? { state: row.state, headline: row.headline } : null;
+}
+function webappCards(dir, engBody, ins){
+  const hqs = dir.scopedHqs || [];
+  const hqCounts = { opphq: 0, partnerhq: 0, territoryhq: 0 };
+  let hqMembers = 0;
+  hqs.forEach((e) => { hqCounts[e.kind] = (hqCounts[e.kind] || 0) + 1; hqMembers += e.memberCount || 0; });
+  const hubMembers = (dir.clientHubs || []).reduce((s, e) => s + (e.memberCount || 0), 0);
+  const aff = (dir.affiliates || [])[0] || null;
+  const engines = (engBody && engBody.engines) || [];
+  const legStates = {};
+  let legCount = 0;
+  engines.forEach((e) => (e.legs || []).forEach((l) => {
+    legCount++;
+    const s = l.state || "no_report";
+    legStates[s] = (legStates[s] || 0) + 1;
+  }));
+  return [
+    { name: "HaydenWorks HQ", url: "https://hq.haydenworks.us",
+      purpose: "Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.",
+      summary: `${hqs.length} scoped HQs · ${hqCounts.opphq} OppHQs · ${hqCounts.partnerhq} PartnerHQs · ${hqCounts.territoryhq} TerritoryHQs · ${hqMembers} active members`,
+      status: webappStatusFor(ins, ["hwhq"]) },
+    { name: "Client Hub", url: "https://client.haydenworks.us",
+      purpose: "Brand hubs and the admin overview.",
+      summary: `${(dir.clientHubs || []).length} active client hubs · ${hubMembers} active members`,
+      status: webappStatusFor(ins, ["client-hub"]) },
+    { name: "Engine Console", url: "https://engine.haydenworks.us",
+      purpose: "The AI engine map: every engine, its legs, and their live states.",
+      summary: `${engines.length} engines · ${legCount} legs · states: ${stateText(legStates)}`,
+      status: webappStatusFor(ins, ["engine", "engine-console", "ai-engine"]) },
+    { name: "Affiliate Hub", url: "https://affiliates.haydenworks.us",
+      purpose: "Affiliate accounts and the roster.",
+      summary: aff && aff.memberCount != null ? `${aff.memberCount} on the roster` : null,
+      status: webappStatusFor(ins, ["affiliate-hub"]) },
+    { name: "Asset Foundry", url: "https://assets.haydenworks.us",
+      purpose: "The prospect funnel.",
+      summary: null,
+      status: webappStatusFor(ins, ["asset-foundry", "assets", "foundry"]) },
+  ];
+}
+function renderWebapps(cards){
+  $("webapps-list").innerHTML = cards.map((c) => `
+    <div class="card">
+      <strong style="font-size:17px">${c.name}</strong>
+      <div class="meta" style="margin-top:4px">${c.purpose}</div>
+      ${c.summary ? `<div style="margin-top:8px">${c.summary}</div>` : ""}
+      ${c.status ? `<div class="meta" style="margin-top:8px"><span class="dot ${STATUS_DOT[c.status.state] || ""}"></span>${c.status.headline || c.status.state}</div>` : ""}
+      <div style="margin-top:12px">${demoMode
+        ? `<button type="button" class="btn webapp-open-demo">Open ${c.name}</button>`
+        : `<a class="btn" href="${c.url}" target="_blank" rel="noopener">Open ${c.name}</a>`}
+      <span class="meta" style="margin-left:8px">(opens in a new window)</span></div>
+    </div>`).join("");
+  if(demoMode) document.querySelectorAll(".webapp-open-demo").forEach((b) => b.addEventListener("click", () => {
+    $("webapps-notice").textContent = "Demo mode: links are off. Sign in to work the real console.";
+  }));
+}
+async function loadWebapps(){
+  if(demoMode){
+    const demoIns = { systemStatus: [
+      { app: "hwhq", state: "operational", headline: "Demo data: sample systems operational." },
+      { app: "client-hub", state: "operational", headline: "Demo data: sample systems operational." },
+      { app: "affiliate-hub", state: "operational", headline: "Demo data: sample systems operational." },
+    ] };
+    renderWebapps(webappCards(DEMO_DIRECTORY, DEMO_ENGINES, demoIns));
+    return;
+  }
+  $("webapps-list").innerHTML = '<p class="muted">Loading…</p>';
+  try{
+    const dirP = directoryData ? Promise.resolve(directoryData)
+      : api("/api/directory").then((d) => { directoryData = d; return d; });
+    const insP = insightsData ? Promise.resolve(insightsData)
+      : api("/api/insights").then((b) => { insightsData = b; return b; });
+    const [dir, engBody, ins] = await Promise.all([dirP, api("/api/engines"), insP]);
+    renderWebapps(webappCards(dir, engBody, ins));
+  }catch{ $("webapps-list").innerHTML = '<div class="card"><p class="muted">The webapp previews could not load. Try again in a moment.</p></div>'; }
+}
 /* ---- HaydenWorks Quarter: 3D voxel navigator (ADMIN-0003) ----
    Hayden rulings, Dec 10, 2026: the Quarter renders as a 3D voxel scene
    (never a silent flat substitute: a failure shows the notice in the
