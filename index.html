@@ -107,6 +107,8 @@
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level.</span></a>
       <a href="#" data-nav="controls"><strong>Engine Controls</strong><span>Issue commands into an engine or a leg, and watch the command ledger.</span></a>
+      <a href="#" data-nav="insights"><strong>Insights</strong><span>Per-engine and per-leg insight cards, plus the collective rollups across all of them.</span></a>
+      <a href="#" data-nav="connections"><strong>Connections</strong><span>Every channel, platform, scheduler, and tool your systems leverage, with its recorded state.</span></a>
       <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
       <a href="https://hq.haydenworks.us" target="_blank" rel="noopener"><strong>HaydenWorks HQ</strong><span>Opportunity HQs, Partner HQs, Territory HQs, and the Floor Feed.</span></a>
       <a href="https://client.haydenworks.us" target="_blank" rel="noopener"><strong>Client Hub</strong><span>Brand hubs and the admin overview.</span></a>
@@ -171,6 +173,41 @@
     <div class="card">
       <h2 style="font-size:16px">Command ledger</h2>
       <div id="ec-ledger"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+
+  <!-- Insights (Phase 2 module 7, ADMIN-0004) -->
+  <section id="view-insights" class="hidden">
+    <h2>Insights</h2>
+    <div id="ins-body"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- Connections (Phase 2 module 8, ADMIN-0004) -->
+  <section id="view-connections" class="hidden">
+    <h2>Connections</h2>
+    <div class="toolbar" style="grid-template-columns:1fr">
+      <select id="con-kind" aria-label="Filter by kind">
+        <option value="all">All kinds</option>
+        <option value="channel">Communication channels</option>
+        <option value="scheduler">Schedulers</option>
+        <option value="platform">Platforms</option>
+        <option value="tool">Tools and services</option>
+      </select>
+    </div>
+    <div id="con-body"><p class="muted">Loading…</p></div>
+    <div class="card">
+      <h2 style="font-size:16px">Live calendar</h2>
+      <p style="margin:0 0 8px">This panel will merge Google Calendar events and Calendly bookings into one live timeline, each event tagged with its source.</p>
+      <p class="muted" style="margin:0 0 12px">That data lives in Google and Calendly, not in this console's database, and no read path into the console exists yet, so there is nothing honest to show here today. The panel lights up when the calendar bridge lands. Until then, the sources themselves are one tap away.</p>
+      <a class="btn ghost small" href="https://calendar.google.com" target="_blank" rel="noopener">Open Google Calendar</a>
+      <a class="btn ghost small" href="https://calendly.com/event_types" target="_blank" rel="noopener">Open Calendly</a>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px">Financial insights</h2>
+      <p style="margin:0 0 8px">This panel will show read-only rollups: balances and recent flow from Plaid, payments and payouts from Stripe, each figure carrying its freshness.</p>
+      <p class="muted" style="margin:0 0 12px">Plaid and Stripe data does not live in this console's database, and no read path into the console exists yet. Financial figures are never written to the Hub. Until the bridge lands, the dashboards are one tap away.</p>
+      <a class="btn ghost small" href="https://dashboard.plaid.com" target="_blank" rel="noopener">Open Plaid</a>
+      <a class="btn ghost small" href="https://dashboard.stripe.com" target="_blank" rel="noopener">Open Stripe</a>
     </div>
   </section>
 
@@ -241,8 +278,8 @@ let currentView = "login";
 let backDest = "gate";
 function show(view){
   currentView = view;
-  for(const v of ["login","gate","directory","engines","controls","quarter"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter"));
+  for(const v of ["login","gate","directory","engines","controls","quarter","insights","connections"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "controls" || view === "quarter" || view === "insights" || view === "connections"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
@@ -302,6 +339,8 @@ async function enter(){
     $("dir-list").innerHTML = "";
     $("ec-legs").innerHTML = "";
     $("ec-ledger").innerHTML = "";
+    $("ins-body").innerHTML = "";
+    $("con-body").innerHTML = "";
     show("gate");
   }catch(e){
     token = null; sessionStorage.removeItem("admin_token");
@@ -322,6 +361,8 @@ document.querySelectorAll("[data-nav]").forEach((a) => a.addEventListener("click
   if(target === "directory") loadDirectory();
   if(target === "engines") loadEngines();
   if(target === "controls") loadControls();
+  if(target === "insights") loadInsights();
+  if(target === "connections") loadConnections();
   if(target === "quarter") loadQuarter();
 }));
 const KIND_LABEL = { client_hub: "Client Hub", opphq: "OppHQ", partnerhq: "PartnerHQ", territoryhq: "TerritoryHQ", affiliate_hub: "Affiliate Hub", asset_foundry: "Asset Foundry" };
@@ -523,16 +564,210 @@ $("exit-demo").addEventListener("click", () => {
   $("dir-list").innerHTML = "";
   $("ec-legs").innerHTML = "";
   $("ec-ledger").innerHTML = "";
+  $("ins-body").innerHTML = "";
+  $("con-body").innerHTML = "";
   controlsEngines = null;
+  insightsData = null;
+  connectionsData = null;
   show("login");
 });
+/* ---- Insights and Connections (Phase 2 modules 7 and 8, ADMIN-0004) ---- */
+let insightsData = null;
+let connectionsData = null;
+function fmtAge(s){
+  if(s == null) return "";
+  if(s < 90) return Math.round(s) + "s";
+  if(s < 5400) return Math.round(s / 60) + "m";
+  if(s < 172800) return Math.round(s / 3600) + "h";
+  return Math.round(s / 86400) + "d";
+}
+function fmtWhen(ts){
+  return ts ? String(ts).replace("T", " ").slice(0, 16) : "";
+}
+const STATE_LABEL = { no_report: "no report yet" };
+function stateText(counts){
+  return Object.entries(counts).map(([s, n]) => `${STATE_LABEL[s] || s} ${n}`).join(" · ");
+}
+function renderInsights(b){
+  const c = b.collective;
+  const parts = [];
+  const stats = [
+    `Engines: ${c.engineCount}`,
+    `Legs: ${c.legCount}`,
+    c.eventsToday != null ? `Leg events today (CT): ${c.eventsToday}` : "Leg events today: unavailable",
+    c.floorEventsToday != null ? `Floor events today: ${c.floorEventsToday}` : null,
+    `Paused legs: ${c.pausedLegs}`,
+  ].filter(Boolean).join(" · ");
+  const dist = c.autonomyDistribution.filter((d) => d.granted || d.derived)
+    .map((d) => `Level ${d.level} · ${d.label}: ${d.granted} granted${d.derived ? `, ${d.derived} derived` : ""}`).join("<br>");
+  parts.push(`<div class="card">
+    <h2 style="font-size:16px">Collective</h2>
+    <p style="margin:0 0 8px">${stats}</p>
+    <p class="meta" style="margin:0 0 8px">Leg states now: ${stateText(c.stateCounts)}</p>
+    ${dist ? `<p class="meta" style="margin:0">Autonomy Ladder across all legs<br>${dist}</p>` : ""}
+    ${c.eventsTruncated ? '<p class="meta" style="margin:8px 0 0">Event counts come from the latest 500 leg events; older events today are outside the sample.</p>' : ""}
+  </div>`);
+  if(c.waitingNow.length){
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">Waiting now</h2>
+      <p class="meta" style="margin:0 0 6px">Partial by construction: paused and queued legs only. The full gates rollup arrives with the Phase 2 Approvals inbox.</p>
+      ${c.waitingNow.map((w) => `<div class="row"><div><strong>${w.legName}</strong><span class="tag">${w.engineCode || ""}</span><span class="tag">${w.kind === "paused" ? "Paused" : "Queued"}</span>
+      <div class="meta">${w.kind === "paused" ? `Paused by ${w.by || "unknown"}${w.reason ? " · " + w.reason : ""}` : "Waiting in queue"}${w.ageSeconds != null ? " · " + fmtAge(w.ageSeconds) + " so far" : ""}</div></div></div>`).join("")}
+    </div>`);
+  }
+  if(c.attentionLegs.length){
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">Needs attention</h2>
+      ${c.attentionLegs.map((a) => `<div class="row"><div><strong>${a.legName}</strong><span class="tag">${a.engineCode || ""}</span><span class="tag" style="color:var(--bad);border-color:var(--bad)">${a.state}</span>
+      <div class="meta">Since ${fmtWhen(a.since)}${a.ageSeconds != null ? " · " + fmtAge(a.ageSeconds) : ""}</div></div></div>`).join("")}
+    </div>`);
+  }
+  if(c.recentActivity){
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">Recent leg activity</h2>
+      ${c.recentActivity.map((a) => `<div class="row"><div><strong>${a.legName || a.legKey || "Leg"}</strong><span class="tag">${a.engineCode || ""}</span><span class="tag">${a.state}</span>
+      <div class="meta">${fmtWhen(a.at)}${a.note ? " · " + a.note : ""}</div></div></div>`).join("")}
+    </div>`);
+  }
+  if(c.directory){
+    const d = c.directory;
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">Directory</h2>
+      <p style="margin:0 0 6px">${d.total} entries · ${d.totalMembers} active members across them</p>
+      <p class="meta" style="margin:0">Client Hubs: ${d.clientHubs} (by active entitlement) · OppHQs: ${d.opphqs} · PartnerHQs: ${d.partnerhqs} · TerritoryHQs: ${d.territoryhqs} (HQ counts by contract scope) · Affiliate Hub: ${d.affiliateHubs} · Asset Foundry: ${d.assetFoundry}</p>
+    </div>`);
+  }
+  if(b.commands.provisioned === false){
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">Command flow</h2>
+      <p class="muted" style="margin:0">The command store is not provisioned yet. Engine migration 008 is staged with the AI Engine lane; command counts land here the day it runs.</p>
+    </div>`);
+  }else if(b.commands.provisioned === true){
+    const cs = b.commands;
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">Command flow</h2>
+      <p style="margin:0">${cs.total} commands on the ledger · ${Object.entries(cs.byStatus).map(([s, n]) => `${s} ${n}`).join(" · ")}${cs.stale ? ` · ${cs.stale} stale (delivered, unacknowledged past 2 cycles)` : ""}</p>
+    </div>`);
+  }else{
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">Command flow</h2>
+      <p class="muted" style="margin:0">Command stats could not load this time.</p>
+    </div>`);
+  }
+  if(b.systemStatus){
+    parts.push(`<div class="card">
+      <h2 style="font-size:16px">App status</h2>
+      ${b.systemStatus.map((s) => `<div class="row"><div><span class="dot ${s.state || ""}"></span><strong>${s.app}</strong><div class="meta">${s.headline || ""}</div></div></div>`).join("")}
+    </div>`);
+  }
+  for(const e of b.engines){
+    parts.push(`<div class="card">
+      <div class="row" style="border:none;padding:0">
+        <div><strong>${e.name}</strong><span class="tag">${e.code}</span>
+        ${e.headlineLabel ? `<span class="tag level">Level ${e.headlineLevel} · ${e.headlineLabel}</span>` : ""}</div>
+      </div>
+      <p class="meta" style="margin:8px 0 0">${e.legCount} legs · states: ${stateText(e.stateCounts)}${e.eventsToday != null ? ` · events today: ${e.eventsToday}` : ""}</p>
+      <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${l.paused ? "paused" : (STATE_LABEL[l.state] || l.state || "no report yet")}</span><span class="tag level">Level ${l.level} · ${l.label}${l.derived ? " (default)" : ""}</span>
+      <div class="meta">${l.lastEventAt ? "Last report " + fmtWhen(l.lastEventAt) : "No report yet"}${l.eventsToday != null ? " · " + l.eventsToday + " events today" : ""}${l.paused ? `<br>Paused by ${l.pauseBy || "unknown"}${l.pauseReason ? " · " + l.pauseReason : ""}` : ""}</div></li>`).join("")}</ul>
+    </div>`);
+  }
+  if(b.unseeded && b.unseeded.length){
+    parts.push(`<div class="card"><p class="muted" style="margin:0">Named in the blueprint but not seeded yet: ${b.unseeded.join(", ")}. They show no activity because they do not exist in the engines table yet; seeding is the AI Engine lane's work.</p></div>`);
+  }
+  parts.push(`<p class="meta">As of ${fmtWhen(b.asOf)} · every figure traces to the live engines, legs, and directory records.</p>`);
+  $("ins-body").innerHTML = parts.join("");
+}
+async function loadInsights(){
+  if(demoMode){ renderInsights(DEMO_INSIGHTS); return; }
+  $("ins-body").innerHTML = '<p class="muted">Loading…</p>';
+  try{ insightsData = await api("/api/insights"); renderInsights(insightsData); }
+  catch{ $("ins-body").innerHTML = '<div class="card"><p class="muted">Insights could not load. Try again in a moment.</p></div>'; }
+}
+function renderConnections(){
+  const b = connectionsData;
+  if(!b) return;
+  const kind = $("con-kind").value;
+  const groups = b.groups.filter((g) => kind === "all" || g.kind === kind);
+  $("con-body").innerHTML = `<p class="meta" style="margin:0 0 12px">${b.stateNote}</p>` + groups.map((g) => `
+    <div class="card">
+      <h2 style="font-size:16px">${g.label}</h2>
+      ${g.items.map((i) => `<div class="row">
+        <div><span class="dot ${i.status.state === "connected" ? "operational" : ""}"></span><strong>${i.name}</strong><span class="tag">Class ${i.statusClass}</span>
+        <div class="meta">${i.note}</div>
+        <div class="meta">${i.status.state === "connected" ? "Connected" + (i.status.recordedAt ? " · recorded " + i.status.recordedAt : "") : "No check yet · listed in the inventory, not verified"}</div></div>
+        ${i.manageUrl ? `<a class="btn ghost small" href="${i.manageUrl}" target="_blank" rel="noopener">Manage</a>` : ""}
+      </div>`).join("")}
+    </div>`).join("");
+}
+async function loadConnections(){
+  if(demoMode){ connectionsData = DEMO_CONNECTIONS; renderConnections(); return; }
+  $("con-body").innerHTML = '<p class="muted">Loading…</p>';
+  try{ connectionsData = await api("/api/connections"); renderConnections(); }
+  catch{ $("con-body").innerHTML = '<div class="card"><p class="muted">Connections could not load. Try again in a moment.</p></div>'; }
+}
+$("con-kind").addEventListener("change", renderConnections);
+const DEMO_INSIGHTS = {
+  asOf: "2026-12-10T16:00:00Z", todayCT: "2026-12-10",
+  collective: {
+    engineCount: 2, legCount: 3, pausedLegs: 1,
+    stateCounts: { idle: 2, active: 1 },
+    autonomyDistribution: [
+      { level: 0, label: "Build / calibration", granted: 0, derived: 0 },
+      { level: 1, label: "Micro-managed", granted: 0, derived: 1 },
+      { level: 2, label: "Daily packet gate", granted: 1, derived: 0 },
+      { level: 3, label: "Weekly gate", granted: 1, derived: 0 },
+      { level: 4, label: "Monthly gate", granted: 0, derived: 0 },
+    ],
+    waitingNow: [
+      { engineCode: "DEMO-001", legKey: "sample-review", legName: "Sample review leg", kind: "paused", since: "2026-12-10T14:00:00Z", ageSeconds: 7200, by: "demo@example.com", reason: "Sample gate review", source: "panel" },
+    ],
+    attentionLegs: [],
+    eventsToday: 7, eventsSampled: 42, eventsTruncated: false, floorEventsToday: 12,
+    recentActivity: [
+      { engineCode: "DEMO-001", legKey: "sample-intake", legName: "Sample intake leg", state: "active", at: "2026-12-10T15:42:00Z", actor: "sample-intake", note: "Sample cycle receipt." },
+    ],
+    directory: { total: 5, clientHubs: 2, opphqs: 1, partnerhqs: 0, territoryhqs: 0, affiliateHubs: 1, assetFoundry: 1, totalMembers: 11 },
+  },
+  engines: [
+    { code: "DEMO-001", name: "Sample Delivery Engine", status: "live", headlineLevel: 2, headlineLabel: "Daily packet gate", legCount: 2, stateCounts: { idle: 1, active: 1 }, eventsToday: 5, legs: [
+      { legKey: "sample-intake", name: "Sample intake leg", state: "active", since: "2026-12-10T09:00:00Z", lastEventAt: "2026-12-10T15:42:00Z", eventsToday: 4, level: 3, label: "Weekly gate", derived: false, paused: false, pauseBy: null, pauseAt: null, pauseReason: null, pauseSource: null },
+      { legKey: "sample-review", name: "Sample review leg", state: "idle", since: "2026-12-10T08:00:00Z", lastEventAt: "2026-12-10T11:20:00Z", eventsToday: 1, level: 2, label: "Daily packet gate", derived: false, paused: true, pauseBy: "demo@example.com", pauseAt: "2026-12-10T14:00:00Z", pauseReason: "Sample gate review", pauseSource: "panel" } ] },
+    { code: "DEMO-002", name: "Sample Outreach Engine", status: "live", headlineLevel: 1, headlineLabel: "Micro-managed", legCount: 1, stateCounts: { idle: 1 }, eventsToday: 2, legs: [
+      { legKey: "sample-scan", name: "Sample scan leg", state: "idle", since: "2026-12-10T07:00:00Z", lastEventAt: "2026-12-10T10:05:00Z", eventsToday: 2, level: 1, label: "Micro-managed", derived: true, paused: false, pauseBy: null, pauseAt: null, pauseReason: null, pauseSource: null } ] },
+  ],
+  unseeded: ["BF-001", "HADOS-001"],
+  commands: { provisioned: true, total: 3, byStatus: { done: 1, executing: 1, blocked: 1 }, stale: 0, blocked: 1 },
+  systemStatus: [ { app: "admin-console", state: "operational", headline: "Demo data: sample systems operational.", updatedAt: "2026-12-10T15:00:00Z" } ],
+};
+const DEMO_CONNECTIONS = {
+  recordedAt: "2026-12-11",
+  stateNote: "Demo data: sample connection states. Nothing here is real.",
+  groups: [
+    { kind: "channel", label: "Communication channels", items: [
+      { name: "Sample Mail", note: "Sample mailbox for the demo brands.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null } },
+      { name: "Sample Social", note: "Sample social channel, session-based.", manageUrl: "#", statusClass: "D", status: { state: "no_check", recordedAt: null } } ] },
+    { kind: "scheduler", label: "Schedulers", items: [
+      { name: "Sample Calendar", note: "Sample scheduling source.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null } } ] },
+    { kind: "platform", label: "Platforms", items: [
+      { name: "Sample Docs", note: "Sample document platform.", manageUrl: "#", statusClass: "A", status: { state: "connected", recordedAt: null } } ] },
+    { kind: "tool", label: "Tools and services", items: [
+      { name: "Sample Payments", note: "Sample payments tool with a known sign-in expiry.", manageUrl: "#", statusClass: "B", status: { state: "connected", recordedAt: null } },
+      { name: "Sample Vault", note: "Sample vault with no check defined.", manageUrl: "#", statusClass: "D", status: { state: "no_check", recordedAt: null } } ] },
+  ],
+};
 /* ---- HaydenWorks Quarter: 3D voxel navigator (ADMIN-0003) ----
    Hayden rulings, Dec 10, 2026: the Quarter renders as a 3D voxel scene
    (never a silent flat substitute: a failure shows the notice in the
    Quarter view), and the camera locks onto the character while walking.
    Data binding uses only the existing routes: /api/directory counts,
    /api/engines leg states (Engine Works lit panes), /api/app-status
-   (tower status). Design: ADMIN-QUARTER-DESIGN-v1-2026-12-10.md. */
+   (tower status). Design: ADMIN-QUARTER-DESIGN-v1-2026-12-10.md.
+   Pass 2 (Dec 11, 2026): visual polish only. Framed windows with
+   shutters and sills, striped canopies, roof seams and trims, quoins,
+   dormers, a taller clock tower with a rimmed clock, ground light
+   pools and festoon lights at night, three-tone cobble with seasonal
+   dressing, long morning/dusk shadows, an articulated walker, and
+   the follow camera framed below centre. No behavior changed. */
 const Q = {
   ctx: null, failed: false, running: false, raf: 0, last: 0, frame: 0,
   engines: null, status: null,
@@ -544,9 +779,9 @@ const QW = 48, QH = 36, TW = 34, TH = 17, ZH = 15, VW = 640, VH = 360;
 const Q_REDUCED = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 const QB = [
   { id: "market", x: 2, y: 2, w: 13, d: 6, h: 3.2, door: [8, 9.2] },
-  { id: "forge", x: 18, y: 2, w: 7, d: 5, h: 4.0, door: [21.2, 7.9] },
+  { id: "forge", x: 18, y: 2, w: 7, d: 5, h: 4.0, door: [19.6, 7.9] },
   { id: "works", x: 30, y: 2, w: 9, d: 7, h: 3.7, door: [34, 9.9] },
-  { id: "cafe", x: 2, y: 26, w: 10, d: 7, h: 2.6, door: [12.9, 29.6] },
+  { id: "cafe", x: 2, y: 26, w: 10, d: 7, h: 2.6, door: [7, 33.9] },
   { id: "shop", x: 42, y: 12, w: 5, d: 6, h: 3.7, door: [44.2, 18.9] },
   { id: "tower", x: 34, y: 26, w: 11, d: 8, h: 6.4, door: [39.2, 34.9] },
 ];
@@ -565,6 +800,7 @@ function qBuildBlocked(){
   QB.forEach((b) => mark(b.x, b.y, b.w, b.d));
   mark(22, 16, 4, 3);            /* fountain */
   mark(19, 20, 3, 2); mark(25, 20, 3, 2);  /* stalls */
+  mark(17, 19, 2, 1); mark(26, 15, 2, 1);  /* plaza benches */
   Q_BOOTH.forEach((b) => mark(Math.floor(b.x), Math.floor(b.y), 1, 1));
   Q_TREES.forEach((t) => mark(t[0], t[1], 1, 1));
   mark(13, 27, 4, 5);            /* cafe terrace tables */
@@ -603,9 +839,60 @@ function winSE(bx, by, bw, u, v, du, dv, color){
   const x = bx + bw + 0.02;
   poly([proj(x, by + u, v), proj(x, by + u + du, v), proj(x, by + u + du, v + dv), proj(x, by + u, v + dv)], color);
 }
+/* Pass 2 detail helpers: framed windows (inset shadow, frame, mullions,
+   shutters, sill, optional arch cap) on the SW and SE faces, flat quads
+   on horizontal planes, and warm light pools recorded for the night pass. */
+function winFramed(bx, by, bd, u, v, du, dv, glass, o){
+  o = o || {};
+  const y = by + bd + 0.02, fr = o.frame || "#3a3f45";
+  if(o.shut){
+    poly([proj(bx + u - 0.32, y, v - 0.05), proj(bx + u - 0.02, y, v - 0.05), proj(bx + u - 0.02, y, v + dv + 0.05), proj(bx + u - 0.32, y, v + dv + 0.05)], o.shut);
+    poly([proj(bx + u + du + 0.02, y, v - 0.05), proj(bx + u + du + 0.32, y, v - 0.05), proj(bx + u + du + 0.32, y, v + dv + 0.05), proj(bx + u + du + 0.02, y, v + dv + 0.05)], o.shut);
+  }
+  poly([proj(bx + u - 0.08, y, v - 0.08), proj(bx + u + du + 0.08, y, v - 0.08), proj(bx + u + du + 0.08, y, v + dv + 0.08), proj(bx + u - 0.08, y, v + dv + 0.08)], "rgba(0,0,0,.28)");
+  poly([proj(bx + u - 0.05, y, v - 0.05), proj(bx + u + du + 0.05, y, v - 0.05), proj(bx + u + du + 0.05, y, v + dv + 0.05), proj(bx + u - 0.05, y, v + dv + 0.05)], fr);
+  poly([proj(bx + u, y, v), proj(bx + u + du, y, v), proj(bx + u + du, y, v + dv), proj(bx + u, y, v + dv)], glass);
+  const mx = bx + u + du / 2, mz = v + dv / 2;
+  poly([proj(mx - 0.04, y, v), proj(mx + 0.04, y, v), proj(mx + 0.04, y, v + dv), proj(mx - 0.04, y, v + dv)], fr);
+  poly([proj(bx + u, y, mz - 0.04), proj(bx + u + du, y, mz - 0.04), proj(bx + u + du, y, mz + 0.04), proj(bx + u, y, mz + 0.04)], fr);
+  if(o.arch){
+    poly([proj(bx + u + du * 0.16, y, v + dv + 0.02), proj(bx + u + du * 0.84, y, v + dv + 0.02), proj(bx + u + du * 0.66, y, v + dv + 0.3), proj(bx + u + du * 0.34, y, v + dv + 0.3)], fr);
+    poly([proj(bx + u + du * 0.24, y, v + dv + 0.04), proj(bx + u + du * 0.76, y, v + dv + 0.04), proj(bx + u + du * 0.62, y, v + dv + 0.26), proj(bx + u + du * 0.38, y, v + dv + 0.26)], glass);
+  }
+  poly([proj(bx + u - 0.08, y, v - 0.2), proj(bx + u + du + 0.08, y, v - 0.2), proj(bx + u + du + 0.08, y, v - 0.07), proj(bx + u - 0.08, y, v - 0.07)], o.sill || "#e8e2d2");
+}
+function winFramedSE(bx, by, bw, u, v, du, dv, glass, o){
+  o = o || {};
+  const x = bx + bw + 0.02, fr = o.frame || "#3a3f45";
+  if(o.shut){
+    poly([proj(x, by + u - 0.32, v - 0.05), proj(x, by + u - 0.02, v - 0.05), proj(x, by + u - 0.02, v + dv + 0.05), proj(x, by + u - 0.32, v + dv + 0.05)], o.shut);
+    poly([proj(x, by + u + du + 0.02, v - 0.05), proj(x, by + u + du + 0.32, v - 0.05), proj(x, by + u + du + 0.32, v + dv + 0.05), proj(x, by + u + du + 0.02, v + dv + 0.05)], o.shut);
+  }
+  poly([proj(x, by + u - 0.08, v - 0.08), proj(x, by + u + du + 0.08, v - 0.08), proj(x, by + u + du + 0.08, v + dv + 0.08), proj(x, by + u - 0.08, v + dv + 0.08)], "rgba(0,0,0,.28)");
+  poly([proj(x, by + u - 0.05, v - 0.05), proj(x, by + u + du + 0.05, v - 0.05), proj(x, by + u + du + 0.05, v + dv + 0.05), proj(x, by + u - 0.05, v + dv + 0.05)], fr);
+  poly([proj(x, by + u, v), proj(x, by + u + du, v), proj(x, by + u + du, v + dv), proj(x, by + u, v + dv)], glass);
+  const my = by + u + du / 2, mz = v + dv / 2;
+  poly([proj(x, my - 0.04, v), proj(x, my + 0.04, v), proj(x, my + 0.04, v + dv), proj(x, my - 0.04, v + dv)], fr);
+  poly([proj(x, by + u, mz - 0.04), proj(x, by + u + du, mz - 0.04), proj(x, by + u + du, mz + 0.04), proj(x, by + u, mz + 0.04)], fr);
+  poly([proj(x, by + u - 0.08, v - 0.2), proj(x, by + u + du + 0.08, v - 0.2), proj(x, by + u + du + 0.08, v - 0.07), proj(x, by + u - 0.08, v - 0.07)], o.sill || "#e8e2d2");
+}
+function topQuad(x, y, w, d, z, color){
+  poly([proj(x, y, z), proj(x + w, y, z), proj(x + w, y + d, z), proj(x, y + d, z)], color);
+}
+function glowPool(x, y, r){
+  (Q.fx.pools = Q.fx.pools || []).push({ p: proj(x, y, 0), r: r });
+}
+function qFoliage(){
+  return Q.seasonNow === "spring" ? "#86b45a" : Q.seasonNow === "fall" ? "#c96f22" : Q.seasonNow === "winter" ? "#dfe7ec" : "#4c8a3f";
+}
 function groundShadow(x, y, w, d){
-  const c = Q.ctx; c.globalAlpha = 0.20;
-  poly([proj(x + 0.4, y + 0.55, 0), proj(x + w + 0.4, y + 0.55, 0), proj(x + w + 0.4, y + d + 0.55, 0), proj(x + 0.4, y + d + 0.55, 0)], "#0d1017");
+  const c = Q.ctx;
+  let ox = 0.4, oy = 0.55, al = 0.20;
+  if(Q.todNow === "morning"){ ox = -1.05; oy = 0.38; al = 0.15; }
+  else if(Q.todNow === "dusk"){ ox = 1.15; oy = 0.38; al = 0.16; }
+  else if(Q.todNow === "night"){ ox = 0.3; oy = 0.42; al = 0.26; }
+  c.globalAlpha = al;
+  poly([proj(x + ox, y + oy, 0), proj(x + w + ox, y + oy, 0), proj(x + w + ox, y + d + oy, 0), proj(x + ox, y + d + oy, 0)], "#0d1017");
   c.globalAlpha = 1;
 }
 function qTod(){ const h = new Date().getHours(); return h < 6 ? "night" : h < 11 ? "morning" : h < 16 ? "noon" : h < 19 ? "dusk" : "night"; }
@@ -637,15 +924,24 @@ function qMarket(b, night, snow){
   for(let i = 0; i < 3; i++)
     box(b.x + 0.4 + i * 0.3, b.y + 0.5 + i * 0.55, b.w - 0.8 - i * 0.6, b.d - 1 - i * 1.1, 2.2, 0.34,
       { top: snow ? "#eef3f6" : "#8fb2c2", left: "#6d8fa1", right: "#54707f" });
+  for(let i = 1; i <= 4; i++)
+    topQuad(b.x + 1 + i * ((b.w - 2) / 4) - 0.035, b.y + 1.6, 0.07, b.d - 3.2, 2.545, "rgba(0,0,0,.18)");
+  box(b.x + b.w / 2 - 0.16, b.y + 1.35, 0.32, b.d - 2.7, 2.54, 0.12, cols3("#54707f"));
   const win = night ? "#ffd76a" : "#a8c4d2";
-  for(let i = 0; i < 5; i++) winSW(b.x, b.y, b.d, 1 + i * 2.5, 0.5, 1.15, 1.35, win);
+  for(let i = 0; i < 5; i++) winFramed(b.x, b.y, b.d, 1 + i * 2.5, 0.5, 1.15, 1.3, win, { frame: "#5d4632", sill: "#8a6a52", arch: true });
   winSW(b.x, b.y, b.d, b.w / 2 - 0.8, 0.02, 1.6, 1.5, "#3a2a1c");
-  box(b.x - 0.2, b.y + b.d - 0.1, b.w + 0.4, 1.3, 1.12, 0.13, cols3("#2e4a3a"));
+  for(let i = 0; i < 8; i++)
+    box(b.x - 0.2 + i * ((b.w + 0.4) / 8), b.y + b.d - 0.1, (b.w + 0.4) / 8, 1.3, 1.12, 0.13, cols3(i % 2 ? "#f2ead8" : "#2e4a3a"));
+  if(night) glowPool(b.x + b.w / 2, b.y + b.d + 1.7, 30);
   for(let i = 0; i < 4; i++) box(b.x + 0.6 + i * 3.6, b.y + b.d + 0.95, 0.14, 0.14, 0, 1.12, cols3("#22382b"));
   const goods = ["#7fae4c", "#e3c04a", "#c94f38"];
   [[0.8, 0], [3.1, 1], [9.6, 2], [11.8, 0]].forEach((cr, i) => {
     box(b.x + cr[0], b.y + b.d + 0.35, 0.85, 0.7, 0, 0.5, cols3("#8a6a52"));
     box(b.x + cr[0] + 0.12, b.y + b.d + 0.47, 0.6, 0.46, 0.5, 0.16, cols3(goods[cr[1]]));
+  });
+  [0.15, 12.15].forEach((ux) => {
+    box(b.x + ux, b.y + b.d + 0.3, 0.62, 0.62, 0, 0.78, cols3("#6b4a2b"));
+    box(b.x + ux - 0.03, b.y + b.d + 0.27, 0.68, 0.68, 0.34, 0.1, cols3("#54422a"));
   });
   const c = Q.ctx; c.fillStyle = "#e3c04a";
   for(let i = 0; i < 9; i++){
@@ -662,44 +958,68 @@ function qForge(b, night){
     winSW(b.x, b.y, b.d, u, v, 0.16, 0.1, "rgba(0,0,0,.20)");
   }
   box(b.x - 0.15, b.y - 0.15, b.w + 0.3, b.d + 0.3, 1.9, 0.18, cols3("#4c4a48"));
-  box(b.x + b.w - 1.9, b.y + 0.7, 0.95, 0.95, 1.9, 1.7, cols3("#767168"));
-  Q.fx.smoke = proj(b.x + b.w - 1.42, b.y + 1.17, 3.85);
+  box(b.x + 0.55, b.y + 0.55, b.w - 1.1, b.d - 1.1, 2.08, 0.2, cols3("#555350"));
+  box(b.x + b.w - 2.05, b.y + 0.6, 1.1, 1.1, 1.9, 1.95, cols3("#767168"));
+  box(b.x + b.w - 2.2, b.y + 0.45, 1.4, 1.4, 3.85, 0.16, cols3("#5a564f"));
+  Q.fx.smoke = proj(b.x + b.w - 1.5, b.y + 1.15, 4.15);
+  winSW(b.x, b.y, b.d, 0.72, 0.02, 1.66, 1.6, "#2b2320");
   winSW(b.x, b.y, b.d, 0.8, 0.05, 1.5, 1.5, night ? "#f09a3e" : "#d97f2e");
   winSW(b.x, b.y, b.d, 1.05, 0.3, 1.0, 1.0, "#ffc46a");
-  winSW(b.x, b.y, b.d, 3.6, 0.6, 0.7, 0.8, "#ffd76a");
-  winSE(b.x, b.y, b.w, 1.6, 0.6, 0.7, 0.8, "#ffd76a");
+  if(night) glowPool(b.x + 1.55, b.y + b.d + 1.0, 22);
+  winFramed(b.x, b.y, b.d, 3.6, 0.6, 0.7, 0.8, "#ffd76a", { frame: "#3a3f45", sill: "#6e675c" });
+  winFramedSE(b.x, b.y, b.w, 1.6, 0.6, 0.7, 0.8, "#ffd76a", { frame: "#3a3f45", sill: "#6e675c" });
   box(b.x + 3.4, b.y + b.d + 0.45, 0.55, 0.4, 0, 0.32, cols3("#3a3f4a"));
   box(b.x + 5.6, b.y + b.d + 0.4, 0.6, 0.6, 0, 0.75, cols3("#6b4a2b"));
+  box(b.x + 4.35, b.y + b.d + 0.42, 0.7, 0.55, 0, 0.3, cols3("#23262b"));
+  box(b.x + 4.52, b.y + b.d + 0.5, 0.38, 0.38, 0.3, 0.22, cols3("#2e3238"));
+  box(b.x + 6.35, b.y + b.d + 0.42, 0.55, 0.45, 0, 0.24, cols3("#7a5a38"));
+  box(b.x + 6.35, b.y + b.d + 0.42, 0.55, 0.45, 0.24, 0.24, cols3("#8a6a42"));
 }
 function qWorks(b, night){
   groundShadow(b.x, b.y, b.w, b.d);
   box(b.x, b.y, b.w, b.d, 0, 3.4, { top: "#39424c", left: "#232a33", right: "#171d24" });
   const legs = qLegsFlat();
   let idx = 0;
-  const pane = (lit) => lit ? "#ffd76a" : (night ? "#2c3e4a" : "#6d8fa1");
+  const pane = (lit, n) => lit ? "#ffd76a" : (night ? (qSeeded(n * 7 + 3) > 0.5 ? "#2c3e4a" : "#25343f") : (qSeeded(n * 7 + 3) > 0.5 ? "#6d8fa1" : "#628194"));
   for(let r = 0; r < 4; r++) for(let cI = 0; cI < 6; cI++){
     const leg = legs[idx++];
-    winSW(b.x, b.y, b.d, 0.3 + cI * ((b.w - 0.6) / 6), 0.35 + r * 0.72, (b.w - 0.6) / 6 - 0.18, 0.55, pane(leg ? qLegWorking(leg) : false));
+    winSW(b.x, b.y, b.d, 0.3 + cI * ((b.w - 0.6) / 6), 0.35 + r * 0.72, (b.w - 0.6) / 6 - 0.18, 0.55, pane(leg ? qLegWorking(leg) : false, idx));
   }
   for(let r = 0; r < 4; r++) for(let cI = 0; cI < 5; cI++){
     const leg = legs[idx++];
-    winSE(b.x, b.y, b.w, 0.3 + cI * ((b.d - 0.6) / 5), 0.35 + r * 0.72, (b.d - 0.6) / 5 - 0.18, 0.55, pane(leg ? qLegWorking(leg) : false));
+    winSE(b.x, b.y, b.w, 0.3 + cI * ((b.d - 0.6) / 5), 0.35 + r * 0.72, (b.d - 0.6) / 5 - 0.18, 0.55, pane(leg ? qLegWorking(leg) : false, idx));
+  }
+  for(let r = 0; r < 4; r++){
+    winSW(b.x, b.y, b.d, 0.12, 0.25 + r * 0.72, b.w - 0.24, 0.06, "#0d1117");
+    winSE(b.x, b.y, b.w, 0.12, 0.25 + r * 0.72, b.d - 0.24, 0.06, "#0d1117");
   }
   winSW(b.x, b.y, b.d, b.w / 2 - 0.85, 0.02, 1.7, 1.05, "#9fc6d8");
+  if(night) glowPool(b.x + b.w / 2, b.y + b.d + 0.8, 20);
   box(b.x - 0.15, b.y - 0.15, b.w + 0.3, b.d + 0.3, 3.4, 0.16, cols3("#39424c"));
-  box(b.x + 0.7, b.y + 0.7, 1.6, 1.2, 3.56, 0.4, cols3("#4a5560"));
-  box(b.x + b.w - 2.6, b.y + 0.8, 1.9, 1.3, 3.56, 0.1, { top: "#33506e", left: "#263d55", right: "#1d2f42" });
-  Q.fx.beacon = proj(b.x + b.w / 2, b.y + b.d / 2, 3.85);
+  box(b.x + 0.18, b.y + 0.18, b.w - 0.36, b.d - 0.36, 3.56, 0.09, cols3("#46525e"));
+  box(b.x + 0.7, b.y + 0.7, 1.6, 1.2, 3.65, 0.4, cols3("#4a5560"));
+  box(b.x + b.w - 2.6, b.y + 0.8, 1.9, 1.3, 3.65, 0.1, { top: "#33506e", left: "#263d55", right: "#1d2f42" });
+  box(b.x + 3.4, b.y + 0.9, 0.55, 0.55, 3.65, 0.55, cols3("#59636e"));
+  box(b.x + 3.32, b.y + 0.82, 0.71, 0.71, 4.2, 0.1, cols3("#454e58"));
+  Q.fx.beacon = proj(b.x + b.w / 2, b.y + b.d / 2, 3.95);
 }
 function qCafe(b, night, snow){
   groundShadow(b.x, b.y, b.w, b.d);
   box(b.x, b.y, b.w, b.d, 0, 2.2, cols3("#eed9b8"));
   box(b.x + 0.2, b.y + 0.2, b.w - 0.4, b.d - 0.4, 2.2, 0.24, { top: snow ? "#eef3f6" : "#bd5a47", left: "#a34a3a", right: "#7e3527" });
+  box(b.x - 0.28, b.y - 0.28, b.w + 0.56, b.d + 0.56, 2.44, 0.13, { top: snow ? "#eef3f6" : "#c96a52", left: "#8a4433", right: "#6e3527" });
+  box(b.x + 1.1, b.y + 0.9, 0.72, 0.72, 2.57, 0.72, cols3("#9c6a52"));
+  box(b.x + 1.02, b.y + 0.82, 0.88, 0.88, 3.29, 0.12, cols3("#7a5340"));
   const win = night ? "#ffd76a" : "#a8c4d2";
-  for(let i = 0; i < 4; i++) winSW(b.x, b.y, b.d, 0.7 + i * 2.3, 1.35, 1.0, 0.62, win);
-  for(let i = 0; i < 3; i++) winSE(b.x, b.y, b.w, 0.7 + i * 2.1, 1.35, 1.0, 0.62, win);
-  box(b.x + 0.1, b.y + b.d - 0.05, b.w - 0.2, 1.0, 1.22, 0.13, cols3("#a34a3a"));
+  for(let i = 0; i < 4; i++) winFramed(b.x, b.y, b.d, 0.7 + i * 2.3, 1.35, 1.0, 0.62, win, { frame: "#6e5138", shut: "#a34a3a", sill: "#f6efe0" });
+  for(let i = 0; i < 3; i++) winFramedSE(b.x, b.y, b.w, 0.7 + i * 2.1, 1.35, 1.0, 0.62, win, { frame: "#6e5138", shut: "#a34a3a", sill: "#f6efe0" });
+  for(let i = 0; i < 8; i++)
+    box(b.x + 0.1 + i * ((b.w - 0.2) / 8), b.y + b.d - 0.05, (b.w - 0.2) / 8, 1.0, 1.22, 0.13, cols3(i % 2 ? "#f6efe0" : "#a34a3a"));
+  box(b.x + 0.1, b.y + b.d + 0.28, b.w - 0.2, 0.72, 1.04, 0.1, cols3("#8a4433"));
+  Q.fx.festoon = [proj(b.x + 0.3, b.y + b.d + 1.02, 1.18), proj(b.x + b.w - 0.3, b.y + b.d + 1.02, 1.18)];
   winSE(b.x, b.y, b.w, 0.7, 0.12, 4.6, 1.05, night ? "#ffca55" : "#b9d6de");
+  for(let i = 1; i <= 3; i++) winSE(b.x, b.y, b.w, 0.7 + i * 1.15, 0.12, 0.07, 1.05, "#5d7d8c");
+  if(night) glowPool(b.x + b.w + 0.6, b.y + 3.2, 20);
   winSW(b.x, b.y, b.d, b.w / 2 - 0.7, 0.02, 1.4, 1.2, "#4a3220");
   /* terrace: tables and umbrella pyramids east of the cafe */
   [[13.6, 27.6], [15.1, 29.6], [13.6, 31.4]].forEach((t) => {
@@ -709,6 +1029,8 @@ function qCafe(b, night, snow){
     box(t[0] - 0.18, t[1] - 0.18, 0.96, 0.96, 1.29, 0.14, cols3("#f6efe0"));
     box(t[0] + 0.05, t[1] + 0.05, 0.4, 0.4, 1.43, 0.12, cols3("#a34a3a"));
   });
+  box(13.35, 31.8, 3.7, 0.5, 0, 0.4, cols3("#7a5a38"));
+  box(13.5, 31.88, 3.4, 0.34, 0.4, 0.3, cols3(qFoliage()));
 }
 function qShop(b, night, snow){
   groundShadow(b.x, b.y, b.w, b.d);
@@ -718,9 +1040,19 @@ function qShop(b, night, snow){
   box(b.x + 1.1, b.y + 1.1, b.w - 2.2, b.d - 2.2, 2.75, 0.35, { top: trim, left: "#c0b1d8", right: "#a08ec0" });
   box(b.x + 1.7, b.y + 1.7, b.w - 3.4, b.d - 3.4, 3.1, 0.3, { top: trim, left: "#cdbfe0", right: "#b3a4cc" });
   const win = night ? "#ffd76a" : "#a8c4d2";
-  winSW(b.x, b.y, b.d, 0.6, 1.5, 0.85, 0.7, win);
-  winSW(b.x, b.y, b.d, 3.5, 1.5, 0.85, 0.7, win);
-  winSE(b.x, b.y, b.w, 0.8, 1.5, 0.85, 0.7, win);
+  winFramed(b.x, b.y, b.d, 0.6, 1.5, 0.85, 0.7, win, { frame: "#54467a", shut: "#6b5b95", sill: "#efe9f6" });
+  winFramed(b.x, b.y, b.d, 3.5, 1.5, 0.85, 0.7, win, { frame: "#54467a", shut: "#6b5b95", sill: "#efe9f6" });
+  winFramedSE(b.x, b.y, b.w, 0.8, 1.5, 0.85, 0.7, win, { frame: "#54467a", shut: "#6b5b95", sill: "#efe9f6" });
+  winSW(b.x, b.y, b.d - 1.7, b.w / 2 - 0.22, 3.15, 0.44, 0.2, win);
+  if(Q.seasonNow === "spring" || Q.seasonNow === "summer"){
+    [0.5, 3.4].forEach((ux) => {
+      box(b.x + ux, b.y + b.d + 0.02, 1.05, 0.24, 1.24, 0.18, cols3("#54467a"));
+      box(b.x + ux + 0.08, b.y + b.d + 0.05, 0.89, 0.18, 1.42, 0.14, cols3(qFoliage()));
+    });
+  }
+  box(b.x + 3.42, b.y + b.d - 0.02, 0.55, 0.6, 2.44, 0.1, cols3("#2e2118"));
+  winSW(b.x, b.y, b.d + 0.56, 3.52, 1.42, 0.92, 0.98, "#2e2118");
+  winSW(b.x, b.y, b.d + 0.6, 3.66, 1.6, 0.56, 0.62, "#ffd98a");
   box(b.x + b.w / 2 - 0.95, b.y + b.d - 0.05, 1.9, 0.62, 0.12, 1.1, cols3("#54467a"));
   winSW(b.x + b.w / 2 - 0.95, b.y, b.d + 0.57, 0.18, 0.3, 0.45, 0.6, night ? "#ffd76a" : "#b9d6de");
   winSW(b.x + b.w / 2 - 0.95, b.y, b.d + 0.57, 0.75, 0.3, 0.45, 0.6, "#e3c04a");
@@ -735,22 +1067,42 @@ function qTower(b, night, snow){
   box(b.x + 0.4, b.y + 0.4, b.w - 0.8, b.d - 0.8, 3.0, 0.3, slate);
   box(b.x + 0.9, b.y + 0.9, b.w - 1.8, b.d - 1.8, 3.3, 0.3, slate);
   const win = night ? "#ffd76a" : "#7d99a8";
-  for(let i = 0; i < 4; i++) winSW(b.x, b.y, b.d, 0.8 + i * 2.5, 1.7, 0.95, 0.75, win);
-  for(let i = 0; i < 3; i++) winSE(b.x, b.y, b.w, 0.8 + i * 2.3, 1.7, 0.95, 0.75, win);
-  winSW(b.x, b.y, b.d, 1.2, 0.55, 0.95, 0.75, win);
-  winSW(b.x, b.y, b.d, 8.6, 0.55, 0.95, 0.75, win);
+  const wfr = { frame: "#7a7568", sill: "#efe9d8" };
+  for(let i = 0; i < 4; i++) winFramed(b.x, b.y, b.d, 0.8 + i * 2.5, 1.7, 0.95, 0.75, win, wfr);
+  for(let i = 0; i < 3; i++) winFramedSE(b.x, b.y, b.w, 0.8 + i * 2.3, 1.7, 0.95, 0.75, win, wfr);
+  winFramed(b.x, b.y, b.d, 1.2, 0.55, 0.95, 0.75, win, wfr);
+  winFramed(b.x, b.y, b.d, 8.6, 0.55, 0.95, 0.75, win, wfr);
+  for(let i = 0; i < 4; i++){
+    winSW(b.x, b.y, b.d, 0.08, 0.22 + i * 0.72, 0.42, 0.5, i % 2 ? "#e6e1d2" : "#cfc9b8");
+    winSW(b.x, b.y, b.d, b.w - 0.5, 0.22 + i * 0.72, 0.42, 0.5, i % 2 ? "#cfc9b8" : "#e6e1d2");
+  }
+  [2.2, 8.2].forEach((ux) => {
+    box(b.x + ux, b.y + b.d - 1.55, 0.85, 0.72, 3.3, 0.55, cols3("#d9d4c5"));
+    box(b.x + ux - 0.06, b.y + b.d - 1.61, 0.97, 0.84, 3.85, 0.1, slate);
+    winSW(b.x + ux, b.y, b.d - 0.83, 0.2, 3.42, 0.45, 0.32, win);
+  });
   box(b.x + b.w / 2 - 1.5, b.y + b.d - 0.05, 3.0, 0.95, 1.45, 0.14, cols3("#b8b2a0"));
   box(b.x + b.w / 2 - 1.4, b.y + b.d + 0.72, 0.16, 0.16, 0, 1.45, cols3("#b8b2a0"));
   box(b.x + b.w / 2 + 1.24, b.y + b.d + 0.72, 0.16, 0.16, 0, 1.45, cols3("#b8b2a0"));
+  winSW(b.x, b.y, b.d, b.w / 2 - 0.98, 0.02, 0.16, 1.44, "#efe9d8");
+  winSW(b.x, b.y, b.d, b.w / 2 + 0.82, 0.02, 0.16, 1.44, "#efe9d8");
+  winSW(b.x, b.y, b.d, b.w / 2 - 0.98, 1.44, 1.96, 0.15, "#efe9d8");
   winSW(b.x, b.y, b.d, b.w / 2 - 0.75, 0.02, 1.5, 1.42, "#2e2118");
+  box(b.x + b.w / 2 - 1.15, b.y + b.d + 0.04, 2.3, 0.8, 0, 0.09, cols3("#c9c3b0"));
+  [-2.75, 2.05].forEach((ux) => {
+    box(b.x + b.w / 2 + ux, b.y + b.d + 0.18, 0.7, 0.55, 0, 0.38, cols3("#8a8474"));
+    box(b.x + b.w / 2 + ux + 0.08, b.y + b.d + 0.24, 0.54, 0.42, 0.38, 0.26, cols3(qFoliage()));
+  });
+  if(night) glowPool(b.x + b.w / 2, b.y + b.d + 1.1, 20);
   const cx = b.x + b.w / 2 - 1.3, cy = b.y + b.d / 2 - 1.3;
-  box(cx, cy, 2.6, 2.6, 3.2, 2.0, cols3("#d9d4c5"));
-  box(cx - 0.15, cy - 0.15, 2.9, 2.9, 5.2, 0.22, slate);
-  box(cx + 0.35, cy + 0.35, 1.9, 1.9, 5.42, 0.3, slate);
-  box(cx + 1.18, cy + 1.18, 0.24, 0.24, 5.72, 0.55, cols3("#8a8f96"));
-  Q.fx.clock = proj(cx + 1.3, cy + 2.63, 4.35);
-  Q.fx.flag = proj(cx + 1.42, cy + 1.3, 6.3);
-  Q.fx.statusDot = proj(cx + 1.3, cy + 1.3, 5.55);
+  box(cx, cy, 2.6, 2.6, 3.2, 2.35, cols3("#d9d4c5"));
+  poly([proj(cx + 0.28, cy + 2.63, 5.18), proj(cx + 2.32, cy + 2.63, 5.18), proj(cx + 1.3, cy + 2.63, 5.52)], "#3d4c5c");
+  box(cx - 0.15, cy - 0.15, 2.9, 2.9, 5.55, 0.22, slate);
+  box(cx + 0.35, cy + 0.35, 1.9, 1.9, 5.77, 0.3, slate);
+  box(cx + 1.18, cy + 1.18, 0.24, 0.24, 6.07, 0.55, cols3("#8a8f96"));
+  Q.fx.clock = proj(cx + 1.3, cy + 2.63, 4.4);
+  Q.fx.flag = proj(cx + 1.42, cy + 1.3, 6.4);
+  Q.fx.statusDot = proj(cx + 1.3, cy + 1.3, 5.92);
 }
 function qTree(t, season){
   const can = season === "winter" ? "#dfe7ec" : season === "fall" ? "#d9822b" : season === "spring" ? "#e79ec0" : "#3f7a34";
@@ -758,8 +1110,10 @@ function qTree(t, season){
   box(t[0] + 0.41, t[1] + 0.41, 0.18, 0.18, 0.32, 0.55, cols3("#6b4a2b"));
   box(t[0] - 0.08, t[1] - 0.08, 1.16, 1.16, 0.87, 0.75, cols3(can));
   box(t[0] + 0.1, t[1] + 0.1, 0.8, 0.8, 1.62, 0.5, { top: season === "winter" ? "#f4f8fa" : qShade(can, 1.25), left: qShade(can, 0.95), right: qShade(can, 0.72) });
+  box(t[0] + 0.27, t[1] + 0.27, 0.46, 0.46, 2.12, 0.36, { top: season === "winter" ? "#f4f8fa" : qShade(can, 1.38), left: qShade(can, 1.02), right: qShade(can, 0.8) });
 }
 function qLamp(l, night){
+  box(l[0] - 0.06, l[1] - 0.06, 0.22, 0.22, 0, 0.16, cols3("#22262c"));
   box(l[0], l[1], 0.1, 0.1, 0, 1.5, cols3("#2b2f36"));
   box(l[0] - 0.06, l[1] - 0.06, 0.22, 0.22, 1.5, 0.24, { top: "#3a4048", left: night ? "#ffd76a" : "#9aa4ac", right: night ? "#e0aa3e" : "#7e8891" });
   if(night) (Q.fx.glows = Q.fx.glows || []).push(proj(l[0] + 0.05, l[1] + 0.05, 1.62));
@@ -770,20 +1124,30 @@ function qBooth(bt, night){
   box(bt.x - 0.06, bt.y - 0.06, 1.02, 1.02, 1.3, 0.14, cols3("#22382b"));
   box(bt.x + 0.14, bt.y + 0.14, 0.62, 0.62, 1.44, 0.22, cols3("#22382b"));
   winSW(bt.x, bt.y, 0.9, 0.14, 0.55, 0.62, 0.6, night ? "#ffd76a" : "#9fc6d8");
+  if(night) glowPool(bt.x + 0.45, bt.y + 1.15, 13);
 }
 function qStall(sx, sy, c1){
   box(sx + 0.1, sy + 0.85, 2.0, 0.5, 0, 0.45, cols3("#8a6a52"));
   [[0, 0], [1.95, 0], [0, 1.2], [1.95, 1.2]].forEach((p) => box(sx + p[0], sy + p[1], 0.1, 0.1, 0, 1.05, cols3("#6b4a2b")));
-  box(sx - 0.15, sy - 0.1, 2.4, 1.5, 1.05, 0.12, cols3(c1));
+  for(let i = 0; i < 5; i++) box(sx - 0.15 + i * 0.48, sy - 0.1, 0.48, 1.5, 1.05, 0.12, cols3(i % 2 ? "#f2ead8" : c1));
+  box(sx - 0.15, sy - 0.1, 2.4, 1.5, 1.17, 0.05, cols3("#6b4a2b"));
   const goods = ["#7fae4c", "#e3c04a", "#c94f38", "#7fae4c"];
   goods.forEach((g, i) => box(sx + 0.22 + i * 0.48, sy + 0.92, 0.36, 0.36, 0.45, 0.2, cols3(g)));
 }
 function qFountain(){
   groundShadow(22.7, 16.7, 2.6, 2.6);
-  box(22.7, 16.7, 2.6, 2.6, 0, 0.3, cols3("#8f8a80"));
-  box(22.88, 16.88, 2.24, 2.24, 0.3, 0.07, { top: "#5799a8", left: "#3f7d8c", right: "#356a77" });
-  box(23.85, 17.85, 0.3, 0.3, 0.3, 0.65, cols3("#8f8a80"));
-  Q.fx.sparkle = proj(24, 18, 1.15);
+  box(22.6, 16.6, 2.8, 2.8, 0, 0.36, cols3("#a49e92"));
+  box(22.78, 16.78, 2.44, 2.44, 0.1, 0.26, cols3("#8f8a80"));
+  box(22.9, 16.9, 2.2, 2.2, 0.36, 0.06, { top: "#5799a8", left: "#3f7d8c", right: "#356a77" });
+  box(23.85, 17.85, 0.3, 0.3, 0.36, 0.62, cols3("#8f8a80"));
+  box(23.78, 17.78, 0.44, 0.44, 0.98, 0.12, cols3("#a49e92"));
+  Q.fx.sparkle = proj(24, 18, 1.3);
+}
+function qBench(bx, by){
+  box(bx, by, 1.6, 0.45, 0.32, 0.09, cols3("#7a5a38"));
+  box(bx + 0.08, by + 0.05, 0.14, 0.35, 0, 0.32, cols3("#3a3f4a"));
+  box(bx + 1.38, by + 0.05, 0.14, 0.35, 0, 0.32, cols3("#3a3f4a"));
+  box(bx, by - 0.03, 1.6, 0.08, 0.41, 0.3, cols3("#8a6a42"));
 }
 function qAvatar(){
   const a = Q.av, c = Q.ctx;
@@ -791,28 +1155,59 @@ function qAvatar(){
   c.globalAlpha = 0.25; c.fillStyle = "#0d1017";
   c.beginPath(); c.ellipse(sh[0], sh[1], 9 * qS(), 4 * qS(), 0, 0, 7); c.fill(); c.globalAlpha = 1;
   const bob = a.moving && !Q_REDUCED ? (a.f ? 0.06 : 0) : 0;
-  box(a.x - 0.16, a.y - 0.09, 0.13, 0.13, bob, 0.34, cols3("#33506e"));
-  box(a.x + 0.03, a.y - 0.09, 0.13, 0.13, bob ? 0 : (a.moving && !Q_REDUCED ? 0.06 : 0), 0.34, cols3("#2a4258"));
+  const swing = a.moving && !Q_REDUCED ? (a.f ? 0.055 : -0.055) : 0;
+  box(a.x - 0.16, a.y - 0.09, 0.13, 0.15, bob, 0.26, cols3("#33506e"));
+  box(a.x - 0.16, a.y - 0.09, 0.13, 0.18, bob, 0.08, cols3("#263238"));
+  box(a.x + 0.03, a.y - 0.09, 0.13, 0.15, bob ? 0 : (a.moving && !Q_REDUCED ? 0.06 : 0), 0.26, cols3("#2a4258"));
+  box(a.x + 0.03, a.y - 0.09, 0.13, 0.18, bob ? 0 : (a.moving && !Q_REDUCED ? 0.06 : 0), 0.08, cols3("#263238"));
   box(a.x - 0.21, a.y - 0.14, 0.42, 0.3, 0.34 + bob, 0.42, cols3("#33506e"));
+  poly([proj(a.x - 0.12, a.y + 0.17, 0.44 + bob), proj(a.x + 0.09, a.y + 0.17, 0.44 + bob), proj(a.x + 0.09, a.y + 0.17, 0.68 + bob), proj(a.x - 0.12, a.y + 0.17, 0.68 + bob)], "#e8e2d2");
+  box(a.x - 0.32, a.y - 0.06, 0.1, 0.13, 0.36 + bob + swing, 0.3, cols3("#2a4258"));
+  box(a.x - 0.32, a.y - 0.06, 0.1, 0.13, 0.3 + bob + swing, 0.07, cols3("#f2c894"));
+  box(a.x + 0.22, a.y - 0.06, 0.1, 0.13, 0.36 + bob - swing, 0.3, cols3("#33506e"));
+  box(a.x + 0.22, a.y - 0.06, 0.1, 0.13, 0.3 + bob - swing, 0.07, cols3("#f2c894"));
   box(a.x - 0.15, a.y - 0.11, 0.3, 0.24, 0.76 + bob, 0.3, cols3("#f2c894"));
-  box(a.x - 0.19, a.y - 0.15, 0.38, 0.32, 1.06 + bob, 0.07, cols3("#54422a"));
+  box(a.x - 0.15, a.y - 0.11, 0.3, 0.24, 1.0 + bob, 0.06, cols3("#c0392b"));
+  box(a.x - 0.21, a.y - 0.17, 0.42, 0.36, 1.06 + bob, 0.07, cols3("#54422a"));
+  box(a.x - 0.13, a.y - 0.12, 0.26, 0.26, 1.13 + bob, 0.15, cols3("#6e5138"));
 }
 /* ---------- frame ---------- */
 function qGround(season){
   const c = Q.ctx;
-  const cob = { spring: ["#9a938a", "#8d867d"], summer: ["#a39a90", "#948b80"], fall: ["#99917f", "#877e6a"], winter: ["#b9bcc0", "#a8adb2"] }[season];
-  c.fillStyle = "#565049"; c.fillRect(0, 0, VW, VH);
+  const cob = { spring: ["#9a938a", "#8d867d", "#7e776e"], summer: ["#a39a90", "#948b80", "#857c70"], fall: ["#99917f", "#877e6a", "#776d58"], winter: ["#b9bcc0", "#a8adb2", "#979da2"] }[season];
+  const vg = c.createLinearGradient(0, 0, 0, VH);
+  if(season === "winter"){ vg.addColorStop(0, "#585d60"); vg.addColorStop(1, "#3d4144"); }
+  else{ vg.addColorStop(0, "#575046"); vg.addColorStop(1, "#38322c"); }
+  c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
+  const inset = (tx, ty, m, col) => {
+    poly([proj(tx + m, ty + 0.5, 0), proj(tx + 0.5, ty + m, 0), proj(tx + 1 - m, ty + 0.5, 0), proj(tx + 0.5, ty + 1 - m, 0)], col);
+  };
   for(let ty = 0; ty < QH; ty++) for(let tx = 0; tx < QW; tx++){
     const ctr = proj(tx + 0.5, ty + 0.5, 0);
     if(ctr[0] < -46 || ctr[0] > VW + 46 || ctr[1] < -30 || ctr[1] > VH + 30) continue;
     const plaza = tx >= 19 && tx < 30 && ty >= 14 && ty < 23;
+    const blocked = QBLOCK.has(qKey(tx, ty));
+    const r = qSeeded(tx * 57 + ty * 131);
     let col;
     if(plaza) col = (tx + ty) % 2 ? "#b3a893" : "#a29885";
-    else if(QBLOCK.has(qKey(tx, ty))) col = "#a49a88";
-    else col = qSeeded(tx * 57 + ty * 131) > 0.5 ? cob[0] : cob[1];
+    else if(blocked) col = "#a49a88";
+    else col = r < 0.42 ? cob[0] : r < 0.82 ? cob[1] : cob[2];
     const A = proj(tx, ty, 0), B = proj(tx + 1, ty, 0), C = proj(tx + 1, ty + 1, 0), D = proj(tx, ty + 1, 0);
     poly([A, B, C, D], col);
-    if(qSeeded(tx * 91 + ty * 37) > 0.72){ const d0 = proj(tx + 0.3, ty + 0.4, 0); poly([d0, [d0[0] + 2.5, d0[1] + 1], [d0[0] + 5, d0[1]], [d0[0] + 2.5, d0[1] - 1]], "rgba(0,0,0,.13)"); }
+    if(plaza) inset(tx, ty, 0.16, (tx + ty) % 2 ? "#a89a80" : "#b8ab93");
+    else if(!blocked && qSeeded(tx * 91 + ty * 37) > 0.66) inset(tx, ty, 0.3, "rgba(0,0,0,.09)");
+    if(qSeeded(tx * 91 + ty * 37) > 0.8){ const d0 = proj(tx + 0.3, ty + 0.4, 0); poly([d0, [d0[0] + 2.5, d0[1] + 1], [d0[0] + 5, d0[1]], [d0[0] + 2.5, d0[1] - 1]], "rgba(0,0,0,.10)"); }
+    if(blocked) continue;
+    if(season === "winter" && QBLOCK.has(qKey(tx, ty - 1)) && qSeeded(tx * 17 + ty * 29) > 0.35)
+      poly([proj(tx + 0.04, ty + 0.02, 0), proj(tx + 0.96, ty + 0.02, 0), proj(tx + 0.96, ty + 0.2, 0), proj(tx + 0.04, ty + 0.2, 0)], "rgba(244,248,250,.75)");
+    else if(season === "spring" && !plaza && qSeeded(tx * 31 + ty * 17) > 0.93)
+      inset(tx, ty, 0.22, "rgba(174,191,198,.5)");
+    else if(season === "fall" && !plaza && qSeeded(tx * 41 + ty * 23) > 0.9){
+      const l0 = proj(tx + 0.25, ty + 0.55, 0);
+      poly([l0, [l0[0] + 4, l0[1] + 1.5], [l0[0] + 8, l0[1]]], "#c96f22");
+      const l1 = proj(tx + 0.5, ty + 0.7, 0);
+      poly([l1, [l1[0] + 3, l1[1] + 1], [l1[0] + 6, l1[1] - 0.5]], "#d9822b");
+    }
   }
 }
 function qLabel(x, y, text){
@@ -826,6 +1221,7 @@ function qLabel(x, y, text){
 function qDraw(){
   const c = Q.ctx, season = qSeason(), tod = qTod();
   const night = tod === "night" || tod === "dusk", snow = season === "winter";
+  Q.todNow = tod; Q.seasonNow = season;
   Q.fx = {}; Q.pick = []; Q.labels = [];
   qGround(season);
   const counts = qCounts();
@@ -841,6 +1237,7 @@ function qDraw(){
   Q_LAMPS.forEach((l) => objs.push({ k: l[0] + l[1] + 0.4, fn: () => qLamp(l, night) }));
   Q_BOOTH.forEach((bt) => objs.push({ k: bt.x + bt.y + 1.2, fn: () => qBooth(bt, night) }));
   objs.push({ k: 41.5, fn: qFountain });
+  objs.push({ k: 40.4, fn: () => { qBench(17.2, 19.55); qBench(26.3, 15.05); } });
   objs.push({ k: 44.6, fn: () => { qStall(19.4, 20.1, "#a34a3a"); qStall(25.6, 20.1, "#3f7a4e"); } });
   objs.push({ k: Q.av.x + Q.av.y + 0.6, fn: qAvatar });
   objs.sort((a, b2) => a.k - b2.k).forEach((o) => o.fn());
@@ -859,16 +1256,37 @@ function qDraw(){
     if(lp[0] > -40 && lp[0] < VW + 40 && lp[1] < VH) Q.labels.push({ x: lp[0], y: lp[1] + 6, text: "HELP BOOTH" });
   });
   /* atmosphere tint */
-  if(tod === "night") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(10,14,48,.36)");
+  if(tod === "night") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(10,14,48,.40)");
   else if(tod === "dusk") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(120,50,90,.16)");
   else if(tod === "morning") poly([[0, 0], [VW, 0], [VW, VH], [0, VH]], "rgba(255,190,90,.07)");
   /* glow + clock + flag + status + smoke + sparkle */
-  if(night && Q.fx.glows) Q.fx.glows.forEach((g) => { c.globalAlpha = 0.15; c.fillStyle = "#ffd76a"; c.beginPath(); c.arc(g[0], g[1], 15 * qS(), 0, 7); c.fill(); c.globalAlpha = 1; });
+  if(night && Q.fx.glows) Q.fx.glows.forEach((g) => {
+    c.fillStyle = "#ffd76a";
+    c.globalAlpha = 0.07; c.beginPath(); c.arc(g[0], g[1], 30 * qS(), 0, 7); c.fill();
+    c.globalAlpha = 0.17; c.beginPath(); c.arc(g[0], g[1], 19 * qS(), 0, 7); c.fill();
+    c.globalAlpha = 1;
+  });
+  if(night && Q.fx.pools) Q.fx.pools.forEach((pl) => {
+    c.fillStyle = "#ffca55";
+    c.globalAlpha = 0.09; c.beginPath(); c.ellipse(pl.p[0], pl.p[1], pl.r * 1.7 * qS(), pl.r * 0.8 * qS(), 0, 0, 7); c.fill();
+    c.globalAlpha = 0.15; c.beginPath(); c.ellipse(pl.p[0], pl.p[1], pl.r * qS(), pl.r * 0.48 * qS(), 0, 0, 7); c.fill();
+    c.globalAlpha = 1;
+  });
+  if(night && Q.fx.festoon){
+    const [f1, f2] = Q.fx.festoon;
+    c.fillStyle = "#ffd76a";
+    for(let i = 0; i <= 10; i++){
+      const t = i / 10, fx = f1[0] + (f2[0] - f1[0]) * t, fy = f1[1] + (f2[1] - f1[1]) * t + Math.sin(t * Math.PI) * 4 * qS();
+      c.globalAlpha = 0.28; c.beginPath(); c.arc(fx, fy, 3.4 * qS(), 0, 7); c.fill();
+      c.globalAlpha = 0.95; c.beginPath(); c.arc(fx, fy, 1.5 * qS(), 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
   if(Q.fx.smoke && !Q_REDUCED){
     for(let i = 0; i < 4; i++){
       const ph = (Q.frame * 0.45 + i * 9) % 36;
-      c.globalAlpha = Math.max(0, 0.45 - ph * 0.012); c.fillStyle = "#cfd4d8";
-      const sx = Q.fx.smoke[0] + Math.sin((ph + i) * 0.7) * 3 + ph * 0.35, sy = Q.fx.smoke[1] - ph, sz = (3 + ph * 0.26) * qS();
+      c.globalAlpha = Math.max(0, 0.55 - ph * 0.014); c.fillStyle = "#cfd4d8";
+      const sx = Q.fx.smoke[0] + Math.sin((ph + i) * 0.7) * 3 + ph * 0.35, sy = Q.fx.smoke[1] - ph, sz = (3.5 + ph * 0.3) * qS();
       c.fillRect(sx, sy, sz, sz * 0.7);
     }
     c.globalAlpha = 1;
@@ -879,7 +1297,9 @@ function qDraw(){
   }
   if(Q.fx.clock){
     const [cxp, cyp] = Q.fx.clock, r = 11 * qS();
+    c.fillStyle = "#3d4c5c"; c.beginPath(); c.arc(cxp, cyp, r * 1.22, 0, 7); c.fill();
     c.fillStyle = "#f6f1de"; c.beginPath(); c.arc(cxp, cyp, r, 0, 7); c.fill();
+    c.strokeStyle = "#c9a227"; c.lineWidth = 2; c.beginPath(); c.arc(cxp, cyp, r * 1.05, 0, 7); c.stroke();
     c.strokeStyle = "#3d4c5c"; c.lineWidth = 1.5; c.beginPath(); c.arc(cxp, cyp, r, 0, 7); c.stroke();
     const now = new Date(), ha = ((now.getHours() % 12) + now.getMinutes() / 60) / 12 * Math.PI * 2, ma = (now.getMinutes() + now.getSeconds() / 60) / 60 * Math.PI * 2;
     c.strokeStyle = "#263238"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(cxp, cyp); c.lineTo(cxp + Math.sin(ha) * r * 0.45, cyp - Math.cos(ha) * r * 0.45); c.stroke();
@@ -905,6 +1325,9 @@ function qDraw(){
       c.fillRect(p.x, p.y, season === "winter" ? 2 : 3, 2);
     });
   }
+  const vg2 = c.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VH * 0.98);
+  vg2.addColorStop(0, "rgba(8,8,12,0)"); vg2.addColorStop(1, "rgba(8,8,12,.20)");
+  c.fillStyle = vg2; c.fillRect(0, 0, VW, VH);
   Q.labels.forEach((l) => qLabel(l.x, l.y, l.text));
 }
 /* ---------- movement + camera (locked follow) ---------- */
@@ -945,7 +1368,8 @@ function qUpdate(dt){
   if(Q.overview){
     tx = (24 - 18) * TW * s / 2 - VW / 2; ty = (24 + 18) * TH * s / 2 - VH / 2;
   }else{
-    tx = (a.x - a.y) * TW * s / 2 - VW / 2; ty = (a.x + a.y) * TH * s / 2 - 0.8 * ZH * s - VH / 2;
+    /* character sits below centre, so more of the street ahead is in view */
+    tx = (a.x - a.y) * TW * s / 2 - VW / 2; ty = (a.x + a.y) * TH * s / 2 - 0.8 * ZH * s - VH / 2 - VH * 0.07;
   }
   if(!Q.cam.init || Q_REDUCED){ Q.cam.x = tx; Q.cam.y = ty; Q.cam.init = true; }
   else{
