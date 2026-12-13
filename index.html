@@ -157,7 +157,7 @@
   .btn:hover{background:var(--accent-fill-hover)}
   .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
   .btn.ghost:hover{background:var(--hover)}
-  .btn.small{padding:var(--space-3) var(--space-5);font-size:var(--font-note)}
+  .btn.small{padding:var(--space-3) var(--space-5);font-size:var(--font-note);min-height:40px}
   .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--card-gap);margin-top:var(--space-7)}
   .gate a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
     padding:var(--space-9);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
@@ -293,7 +293,7 @@
   .ls-name{font-weight:600;font-size:var(--font-sm)}
   .ls-state{color:var(--muted);font-size:12.5px;margin-top:2px}
   .ls-controls{display:flex;gap:8px;flex:none}
-  .ls-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
+  .ls-btn{width:40px;height:40px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
     color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
     transition:border-color .18s var(--ease),background-color .18s var(--ease)}
   .ls-btn svg{width:19px;height:19px;display:block}
@@ -344,7 +344,8 @@
   .palette input[type=text]:focus{border-color:var(--border);outline:none}
   .palette-list{max-height:46vh;overflow:auto;padding:6px}
   .pal-group{padding:8px 10px 4px}
-  .pal-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius);cursor:pointer;font-size:14px}
+  .pal-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--radius);cursor:pointer;font-size:14px;min-height:40px}
+  .pal-item mark{background:transparent;color:var(--accent);font-weight:700;padding:0}
   .pal-item .pal-meta{margin-left:auto;color:var(--muted);font-size:12px;flex:none;font-family:var(--mono)}
   .pal-item.on{background:var(--hover);box-shadow:inset 2px 0 0 var(--accent)}
   .pal-empty{padding:14px 10px;color:var(--muted);font-size:13.5px}
@@ -367,7 +368,7 @@
    text color). Narrow widths collapse to a slim icon rail. */
 .clip-layout{display:flex;gap:16px;align-items:flex-start}
 .clip-rail{position:sticky;top:12px;flex:none;width:196px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-panel)}
-.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius);color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:10px;min-height:40px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius);color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .clip-tab svg{width:19px;height:19px;flex:none}
 .clip-tab:hover{color:var(--text);background:var(--elevated)}
 .clip-tab.on{color:var(--text);background:var(--elevated);border-color:var(--border-strong);border-left-color:var(--accent);font-weight:600}
@@ -729,7 +730,7 @@
 
 <div class="palette-wrap hidden" id="palette-wrap" role="dialog" aria-modal="true" aria-label="Command palette">
   <div class="palette">
-    <input type="text" id="palette-input" placeholder="Jump to a view, client, HQ, engine, or connection" aria-label="Search the console" autocomplete="off">
+    <input type="text" id="palette-input" placeholder="Jump to a view, client, HQ, engine, or connection" aria-label="Search the console" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="palette-list" aria-activedescendant="" aria-autocomplete="list">
     <div class="palette-list" id="palette-list" role="listbox" aria-label="Results"></div>
     <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
   </div>
@@ -3021,6 +3022,17 @@ function show(view){
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
+  /* GUI plan S-5 (RES-0001 Mechanic 10): focus lands on the
+     incoming view's heading, so keyboard and screen reader
+     users start where the content starts. Scroll is prevented
+     because the line above already returns the page to the
+     top. */
+  const sec = $("view-" + view);
+  const head = sec && sec.querySelector ? sec.querySelector("h1, h2") : null;
+  if(head && typeof head.focus === "function"){
+    if(head.setAttribute && head.getAttribute && !head.getAttribute("tabindex")) head.setAttribute("tabindex", "-1");
+    try{ head.focus({ preventScroll: true }); }catch{}
+  }
 }
 async function apiPost(path, body){
   const r = await fetch(FN + path, {
@@ -5989,6 +6001,7 @@ $("report-form").addEventListener("submit", async (ev) => {
    data the console already holds, topped up on open from the
    routes it already reads. */
 let palActive = 0, palItems = [];
+let palOpener = null;
 /* ---- HADOS section (ADMIN-0014) ----
    Read-only. The payload is staged from the lane's records
    (engine health doc, command queue, the live buyers board,
@@ -8115,6 +8128,11 @@ function paletteIndex(){
   const con = connectionsData || (demoMode ? DEMO_CONNECTIONS : null);
   if(con) for(const g of con.groups) for(const i of g.items)
     idx.push({ group: "Connections", label: i.name, meta: g.label, run: () => palOpenConnection(g.kind) });
+  /* GUI plan S-4: actions ride the same index, wired to the
+     console's own controls. */
+  idx.push({ group: "Actions", label: "Refresh this view", meta: "action", run: () => navTo(currentView) });
+  idx.push({ group: "Actions", label: "Toggle theme", meta: "action", run: () => setThemeChoice(themeChoice === "system" ? "light" : themeChoice === "light" ? "dark" : "system") });
+  idx.push({ group: "Actions", label: "Sign out", meta: "action", run: () => $("sign-out").click() });
   return idx;
 }
 async function palEnsureData(){
@@ -8145,17 +8163,50 @@ function palOpenConnection(kind){
   if(connectionsData) apply();
   else loadConnections().then(apply);
 }
+/* GUI plan S-4: frecency. Choosing an entry records it on
+   this device only; the boost is capped so a strong match
+   always beats a merely frequent one. */
+const PAL_FREC_KEY = "hw_admin_palette_frecency";
+function palFrecLoad(){
+  try{ return JSON.parse(localStorage.getItem(PAL_FREC_KEY) || "{}") || {}; }catch{ return {}; }
+}
+function palFrecBoost(frec, it){
+  const rec = frec[it.group + "|" + it.label];
+  if(!rec) return 0;
+  return Math.min(30, (rec.c || 0) * 4) + (Date.now() - (rec.t || 0) < 7 * 24 * 3600 * 1000 ? 6 : 0);
+}
+function palFrecBump(it){
+  try{
+    const all = palFrecLoad();
+    const k = it.group + "|" + it.label;
+    const rec = all[k] || { c: 0, t: 0 };
+    rec.c += 1; rec.t = Date.now();
+    all[k] = rec;
+    localStorage.setItem(PAL_FREC_KEY, JSON.stringify(all));
+  }catch{}
+}
+/* The matched span is wrapped in a mark; subsequence-only
+   matches carry no mark rather than a misleading one. */
+function palHighlight(label, q){
+  const raw = String(label == null ? "" : label);
+  const needle = String(q || "").trim().toLowerCase();
+  if(!needle) return escHtml(raw);
+  const at = raw.toLowerCase().indexOf(needle);
+  if(at < 0) return escHtml(raw);
+  return escHtml(raw.slice(0, at)) + "<mark>" + escHtml(raw.slice(at, at + needle.length)) + "</mark>" + escHtml(raw.slice(at + needle.length));
+}
 function renderPalette(){
   const q = $("palette-input").value.trim();
+  const frec = palFrecLoad();
   const byGroup = {};
   for(const it of paletteIndex()){
     const s = palScore(q, it.label);
     if(s < 0) continue;
-    (byGroup[it.group] = byGroup[it.group] || []).push({ it, s });
+    (byGroup[it.group] = byGroup[it.group] || []).push({ it, s: s + palFrecBoost(frec, it) });
   }
   palItems = [];
   const flat = [];
-  for(const g of ["Views", "Directory", "Engines", "Connections"]){
+  for(const g of ["Views", "Directory", "Engines", "Connections", "Actions"]){
     const list = (byGroup[g] || []).sort((a, b) => b.s - a.s).slice(0, 8);
     for(const x of list) flat.push(x.it);
   }
@@ -8164,9 +8215,11 @@ function renderPalette(){
   let html = "", lastGroup = null;
   palItems.forEach((it, i) => {
     if(it.group !== lastGroup){ html += `<div class="pal-group mlabel">${it.group}</div>`; lastGroup = it.group; }
-    html += `<div class="pal-item${i === palActive ? " on" : ""}" role="option" data-i="${i}" aria-selected="${i === palActive ? "true" : "false"}"><span>${it.label}</span><span class="pal-meta">${it.meta}</span></div>`;
+    html += `<div class="pal-item${i === palActive ? " on" : ""}" role="option" id="pal-item-${i}" data-i="${i}" aria-selected="${i === palActive ? "true" : "false"}"><span>${palHighlight(it.label, q)}</span><span class="pal-meta">${it.meta}</span></div>`;
   });
   $("palette-list").innerHTML = html || '<div class="pal-empty">Nothing in the console matches that yet.</div>';
+  const pin = $("palette-input");
+  if(pin.setAttribute) pin.setAttribute("aria-activedescendant", palItems.length ? "pal-item-" + palActive : "");
   $("palette-list").querySelectorAll(".pal-item").forEach((el) => {
     el.addEventListener("click", () => { palActive = Number(el.dataset.i); palChoose(); });
     el.addEventListener("mousemove", () => {
@@ -8177,20 +8230,32 @@ function renderPalette(){
 }
 function openPalette(){
   if(currentView === "login") return;
+  palOpener = document.activeElement || null;
   $("palette-wrap").classList.remove("hidden");
-  $("palette-input").value = "";
+  const pin = $("palette-input");
+  if(pin.setAttribute) pin.setAttribute("aria-expanded", "true");
+  pin.value = "";
   palActive = 0;
   renderPalette();
-  $("palette-input").focus();
+  pin.focus();
   palEnsureData();
 }
 function closePalette(){
   const w = $("palette-wrap");
   if(w) w.classList.add("hidden");
+  const pin = $("palette-input");
+  if(pin && pin.setAttribute) pin.setAttribute("aria-expanded", "false");
+  /* GUI plan S-4: focus returns to whatever opened the
+     palette, so a keyboard user lands back where they were. */
+  if(palOpener && typeof palOpener.focus === "function"){
+    try{ palOpener.focus({ preventScroll: true }); }catch{ try{ palOpener.focus(); }catch{} }
+  }
+  palOpener = null;
 }
 function palChoose(){
   const it = palItems[palActive];
   if(!it) return;
+  palFrecBump(it);
   closePalette();
   it.run();
 }
