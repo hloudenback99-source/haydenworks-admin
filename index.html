@@ -172,6 +172,17 @@
   .verdict-line .v-warn{color:var(--warn)}
   .twin-editor{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
   .fresh{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;margin-top:8px}
+  /* GUI plan S-2 (RES-0001 Mechanic 4): loading reserves the
+     layout. A first load shows a frame in the shape of what is
+     coming; a reload keeps the old content under a busy veil
+     instead of blanking the region to a bare text line. */
+  .skel{padding:6px 0}
+  .skel-bar{height:14px;border-radius:6px;background:var(--surface2);margin:0 0 10px;animation:skpulse 1.6s ease-in-out infinite}
+  .skel-bar.w60{width:60%} .skel-bar.w90{width:90%} .skel-bar.w75{width:75%}
+  @keyframes skpulse{0%,100%{opacity:.5}50%{opacity:1}}
+  @media (prefers-reduced-motion: reduce){.skel-bar{animation:none}}
+  .refreshing{opacity:.55;transition:opacity .18s var(--ease)}
+  .load-note{margin:2px 0 0}
   .fdot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
   .fdot.live{background:var(--ok);animation:fpulse 2s ease-in-out infinite}
   .fdot.stale{background:var(--warn)}
@@ -449,7 +460,7 @@
       <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" id="palette-open">Jump to <kbd>Ctrl K</kbd></button><button class="btn ghost small" id="sign-out">Sign out</button></span>
     </div>
     <h2 class="mlabel" style="margin:2px 0 10px">Crash Board</h2>
-    <div id="crash-board"><p class="muted" style="margin:0">Loading…</p></div>
+    <div id="crash-board"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="gate">
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level. Preview one to command and control it.</span></a>
@@ -493,19 +504,19 @@
         <option value="asset_foundry">Asset Foundry</option>
       </select>
     </div>
-    <div class="card" id="dir-list"><p class="muted">Loading…</p></div>
+    <div class="card" id="dir-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Engines -->
   <section id="view-engines" class="hidden">
     <h2>Engines</h2>
-    <div id="engine-list"><p class="muted">Loading…</p></div>
+    <div id="engine-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Insights (Phase 2 module 7, ADMIN-0004) -->
   <section id="view-insights" class="hidden">
     <h2>Insights</h2>
-    <div id="ins-body"><p class="muted">Loading…</p></div>
+    <div id="ins-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Connections (Phase 2 module 8, ADMIN-0004) -->
@@ -520,7 +531,7 @@
         <option value="tool">Tools and services</option>
       </select>
     </div>
-    <div id="con-body"><p class="muted">Loading…</p></div>
+    <div id="con-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <p class="error hidden" id="con-notice" role="alert" style="color:var(--warn);margin:0 0 12px"></p>
     <div class="card">
       <h2 class="mlabel-h">Live calendar</h2>
@@ -541,14 +552,14 @@
   <!-- Webapps: live previews of the other HaydenWorks webapps -->
   <section id="view-webapps" class="hidden">
     <h2>Webapps</h2>
-    <div id="webapps-list"><p class="muted">Loading…</p></div>
+    <div id="webapps-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="error" id="webapps-notice" role="alert" style="color:var(--warn)"></div>
   </section>
 
   <!-- Approvals inbox (Phase 2, ADMIN-0007) -->
   <section id="view-approvals" class="hidden">
     <h2>Approvals</h2>
-    <div class="card" id="appr-coverage"><p class="muted" style="margin:0">Loading…</p></div>
+    <div class="card" id="appr-coverage"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div id="appr-body"></div>
     <div class="error" id="appr-msg" role="alert"></div>
   </section>
@@ -565,13 +576,13 @@
     </div>
     <div class="fresh" id="ff-fresh" style="margin:0 0 8px"><span class="fdot"></span><span class="ftext">Not loaded yet.</span></div>
     <div id="ff-spark"></div>
-    <div id="ff-body"><p class="muted">Loading…</p></div>
+    <div id="ff-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- System status (Phase 2, ADMIN-0007) -->
   <section id="view-system" class="hidden">
     <h2>System Status</h2>
-    <div id="sys-body"><p class="muted">Loading…</p></div>
+    <div id="sys-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Settings (Canonical UI Standard 12, DEC-0198): the Theme
@@ -621,7 +632,7 @@
           <option value="all">All statuses</option>
         </select>
       </div>
-      <div class="card" id="op-list"><p class="muted">Loading…</p></div>
+      <div class="card" id="op-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     </div>
     <div id="op-detail" class="hidden"></div>
   </section>
@@ -655,7 +666,7 @@
         <button type="button" class="clip-tab" data-clip-tab="connections" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0l1 1M15 9a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0l-1-1"/></svg><span class="clip-tab-label">Connections</span></button>
       </nav>
       <div class="clip-main">
-        <div id="clip-body"><p class="muted">Loading…</p></div>
+        <div id="clip-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
         <div class="error" id="clip-msg" role="alert"></div>
       </div>
     </div>
@@ -688,7 +699,7 @@
        carries an honest waiting state. -->
   <section id="view-twin" class="hidden">
     <h2>Sales + Tasks</h2>
-    <div id="twin-body"><p class="muted">Loading…</p></div>
+    <div id="twin-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="error" id="twin-msg" role="alert"></div>
   </section>
 
@@ -3018,6 +3029,29 @@ async function apiPost(path, body){
   if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
   return b;
 }
+/* GUI plan S-1/S-2 (ADMIN-0018, RES-0001 Mechanic 4): loads
+   acknowledge in place. A region that already holds content
+   keeps it under a busy veil while fresh data loads; a region
+   loading for the first time shows the skeleton frame. The
+   loaded set is keyed by element id so a render can never be
+   mistaken for loaded data. */
+const loadedRegions = new Set();
+function skelHtml(){ return '<div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p>'; }
+function beginLoad(el){
+  if(!el) return;
+  if(el.id && loadedRegions.has(el.id)){
+    if(el.setAttribute) el.setAttribute("aria-busy", "true");
+    el.classList.add("refreshing");
+    return;
+  }
+  el.innerHTML = skelHtml();
+}
+function endLoad(el){
+  if(!el) return;
+  if(el.id) loadedRegions.add(el.id);
+  if(el.removeAttribute) el.removeAttribute("aria-busy");
+  el.classList.remove("refreshing");
+}
 $("float-back").addEventListener("click", () => show(backDest));
 $("pw-toggle").addEventListener("click", () => {
   const p = $("password");
@@ -3145,8 +3179,10 @@ function renderDirectory(){
 }
 async function loadDirectory(){
   if(directoryData){ renderDirectory(); return; }
+  beginLoad($("dir-list"));
   try{ directoryData = await api("/api/directory"); renderDirectory(); }
   catch{ $("dir-list").innerHTML = '<p class="muted">The directory could not load. Try again in a moment.</p>'; }
+  endLoad($("dir-list"));
 }
 $("dir-search").addEventListener("input", renderDirectory);
 $("dir-type").addEventListener("change", renderDirectory);
@@ -3346,12 +3382,14 @@ function engineByCode(code){
   return ((enginesData && enginesData.engines) || []).find((e) => e.code === code) || null;
 }
 async function loadEngines(){
+  beginLoad($("engine-list"));
   try{
     const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
     enginesData = b;
     renderEngines();
     if(previewCode && engineByCode(previewCode)) loadPreviewLedger();
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
+  endLoad($("engine-list"));
 }
 function renderEngines(){
   const b = enginesData;
@@ -3509,8 +3547,8 @@ function renderPvLedger(){
     <div class="row">
       <div><span class="tag">${targetName(c.target)}</span>
       <div style="margin-top:6px"><strong style="font-weight:600">${c.text}</strong></div>
-      <div class="meta">Issued by ${c.issuedBy || "unknown"}${c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : ""}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
-      <div style="margin-top:6px">${cmdStatusHtml(c)}</div></div>
+      <div class="meta">${c.optimistic ? "Sending now · waiting for the console to confirm" : "Issued by " + (c.issuedBy || "unknown") + (c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : "")}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
+      <div style="margin-top:6px">${c.optimistic ? '<span class="tag" style="color:var(--pending);border-color:var(--pending)">Sending…</span>' : cmdStatusHtml(c)}</div></div>
     </div>`).join("")
     : '<p class="muted">No commands yet for this engine.</p>');
 }
@@ -3535,6 +3573,17 @@ async function issuePreviewCommand(){
   if(pvProvisioned === false){ setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); return; }
   const e = engineByCode(previewCode);
   if(!e) return;
+  /* GUI plan S-1: acknowledge in place. The command appears at
+     the top of the ledger at once as a local echo marked
+     Sending; it never renders a delivered or later state. The
+     button shows the attempt in flight. Success replaces the
+     echo with the authoritative ledger; a refusal removes the
+     echo (the visible rollback) and says nothing was recorded.
+     One live attempt, the same idempotency key as before. */
+  const btn = $("pv-issue");
+  const echo = { target: pvTarget, text, issuedBy: "you", issuedAt: null, status: "issued", resultNote: null, stale: false, optimistic: true };
+  if(btn){ btn.disabled = true; btn.textContent = "Issuing…"; }
+  if(pvCommands){ pvCommands = [echo, ...pvCommands]; renderStrip(); renderPvLedger(); }
   try{
     const key = pvKeyFor(e.code + "|" + pvTarget + "|" + (pvTemplate || "") + "|" + text);
     await apiPost("/api/commands", {
@@ -3548,8 +3597,12 @@ async function issuePreviewCommand(){
     $("pv-text").value = ""; pvTemplate = null;
     await loadPreviewLedger();
   }catch(err){
+    if(pvCommands) pvCommands = pvCommands.filter((c) => c !== echo);
     if(err.status === 503){ pvProvisioned = false; pvCommands = []; renderStrip(); renderPvLedger(); setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); }
-    else setPvMsg("The command did not issue. Try again in a moment.");
+    else { renderStrip(); renderPvLedger(); setPvMsg("The command did not issue, so the sending entry was removed. Nothing was recorded. Try again in a moment."); }
+  }finally{
+    const b2 = $("pv-issue");
+    if(b2){ b2.disabled = false; b2.textContent = "Issue command"; }
   }
 }
 /* LEG STATUS: the four controls' enablement follows the
@@ -3600,11 +3653,23 @@ function onLegControl(legKey, action){
   if(action === "reset"){ openLegReset(legKey); return; }
   applyLegControl(legKey, action);
 }
+function legOptimisticApply(leg, action){
+  if(action === "pause"){ leg.haltState = "paused"; leg.paused = true; leg.stopped = false; leg.pauseBy = "you"; leg.pauseSource = "panel"; }
+  else if(action === "stop"){ leg.haltState = "stopped"; leg.stopped = true; leg.paused = false; leg.stopBy = "you"; leg.stopSource = "panel"; }
+  else if(action === "play" || action === "reset"){ leg.haltState = "running"; leg.paused = false; leg.stopped = false; leg.pauseBy = null; leg.stopBy = null; leg.pauseSource = null; leg.stopSource = null; }
+}
 async function applyLegControl(legKey, action){
   const e = engineByCode(previewCode);
   if(!e) return;
   setLsMsg("");
   if(demoMode){ setLsMsg("Demo mode: engine controls are off. Sign in to work the real console."); return; }
+  /* GUI plan S-1: the halt change shows at once from a deep
+     snapshot of the engine data; a refusal restores the
+     snapshot, so what the operator sees roll back is exactly
+     what never landed. */
+  const leg = e.legs.find((l) => l.legKey === legKey);
+  const snapshot = enginesData ? JSON.parse(JSON.stringify(enginesData)) : null;
+  if(leg){ legOptimisticApply(leg, action); renderEngines(); setLsMsg("Working…"); }
   try{
     const b = await apiPost("/api/legs/control", { engine_code: e.code, leg_key: legKey, action });
     let note = "";
@@ -3614,8 +3679,9 @@ async function applyLegControl(legKey, action){
     await loadPreviewLedger();
     if(note) setLsMsg(note);
   }catch(err){
-    if(err.status === 409) setLsMsg("No calibration baseline on file for that leg. Nothing was reset.");
-    else setLsMsg("That control did not go through. Try again in a moment.");
+    if(snapshot){ enginesData = snapshot; renderEngines(); }
+    if(err.status === 409) setLsMsg("No calibration baseline on file for that leg. Nothing was reset, and the preview was restored.");
+    else setLsMsg("That control did not go through, so the change was rolled back. Try again in a moment.");
   }
 }
 async function refreshEngines(){
@@ -3896,9 +3962,10 @@ function mountInsightsFresh(b){
 }
 async function loadInsights(){
   if(demoMode){ renderInsights(DEMO_INSIGHTS); return; }
-  $("ins-body").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("ins-body"));
   try{ insightsData = await api("/api/insights"); renderInsights(insightsData); }
   catch{ $("ins-body").innerHTML = '<div class="card"><p class="muted">Insights could not load. Try again in a moment.</p></div>'; }
+  endLoad($("ins-body"));
 }
 /* ---- Connections under Canonical UI Standard 11 (DEC-0195, as
    corrected by DEC-0196): the view lists ALL potential connections,
@@ -3967,9 +4034,10 @@ function renderConnections(){
 }
 async function loadConnections(){
   if(demoMode){ connectionsData = DEMO_CONNECTIONS; renderConnections(); return; }
-  $("con-body").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("con-body"));
   try{ connectionsData = await api("/api/connections"); renderConnections(); }
   catch{ $("con-body").innerHTML = '<div class="card"><p class="muted">Connections could not load. Try again in a moment.</p></div>'; }
+  endLoad($("con-body"));
 }
 $("con-kind").addEventListener("change", renderConnections);
 const DEMO_INSIGHTS = {
@@ -4106,7 +4174,7 @@ async function loadWebapps(){
     renderWebapps(webappCards(DEMO_DIRECTORY, DEMO_ENGINES, demoIns));
     return;
   }
-  $("webapps-list").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("webapps-list"));
   try{
     const dirP = directoryData ? Promise.resolve(directoryData)
       : api("/api/directory").then((d) => { directoryData = d; return d; });
@@ -4115,6 +4183,7 @@ async function loadWebapps(){
     const [dir, engBody, ins] = await Promise.all([dirP, api("/api/engines"), insP]);
     renderWebapps(webappCards(dir, engBody, ins));
   }catch{ $("webapps-list").innerHTML = '<div class="card"><p class="muted">The webapp previews could not load. Try again in a moment.</p></div>'; }
+  endLoad($("webapps-list"));
 }
 /* ---- Phase 2 working console: Approvals, Floor Feed, System status (ADMIN-0007) ---- */
 let approvalsData = null;
@@ -4151,25 +4220,27 @@ function renderApprovals(b){
     : '<div class="card"><p class="muted" style="margin:0">Nothing is waiting right now from the sources this inbox covers.</p></div>';
   document.querySelectorAll(".appr-resume").forEach((btn) => btn.addEventListener("click", async () => {
     btn.disabled = true;
+    btn.textContent = "Resuming…";
     $("appr-msg").textContent = "";
     try{
       await apiPost("/api/legs/pause", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, paused: false });
       approvalsData = null;
       await loadApprovals();
-    }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; }
+    }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; btn.textContent = "Resume"; }
   }));
   document.querySelectorAll(".appr-resume-demo").forEach((btn) => btn.addEventListener("click", () => {
     $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
   }));
   document.querySelectorAll(".appr-play").forEach((btn) => btn.addEventListener("click", async () => {
     btn.disabled = true;
+    btn.textContent = "Playing…";
     $("appr-msg").textContent = "";
     try{
       const b = await apiPost("/api/legs/control", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, action: "play" });
       approvalsData = null;
       await loadApprovals();
       if(b.ledger === "pending_migration_008") $("appr-msg").textContent = "The leg is playing again. Its ledger entry waits on engine migration 008.";
-    }catch{ $("appr-msg").textContent = "The play did not go through. Try again in a moment."; btn.disabled = false; }
+    }catch{ $("appr-msg").textContent = "The play did not go through. Try again in a moment."; btn.disabled = false; btn.textContent = "Play"; }
   }));
   document.querySelectorAll(".appr-play-demo").forEach((btn) => btn.addEventListener("click", () => {
     $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
@@ -4177,10 +4248,12 @@ function renderApprovals(b){
 }
 async function loadApprovals(){
   if(demoMode){ renderApprovals(DEMO_APPROVALS_INBOX); return; }
-  $("appr-coverage").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
-  $("appr-body").innerHTML = "";
+  beginLoad($("appr-coverage"));
+  beginLoad($("appr-body"));
   try{ approvalsData = await api("/api/approvals"); renderApprovals(approvalsData); }
   catch{ $("appr-body").innerHTML = '<div class="card"><p class="muted">Approvals could not load. Try again in a moment.</p></div>'; }
+  endLoad($("appr-coverage"));
+  endLoad($("appr-body"));
 }
 let ffLoadedAt = null;
 function renderFloorFeed(){
@@ -4224,7 +4297,7 @@ function ensureFloorPoller(){
 }
 async function loadFloorFeed(soft){
   if(demoMode){ floorData = DEMO_FLOOR; ffLoadedAt = Date.now(); renderFloorFeed(); return; }
-  if(!soft) $("ff-body").innerHTML = '<p class="muted">Loading…</p>';
+  if(!soft) beginLoad($("ff-body"));
   try{
     floorData = await api("/api/floor-feed?limit=100");
     ffLoadedAt = Date.now();
@@ -4233,6 +4306,7 @@ async function loadFloorFeed(soft){
     if(!soft || !floorData) $("ff-body").innerHTML = '<div class="card"><p class="muted">The Floor Feed could not load. Try again in a moment.</p></div>';
     else renderFloorFeed();
   }
+  endLoad($("ff-body"));
   ensureFloorPoller();
 }
 $("ff-type").addEventListener("change", renderFloorFeed);
@@ -4261,9 +4335,10 @@ function renderSystem(b){
 }
 async function loadSystem(){
   if(demoMode){ renderSystem(DEMO_SYSTEM); return; }
-  $("sys-body").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("sys-body"));
   try{ systemData = await api("/api/system-status"); renderSystem(systemData); }
   catch{ $("sys-body").innerHTML = '<div class="card"><p class="muted">System status could not load. Try again in a moment.</p></div>'; }
+  endLoad($("sys-body"));
 }
 const DEMO_APPROVALS_INBOX = {
   asOf: "2026-12-10T16:00:00Z",
@@ -4408,7 +4483,7 @@ function openSubmission(id){
 }
 async function loadOperatorReview(){
   if(demoMode){ operatorData = DEMO_SUBMISSIONS; renderOperatorReview(); return; }
-  $("op-list").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("op-list"));
   try{ operatorData = await api("/api/operator-review"); renderOperatorReview(); }
   catch(e){
     $("op-detail").classList.add("hidden");
@@ -4422,6 +4497,7 @@ async function loadOperatorReview(){
       $("op-list").innerHTML = '<p class="muted">Operator Review could not load. Try again in a moment.</p>';
     }
   }
+  endLoad($("op-list"));
 }
 $("op-band").addEventListener("change", renderOperatorReview);
 $("op-status").addEventListener("change", renderOperatorReview);
@@ -4854,7 +4930,7 @@ async function loadCrashBoard(soft){
     renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR, feeds: DEMO_FEEDS });
     return;
   }
-  if(!soft) $("crash-board").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
+  if(!soft) beginLoad($("crash-board"));
   const grab = async (p) => { try{ return await api(p); }catch{ return null; } };
   const [appr, ins, con, dir, sys, ff, feeds] = await Promise.all([
     grab("/api/approvals"), grab("/api/insights"), grab("/api/connections"),
@@ -4864,6 +4940,7 @@ async function loadCrashBoard(soft){
   if(dir) directoryData = dir;
   if(appr || ins || con || dir || sys || ff) boardLoadedAt = Date.now();
   renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff, feeds });
+  endLoad($("crash-board"));
   ensureBoardPoller();
 }
 
@@ -6034,8 +6111,8 @@ function renderHados(){
 }
 async function loadHados(){
   if(demoMode){ hadosData = DEMO_HADOS_BODY; renderHados(); return; }
-  $("hados-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
-  try{ hadosData = await api("/api/hados"); renderHados(); }
+  beginLoad($("hados-body"));
+  try{ hadosData = await api("/api/hados"); renderHados(); endLoad($("hados-body")); }
   catch(e){
     if(e.status === 503) hadosWaiting("Waiting on provisioning", "The HADOS section store is not provisioned yet: migration 010 (hados_section_state) has not run in the shared Supabase project. Hayden runs it in the SQL Editor; the section lights up on the next refresh after that. Nothing is shown until then, because figures are never invented.");
     else hadosWaiting("HADOS did not load", "The section could not be read (" + (e.message || "error") + "). The lane's records are unaffected; try again from the gate.");
@@ -6400,8 +6477,8 @@ function renderTwin(){
 }
 async function loadTwin(){
   if(demoMode){ twinData = DEMO_TWIN; renderTwin(); return; }
-  $("twin-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
-  try{ twinData = await api("/api/twin"); renderTwin(); }
+  beginLoad($("twin-body"));
+  try{ twinData = await api("/api/twin"); renderTwin(); endLoad($("twin-body")); }
   catch(e){
     if(e.status === 503 && e.body && e.body.error === "twin_not_provisioned"){
       $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Waiting on provisioning</h3><p class="muted">The twin store is not provisioned yet: migration 015 (the twin mirror tables) has not run in the shared Supabase project. It is staged ready to run in the admin console build; the module lights up after it lands and the first sync posts. Nothing is shown until then, because figures are never invented.</p></div>`;
@@ -6417,6 +6494,7 @@ function twinEditorFields(editorEl){
 }
 async function twinPostEdit(payload, okText){
   if(demoMode){ twinMsg("Demo mode: edits are off. Sign in to work the real console."); return; }
+  twinMsg("Queuing the edit…");
   try{
     await apiPost("/api/twin/edit", payload);
     twinMsg(okText);
@@ -6430,6 +6508,7 @@ document.addEventListener("click", (ev) => {
   const action = btn.dataset.action, id = btn.dataset.id;
   if(action === "sync-now"){
     if(demoMode){ twinMsg("Demo mode: sync is off. Sign in to work the real console."); return; }
+    twinMsg("Requesting the sync…");
     apiPost("/api/twin/sync-now", {}).then(() => { twinMsg("Sync requested. It lands on the sync's next pass."); return api("/api/twin"); }).then((b) => { twinData = b; renderTwin(); }).catch(() => twinMsg("The sync request did not land. Try again in a moment."));
   }
   if(action === "search"){ twinSearch = ($("twin-f-search") || {}).value || ""; renderTwin(); }
@@ -6789,13 +6868,23 @@ async function clipReload(area){
 }
 async function clipPost(path, body, areas){
   if(clipDemoGuard()) return;
-  clipNotice("");
+  /* GUI plan S-1: the write acknowledges in place at once (a
+     Saving notice and the busy veil over the console body).
+     On refusal the pre-write render stays exactly as it was,
+     which is the rollback; nothing optimistic is ever shown
+     as recorded. */
+  clipNotice("Saving…");
+  const bodyEl = $("clip-body");
+  if(bodyEl){ bodyEl.classList.add("refreshing"); if(bodyEl.setAttribute) bodyEl.setAttribute("aria-busy", "true"); }
   try{
     await apiPost(path, body);
     for(const a of areas) await clipReload(a);
+    clipNotice("");
   }catch(e){
     const detail = (e.body && (e.body.detail || e.body.error)) || ("request failed (" + (e.status || "?") + ")");
     clipNotice("That did not go through: " + detail);
+  }finally{
+    if(bodyEl){ bodyEl.classList.remove("refreshing"); if(bodyEl.removeAttribute) bodyEl.removeAttribute("aria-busy"); }
   }
 }
 /* The side tab navigator: the rail is static markup in the
