@@ -183,6 +183,7 @@
   @media (prefers-reduced-motion: reduce){.skel-bar{animation:none}}
   .refreshing{opacity:.55;transition:opacity .18s var(--ease)}
   .load-note{margin:2px 0 0}
+  .card.sel{border-color:var(--accent)}
   .fdot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
   .fdot.live{background:var(--ok);animation:fpulse 2s ease-in-out infinite}
   .fdot.stale{background:var(--warn)}
@@ -508,12 +509,14 @@
         <option value="asset_foundry">Asset Foundry</option>
       </select>
     </div>
+    <div class="fresh" id="dir-fresh" style="margin:0 0 8px"></div>
     <div class="card" id="dir-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Engines -->
   <section id="view-engines" class="hidden">
     <h2>Engines</h2>
+    <div class="fresh" id="eng-fresh" style="margin:0 0 8px"></div>
     <div id="engine-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
@@ -535,6 +538,7 @@
         <option value="tool">Tools and services</option>
       </select>
     </div>
+    <div class="fresh" id="con-fresh" style="margin:0 0 8px"></div>
     <div id="con-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <p class="error hidden" id="con-notice" role="alert" style="color:var(--warn);margin:0 0 12px"></p>
     <div class="card">
@@ -556,6 +560,7 @@
   <!-- Webapps: live previews of the other HaydenWorks webapps -->
   <section id="view-webapps" class="hidden">
     <h2>Webapps</h2>
+    <div class="fresh" id="webapps-fresh" style="margin:0 0 8px"></div>
     <div id="webapps-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="error" id="webapps-notice" role="alert" style="color:var(--warn)"></div>
   </section>
@@ -564,6 +569,7 @@
   <section id="view-approvals" class="hidden">
     <h2>Approvals</h2>
     <div class="card" id="appr-coverage"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div class="fresh" id="appr-fresh" style="margin:0 0 8px"></div>
     <div id="appr-body"></div>
     <div class="error" id="appr-msg" role="alert"></div>
   </section>
@@ -636,6 +642,7 @@
           <option value="all">All statuses</option>
         </select>
       </div>
+      <div class="fresh" id="op-fresh" style="margin:0 0 8px"></div>
       <div class="card" id="op-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     </div>
     <div id="op-detail" class="hidden"></div>
@@ -3190,12 +3197,12 @@ function renderDirectory(){
       <div class="meta">${e.entitlementStatus ? "Entitlement: " + e.entitlementStatus : ""}${e.memberCount != null ? " · Members: " + e.memberCount : ""}${e.note ? "<br>" + e.note : ""}</div></div>
       <a class="btn ghost small" href="${e.url}" target="_blank" rel="noopener">Open</a>
     </div>`).join("")
-    : '<p class="muted">No entries match your search.</p>';
+    : '<p class="muted">No entries match that search. The directory lists Client Hubs with an active entitlement and the headquarters in digital contract scope. Clear the search, or set the type filter to All types, to see everything on record.</p>';
 }
 async function loadDirectory(){
-  if(directoryData){ renderDirectory(); return; }
+  if(directoryData){ renderDirectory(); loadStamp("dir", $("dir-fresh"), dirLoadedAt); return; }
   beginLoad($("dir-list"));
-  try{ directoryData = await api("/api/directory"); renderDirectory(); }
+  try{ directoryData = await api("/api/directory"); dirLoadedAt = Date.now(); renderDirectory(); loadStamp("dir", $("dir-fresh"), dirLoadedAt); }
   catch{ $("dir-list").innerHTML = '<p class="muted">The directory could not load. Try again in a moment.</p>'; }
   endLoad($("dir-list"));
 }
@@ -3401,7 +3408,9 @@ async function loadEngines(){
   try{
     const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
     enginesData = b;
+    enginesLoadedAt = Date.now();
     renderEngines();
+    loadStamp("eng", $("eng-fresh"), enginesLoadedAt);
     if(previewCode && engineByCode(previewCode)) loadPreviewLedger();
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
   endLoad($("engine-list"));
@@ -3425,7 +3434,7 @@ function renderEngines(){
       <ul class="legs">${e.legs.map((l) => `<li>${l.name}<span class="tag">${legStateWord(l)}</span>${buildTagHtml(l)}${ladderHtml(l.level, l.label, l.derived)}</li>`).join("")}</ul>
       ${previewCode === e.code ? `<div id="pv-host"></div>` : ""}
     </div>`).join("")
-    : '<div class="card"><p class="muted">No engines are on record yet.</p></div>';
+    : '<div class="card"><p class="muted" style="margin:0">No engines are on record yet. Engines appear here when they are seeded in the shared project by the AI Engine lane; this console reads them and never creates them. If engines should already exist, System status shows what the platform can read.</p></div>';
   document.querySelectorAll(".pv-toggle").forEach((btn) => btn.addEventListener("click", () => {
     const code = btn.dataset.code;
     if(previewCode === code){ previewCode = null; renderEngines(); return; }
@@ -3564,7 +3573,7 @@ function renderPvLedger(){
       <div class="meta">${c.optimistic ? "Sending now · waiting for the console to confirm" : "Issued by " + (c.issuedBy || "unknown") + (c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : "")}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
       <div style="margin-top:6px">${c.optimistic ? '<span class="tag" style="color:var(--pending);border-color:var(--pending)">Sending…</span>' : cmdStatusHtml(c)}</div></div>
     </div>`).join("")
-    : '<p class="muted">No commands yet for this engine.</p>');
+    : '<p class="muted">No commands yet for this engine. Commands issued from the composer above land here with their delivery steps, so this ledger is the record of what was actually sent.</p>');
 }
 async function loadPreviewLedger(){
   if(!previewCode) return;
@@ -3701,7 +3710,9 @@ async function refreshEngines(){
   try{
     const b = await api("/api/engines");
     enginesData = b;
+    enginesLoadedAt = Date.now();
     renderEngines();
+    loadStamp("eng", $("eng-fresh"), enginesLoadedAt);
   }catch{ /* keep the last good render */ }
 }
 /* The reset second chance. Opening the popup writes nothing;
@@ -3918,9 +3929,9 @@ function renderInsights(b){
   }
   const seriesMax = Math.max(1, ...(b.engines || []).flatMap((e) => (e.series && e.series.days) || []));
   for(const e of b.engines){
-    parts.push(`<div class="card">
+    parts.push(`<div class="card${previewCode && e.code === previewCode ? " sel" : ""}">
       <div class="row" style="border:none;padding:0">
-        <div><strong>${e.name}</strong><span class="tag mono">${e.code}</span>
+        <div><strong>${e.name}</strong><span class="tag mono">${e.code}</span>${previewCode && e.code === previewCode ? '<span class="tag" style="color:var(--accent);border-color:var(--accent)">Selected in Engines</span>' : ""}
         ${e.headlineLabel ? ladderHtml(e.headlineLevel, e.headlineLabel, false) : ""}</div>
       </div>
       <p class="meta" style="margin:8px 0 0">${e.legCount} legs · states: ${stateText(e.stateCounts)}${e.eventsToday != null ? ` · events today: ${e.eventsToday}` : ""}</p>
@@ -4039,16 +4050,16 @@ function renderConnections(){
     }
     if(cards.length) html += `<h3 class="mlabel-h" style="margin:18px 0 10px">${sec.label}</h3>` + cards.join("");
   }
-  if(!html.includes('class="card"')) html += '<div class="card"><p class="muted">Nothing in this part of the catalog yet.</p></div>';
+  if(!html.includes('class="card"')) html += '<div class="card"><p class="muted">Nothing in this part of the catalog yet. The catalog lists every potential connection under Standard 11 and is read here, not edited; entries appear as the platform records them.</p></div>';
   $("con-body").innerHTML = html;
   if(demoMode) document.querySelectorAll(".con-demo-link").forEach((el) => el.addEventListener("click", () => {
     const n = $("con-notice"); n.textContent = "Demo mode: links are off. Sign in to work the real console."; n.classList.remove("hidden");
   }));
 }
 async function loadConnections(){
-  if(demoMode){ connectionsData = DEMO_CONNECTIONS; renderConnections(); return; }
+  if(demoMode){ connectionsData = DEMO_CONNECTIONS; conLoadedAt = Date.now(); renderConnections(); loadStamp("con", $("con-fresh"), conLoadedAt); return; }
   beginLoad($("con-body"));
-  try{ connectionsData = await api("/api/connections"); renderConnections(); }
+  try{ connectionsData = await api("/api/connections"); conLoadedAt = Date.now(); renderConnections(); loadStamp("con", $("con-fresh"), conLoadedAt); }
   catch{ $("con-body").innerHTML = '<div class="card"><p class="muted">Connections could not load. Try again in a moment.</p></div>'; }
   endLoad($("con-body"));
 }
@@ -4184,7 +4195,9 @@ async function loadWebapps(){
       { app: "client-hub", state: "operational", headline: "Demo data: sample systems operational." },
       { app: "affiliate-hub", state: "operational", headline: "Demo data: sample systems operational." },
     ] };
+    webappsLoadedAt = Date.now();
     renderWebapps(webappCards(DEMO_DIRECTORY, DEMO_ENGINES, demoIns));
+    loadStamp("webapps", $("webapps-fresh"), webappsLoadedAt);
     return;
   }
   beginLoad($("webapps-list"));
@@ -4194,7 +4207,9 @@ async function loadWebapps(){
     const insP = insightsData ? Promise.resolve(insightsData)
       : api("/api/insights").then((b) => { insightsData = b; return b; });
     const [dir, engBody, ins] = await Promise.all([dirP, api("/api/engines"), insP]);
+    webappsLoadedAt = Date.now();
     renderWebapps(webappCards(dir, engBody, ins));
+    loadStamp("webapps", $("webapps-fresh"), webappsLoadedAt);
   }catch{ $("webapps-list").innerHTML = '<div class="card"><p class="muted">The webapp previews could not load. Try again in a moment.</p></div>'; }
   endLoad($("webapps-list"));
 }
@@ -4217,7 +4232,7 @@ function renderApprovals(b){
   $("appr-body").innerHTML = b.items.length ? b.items.map((i) => `
     <div class="card">
       <div class="row" style="border:none;padding:0">
-        <div><strong>${i.title}</strong><span class="tag">${APPR_KIND[i.kind] || i.kind}</span>${i.engineCode ? `<span class="tag mono">${i.engineCode}</span>` : ""}
+        <div><strong>${i.title}</strong><span class="tag">${APPR_KIND[i.kind] || i.kind}</span>${i.engineCode ? `<span class="tag mono">${i.engineCode}</span>` : ""}${previewCode && i.engineCode && i.engineCode === previewCode ? '<span class="tag" style="color:var(--accent);border-color:var(--accent)">Selected in Engines</span>' : ""}
         <div class="meta">${i.legName ? i.legName + " · " : ""}${i.by ? "By " + i.by + " · " : ""}${i.at ? fmtWhen(i.at) : ""}${i.ageSeconds != null ? " · " + fmtAge(i.ageSeconds) + " so far" : ""}${i.detail ? "<br>" + i.detail : ""}</div></div>
         ${i.action === "resume"
           ? (demoMode
@@ -4260,10 +4275,10 @@ function renderApprovals(b){
   }));
 }
 async function loadApprovals(){
-  if(demoMode){ renderApprovals(DEMO_APPROVALS_INBOX); return; }
+  if(demoMode){ apprLoadedAt = Date.now(); renderApprovals(DEMO_APPROVALS_INBOX); loadStamp("appr", $("appr-fresh"), apprLoadedAt); return; }
   beginLoad($("appr-coverage"));
   beginLoad($("appr-body"));
-  try{ approvalsData = await api("/api/approvals"); renderApprovals(approvalsData); }
+  try{ approvalsData = await api("/api/approvals"); apprLoadedAt = Date.now(); renderApprovals(approvalsData); loadStamp("appr", $("appr-fresh"), apprLoadedAt); }
   catch{ $("appr-body").innerHTML = '<div class="card"><p class="muted">Approvals could not load. Try again in a moment.</p></div>'; }
   endLoad($("appr-coverage"));
   endLoad($("appr-body"));
@@ -4289,7 +4304,7 @@ function renderFloorFeed(){
       <div><strong style="font-weight:600">${e.summary || "(no summary recorded)"}</strong></div>
       <div class="meta">${e.tenantName ? e.tenantName + " · " : ""}${e.eventType ? e.eventType + " · " : ""}${e.actorLabel ? e.actorLabel + " · " : ""}${fmtWhen(e.at)}${e.visibility && e.visibility !== "admin_only" ? " · " + e.visibility : ""}</div>
     </div>`).join("")
-    : '<div class="card"><p class="muted" style="margin:0">No events match this filter.</p></div>');
+    : '<div class="card"><p class="muted" style="margin:0">No events match this filter. The Floor Feed shows the internal operator events loaded for this view; choose All event types above, or wait for the next refresh, to see more.</p></div>');
   const newest = b.events.length ? Date.parse(b.events[0].at) : null;
   Fresh.set("ff", $("ff-fresh"), {
     ts: ffLoadedAt || 0, cadence: 75000, demo: demoMode,
@@ -4464,7 +4479,7 @@ function renderOperatorReview(){
       <div class="meta">${escHtml([s.email, s.phone].filter(Boolean).join(" · "))}${s.email || s.phone ? " · " : ""}${fmtWhen(s.at)}${s.intentPath ? " · " + escHtml(s.intentPath) : ""}${s.status ? " · Status: " + escHtml(s.status) : ""}</div>
       ${s.packageOutline ? `<div class="meta">${escHtml(s.packageOutline)}</div>` : ""}</div>
       <button type="button" class="btn ghost small" data-op-open="${escHtml(s.id)}">Review</button>
-    </div>`).join("") : '<p class="muted">No submissions match this filter.</p>')
+    </div>`).join("") : '<p class="muted">No submissions match this filter. Set the band and status filters to All to see every submission on record.</p>')
     : '<p class="muted">No submissions yet. When a prospect completes the funnel, their submission lands here.</p>';
   document.querySelectorAll("[data-op-open]").forEach((btn) => btn.addEventListener("click", () => openSubmission(btn.dataset.opOpen)));
 }
@@ -4497,7 +4512,7 @@ function openSubmission(id){
 async function loadOperatorReview(){
   if(demoMode){ operatorData = DEMO_SUBMISSIONS; renderOperatorReview(); return; }
   beginLoad($("op-list"));
-  try{ operatorData = await api("/api/operator-review"); renderOperatorReview(); }
+  try{ operatorData = await api("/api/operator-review"); opLoadedAt = Date.now(); renderOperatorReview(); loadStamp("op", $("op-fresh"), opLoadedAt); }
   catch(e){
     $("op-detail").classList.add("hidden");
     $("op-list-wrap").classList.remove("hidden");
@@ -4545,6 +4560,22 @@ function relAge(ms){
   const h = Math.floor(m / 60);
   if(h < 48) return h + "h";
   return Math.floor(h / 24) + "d";
+}
+/* GUI plan S-9 (ADMIN-0018): the views that load on open
+   carry the same freshness stamp shape as Insights and the
+   Floor Feed, fed by the moment their data actually loaded.
+   These views do not poll, and the stamp says so; in demo the
+   registry renders its sample-data line instead. */
+let dirLoadedAt = null, enginesLoadedAt = null, conLoadedAt = null, apprLoadedAt = null, webappsLoadedAt = null, opLoadedAt = null;
+function loadStamp(key, el, ts){
+  if(!el) return;
+  el.innerHTML = '<span class="fdot"></span><span class="ftext"></span>';
+  Fresh.set(key, el, {
+    ts: ts || Date.now(), cadence: 15 * 60 * 1000, demo: demoMode,
+    text: (state, rel) => state === "live"
+      ? `Loaded ${rel} ago · this view loads when you open it and does not poll`
+      : `Loaded ${rel} ago · reopen the view to load it again`,
+  });
 }
 const Fresh = {
   items: {}, timer: null,
@@ -8215,7 +8246,7 @@ function renderPalette(){
     if(it.group !== lastGroup){ html += `<div class="pal-group mlabel">${it.group}</div>`; lastGroup = it.group; }
     html += `<div class="pal-item${i === palActive ? " on" : ""}" role="option" id="pal-item-${i}" data-i="${i}" aria-selected="${i === palActive ? "true" : "false"}"><span>${palHighlight(it.label, q)}</span><span class="pal-meta">${it.meta}</span></div>`;
   });
-  $("palette-list").innerHTML = html || '<div class="pal-empty">Nothing in the console matches that yet.</div>';
+  $("palette-list").innerHTML = html || '<div class="pal-empty">Nothing in the console matches that yet. The palette searches views, directory entries, engines, connections and actions. Try fewer letters, or a different part of the name.</div>';
   const pin = $("palette-input");
   if(pin.setAttribute) pin.setAttribute("aria-activedescendant", palItems.length ? "pal-item-" + palActive : "");
   $("palette-list").querySelectorAll(".pal-item").forEach((el) => {
