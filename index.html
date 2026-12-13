@@ -150,7 +150,24 @@
      verdict line. Each feed names its source in its footer and
      degrades alone; a feed with no reachable source says what is
      missing instead of listing invented entries. */
-  .feeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:0 0 12px}
+  .feeds{margin:0 0 12px}
+  /* Crash Board segmentation (ADMIN-0008, Hayden's proposal and
+     ship order Dec 12, 2026): the board is ordered by decision
+     value. The verdict line and the Waiting on you summary stay
+     pinned at the top; then Decide, Operate, Recent, and
+     Reference. Recent is one activity area switched by a single
+     dropdown; Reference starts collapsed. */
+  .cb-sec{margin:22px 0 0}
+  .cb-sec-head{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+  .cb-sec-head .mlabel{font-size:13px}
+  .cb-pin{margin:0 0 2px}
+  .cb-wait{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:12px 16px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+  .cb-wait:hover{background:var(--hover)}
+  .cb-wait .cb-wait-num{font-size:22px;font-weight:600;line-height:1.2}
+  .cb-wait .cb-wait-line{color:var(--muted);font-size:13.5px}
+  .cb-feedbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+  .cb-feedbar select{width:auto;min-width:220px}
+  .cb-feedpanel .crash{margin:0}
   .feed{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:14px 16px}
   .feed ul{list-style:none;margin:6px 0 0;padding:0}
   .feed li{padding:6px 0;border-top:1px solid var(--border)}
@@ -3741,6 +3758,30 @@ function crashWaiting(appr){
   lines.push("As of " + fmtWhen(appr.asOf));
   return crashCard("approvals", "Waiting on you", appr.items.length, lines);
 }
+/* The pinned Waiting on you summary (ADMIN-0008 segmentation): a
+   slim strip under the verdict line carrying the count and the
+   longest wait. The full detail card lives in Decide below. */
+function crashWaitingSummary(appr){
+  if(!appr) return `<a href="#" class="cb-wait" data-crash="approvals"><span class="mlabel">Waiting on you</span><span class="cb-wait-line">Approvals could not load this time.</span></a>`;
+  const top = appr.items[0];
+  const line = appr.items.length
+    ? `Longest waiting: ${top.title}${top.ageSeconds != null ? " · " + fmtAge(top.ageSeconds) + " so far" : ""} · as of ${fmtWhen(appr.asOf)}`
+    : "Nothing is waiting from the sources the inbox covers.";
+  return `<a href="#" class="cb-wait" data-crash="approvals"><span class="mlabel">Waiting on you</span><span class="cb-wait-num">${appr.items.length}</span><span class="cb-wait-line">${line}</span></a>`;
+}
+/* Decide detail: blocked and failed commands, filtered from the
+   same approvals items the Waiting count already covers. No new
+   source; a command that is neither blocked nor failed is not
+   listed here. */
+function crashBlockedFailed(appr){
+  if(!appr) return crashCard("approvals", "Blocked and failed commands", null, ["Approvals could not load this time."]);
+  const cmds = appr.items.filter((i) => i.kind === "blocked_command" || i.kind === "failed_command");
+  if(!cmds.length) return crashCard("approvals", "Blocked and failed commands", 0, ["No commands are blocked or failed right now.", "As of " + fmtWhen(appr.asOf)]);
+  const lines = cmds.slice(0, 3).map((i) => `${i.engineName || i.engineCode || "Engine"}: ${i.title}`);
+  if(cmds.length > 3) lines.push(`Plus ${cmds.length - 3} more in Approvals.`);
+  lines.push("As of " + fmtWhen(appr.asOf));
+  return crashCard("approvals", "Blocked and failed commands", cmds.length, lines);
+}
 function crashInMotion(ins){
   if(!ins) return crashCard("insights", "In motion", null, ["Engine activity could not load this time."]);
   const c = ins.collective;
@@ -3890,9 +3931,26 @@ function feedMilestones(f){
   if(f.due && !f.due.available) body += `<span class="fi-note">Most due: ${escHtml(f.due.note)}</span>`;
   return feedCol("Client milestones", body, "Source: Client Hub journey journal (milestones marked delivered in the hubs, plus delivery queue bumps). Each item opens that client's hub.");
 }
+/* Recent (ADMIN-0008 segmentation): the four feeds plus Latest
+   activity are one activity area. Every panel renders on every
+   load, so a degraded source keeps its honest line; the single
+   dropdown chooses which panel is visible, and the choice
+   survives the board's minute-by-minute soft refreshes. */
+let crashFeedSel = "outreach";
+let crashRefOpen = false;
+function feedPanel(key, colHtml){
+  return `<div class="cb-feedpanel${crashFeedSel === key ? "" : " hidden"}" data-feedpanel="${key}">${colHtml}</div>`;
+}
+function crashFeedBar(){
+  const opts = [["outreach", "Recent outreach"], ["onboards", "Recent onboards"], ["launches", "Recent launches"], ["milestones", "Client milestones"], ["activity", "Latest activity"]];
+  return `<div class="cb-feedbar"><label class="mlabel" for="cb-feed-select">Show</label><select id="cb-feed-select" aria-label="Choose which activity list to show">${opts.map(([v, l]) => `<option value="${v}"${crashFeedSel === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>`;
+}
 function feedsHtml(feeds){
   const f = feeds && feeds.feeds ? feeds.feeds : null;
-  return `<div class="feeds">${feedOutreach(f ? f.outreach : null)}${feedOnboards(f ? f.onboards : null)}${feedLaunches(f ? f.launches : null)}${feedMilestones(f ? f.milestones : null)}</div>`;
+  return feedPanel("outreach", feedOutreach(f ? f.outreach : null))
+    + feedPanel("onboards", feedOnboards(f ? f.onboards : null))
+    + feedPanel("launches", feedLaunches(f ? f.launches : null))
+    + feedPanel("milestones", feedMilestones(f ? f.milestones : null));
 }
 /* The verdict line: one dominant sentence composed from the same
    payloads as the cards, critical first, then attention, then
@@ -3938,10 +3996,14 @@ let boardLoadedAt = null;
 function renderCrashBoard(d){
   $("crash-board").innerHTML =
     verdictHtml(d)
+    + `<div class="cb-pin">${crashWaitingSummary(d.approvals)}</div>`
+    + `<section class="cb-sec" data-cbsec="decide"><div class="cb-sec-head"><span class="mlabel">Decide</span></div><div class="crash">${crashWaiting(d.approvals)}${crashBlockedFailed(d.approvals)}${crashAttention(d.insights)}</div></section>`
+    + `<section class="cb-sec" data-cbsec="operate"><div class="cb-sec-head"><span class="mlabel">Operate</span></div><div class="crash">${crashInMotion(d.insights)}${crashSystem(d.system)}</div></section>`
+    + `<section class="cb-sec" data-cbsec="recent"><div class="cb-sec-head"><span class="mlabel">Recent</span></div>${crashFeedBar()}<div class="feeds">`
     + feedsHtml(d.feeds)
-    + `<div class="crash">${crashWaiting(d.approvals)}${crashInMotion(d.insights)}</div>`
-    + `<div class="crash">${crashAttention(d.insights)}${crashSystem(d.system)}${crashConnections(d.connections)}</div>`
-    + `<div class="crash sub">${crashDirectory(d.directory)}${crashActivity(d.floor)}</div>`;
+    + feedPanel("activity", `<div class="crash sub" style="margin:0">${crashActivity(d.floor)}</div>`)
+    + `</div></section>`
+    + `<section class="cb-sec" data-cbsec="reference"><div class="cb-sec-head"><span class="mlabel">Reference</span><button type="button" class="btn ghost small" data-crashref aria-expanded="${crashRefOpen}">${crashRefOpen ? "Hide" : "Show"}</button></div><div class="cb-ref-body${crashRefOpen ? "" : " hidden"}"><div class="crash sub" style="margin:0">${crashDirectory(d.directory)}${crashConnections(d.connections)}</div></div></section>`;
   Fresh.set("board", $("crash-fresh"), {
     ts: boardLoadedAt || 0, cadence: 75000, demo: demoMode,
     text: (state, rel) => boardLoadedAt == null ? "The board has not loaded yet."
@@ -3976,6 +4038,16 @@ async function loadCrashBoard(soft){
 }
 
 $("crash-board").addEventListener("click", (ev) => {
+  const rt = ev.target.closest("[data-crashref]");
+  if(rt){
+    ev.preventDefault();
+    crashRefOpen = !crashRefOpen;
+    const body = $("crash-board").querySelector(".cb-ref-body");
+    if(body) body.classList.toggle("hidden", !crashRefOpen);
+    rt.setAttribute("aria-expanded", String(crashRefOpen));
+    rt.textContent = crashRefOpen ? "Hide" : "Show";
+    return;
+  }
   const f = ev.target.closest("[data-feednav]");
   if(f){
     ev.preventDefault();
@@ -3986,6 +4058,13 @@ $("crash-board").addEventListener("click", (ev) => {
   if(!a) return;
   ev.preventDefault();
   navTo(a.dataset.crash);
+});
+$("crash-board").addEventListener("change", (ev) => {
+  const s = ev.target.closest("#cb-feed-select");
+  if(!s) return;
+  crashFeedSel = s.value;
+  for(const p of $("crash-board").querySelectorAll("[data-feedpanel]"))
+    p.classList.toggle("hidden", p.dataset.feedpanel !== crashFeedSel);
 });
 /* ---- HaydenWorks Quarter: 3D voxel navigator (ADMIN-0003) ----
    Hayden rulings, Dec 10, 2026: the Quarter renders as a 3D voxel scene
