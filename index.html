@@ -6,24 +6,6 @@
 <title>HaydenWorks Admin</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" id="meta-theme-color" content="#08090a">
-<script data-hw-prepaint="1">
-/* GUI update plan S-3 (ADMIN-0018, RES-0001 Mechanic 8): the
-   theme applies before first paint. This runs in the head and
-   reads only the device cache the Settings control writes; the
-   profile value still re-applies at sign-in. It is deliberately
-   not a bare script tag: the main script below stays the file's
-   one bare script block. */
-(function(){try{
-  var c=localStorage.getItem("hw_admin_theme_choice");
-  if(c!=="light"&&c!=="dark"&&c!=="system")c="system";
-  var light=c==="light"||(c==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);
-  var r=document.documentElement;
-  r.setAttribute("data-theme",light?"light":"dark");
-  r.setAttribute("data-theme-choice",c);
-  var m=document.getElementById("meta-theme-color");
-  if(m)m.setAttribute("content",light?"#f3f3f0":"#08090a");
-}catch(e){}})();
-</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -51,29 +33,8 @@
     --orb-stage:#04060c; --panel2:var(--elevated); --line:var(--border); --critical:var(--bad);
     --ok:#73bf69; --warn:#fade2a; --bad:#f2495c; --pending:#5794f2;
     --ladder-orange:#ff8a00;
-    --radius:10px; --radius-panel:14px;
+    --radius:6px; --radius-panel:10px;
     --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
-    /* Standard 9 sizing tokens (GUI plan S-7, RES-0001 Mechanic 5):
-       the canonical names and agreed values from the Client Hub
-       lane's published set (CANONICAL-UI-STANDARDS, Standard 9
-       v1): the spacing scale, card pad 18, card gap 14, and the
-       type roles both source apps ship. --radius (10, fields and
-       buttons) and --radius-panel (14, cards) above carry the
-       published radius values under this console's token names.
-       Tokens the published set marks CONTESTED stay at this
-       console's shipped values until Hayden rules, named here
-       rather than left as literals: the popup geometry behind
-       the Standard 5 panel, tile padding, and the section-head
-       size (this console's --font-h2 20). Roles the published
-       set does not carry keep the console's values as named
-       tokens: --font-lead 17, --font-display 27, --font-bignum
-       28, --font-h1 24, --font-sm 14, --font-micro 10. */
-    --space-1:4px; --space-2:6px; --space-3:8px; --space-4:10px; --space-5:12px;
-    --space-6:14px; --space-7:16px; --space-8:18px; --space-9:20px; --space-10:24px;
-    --card-pad:18px; --card-gap:14px;
-    --font-base:16px; --font-row:15px; --font-note:13px; --font-meta:12px; --font-eyebrow:11px;
-    --font-title:22px; --font-lead:17px; --font-display:27px; --font-bignum:28px;
-    --font-h1:24px; --font-h2:20px; --font-sm:14px; --font-micro:10px;
     --ease:cubic-bezier(.25,.8,.35,1);
     /* Chart tokens (ADMIN-0012, chart and graph research pass):
        the report's token starter, aligned to the premium tokens
@@ -132,19 +93,19 @@
     font-feature-settings:"cv01","ss03";font-variant-numeric:tabular-nums;
     background:var(--bg);color:var(--text)}
   ::selection{background:rgba(242,160,7,.35)}
-  main{max-width:880px;margin:0 auto;padding:var(--space-10) var(--space-8) 120px}
-  h1{font-size:var(--font-h1);font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
-  h2{font-size:var(--font-h2);font-weight:600;letter-spacing:-.015em;margin:0 0 12px}
+  main{max-width:880px;margin:0 auto;padding:24px 18px 120px}
+  h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+  h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 12px}
   strong{font-weight:600}
   .muted{color:var(--muted)}
-  .meta{color:var(--muted);font-size:var(--font-note)}
-  .mlabel{font-size:var(--font-eyebrow);font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-  .mlabel-h{font-size:var(--font-eyebrow);font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--card-pad);margin:0 0 var(--card-gap)}
-  label{display:block;font-size:var(--font-note);color:var(--muted);margin:12px 0 6px}
+  .meta{color:var(--muted);font-size:13px}
+  .mlabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .mlabel-h{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;margin:0 0 12px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
   input[type=email],input[type=password],input[type=text],select,textarea{
-    width:100%;padding:var(--space-5);border-radius:var(--radius);border:1px solid var(--border);
-    background:var(--surface2);color:var(--text);font-size:var(--font-base);font-family:inherit}
+    width:100%;padding:12px;border-radius:var(--radius);border:1px solid var(--border);
+    background:var(--surface2);color:var(--text);font-size:16px;font-family:inherit}
   input:focus,select:focus,textarea:focus{border-color:var(--accent-hover);outline:none}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   textarea{min-height:90px}
@@ -152,22 +113,22 @@
   .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);
     background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;padding:6px}
   .btn{display:inline-block;background:var(--accent-fill);color:var(--accent-text);border:none;border-radius:var(--radius);
-    padding:var(--space-5) var(--space-7);font-size:var(--font-row);font-weight:600;cursor:pointer;text-decoration:none;
+    padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;
     transition:background-color .18s var(--ease)}
   .btn:hover{background:var(--accent-fill-hover)}
   .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
   .btn.ghost:hover{background:var(--hover)}
-  .btn.small{padding:var(--space-3) var(--space-5);font-size:var(--font-note)}
-  .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--card-gap);margin-top:var(--space-7)}
+  .btn.small{padding:8px 12px;font-size:13px}
+  .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
   .gate a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
-    padding:var(--space-9);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+    padding:20px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
   .gate a:hover{background:var(--hover)}
-  .gate a strong{display:block;font-size:var(--font-lead);margin-bottom:var(--space-2)}
-  .gate a span{color:var(--muted);font-size:var(--font-sm)}
+  .gate a strong{display:block;font-size:17px;margin-bottom:6px}
+  .gate a span{color:var(--muted);font-size:14px}
   /* Crash Board, verdict first: one dominant verdict line, then the
      in-motion row, then exceptions, then the subordinate highlights. */
   .verdict{padding:8px 2px 4px}
-  .verdict-line{font-size:var(--font-display);font-weight:600;letter-spacing:-.02em;line-height:1.3}
+  .verdict-line{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
   .verdict-line .v-bad{color:var(--bad)}
   .verdict-line .v-warn{color:var(--warn)}
   .twin-editor{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
@@ -177,15 +138,15 @@
   .fdot.stale{background:var(--warn)}
   .fdot.old{background:var(--bad)}
   @keyframes fpulse{0%,100%{opacity:1}50%{opacity:.3}}
-  .crash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:var(--card-gap);margin:0 0 var(--card-gap)}
+  .crash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:0 0 12px}
   .crash a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
-    padding:var(--card-pad);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+    padding:16px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
   .crash a:hover{background:var(--hover)}
   .crash .crash-title{display:block}
-  .crash .crash-num{display:block;font-size:var(--font-bignum);font-weight:600;line-height:1.2;margin:4px 0 2px}
+  .crash .crash-num{display:block;font-size:28px;font-weight:600;line-height:1.2;margin:4px 0 2px}
   .crash .crash-line{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
-  .crash.sub a{padding:var(--space-5) var(--space-7)}
-  .crash.sub .crash-num{font-size:var(--font-title)}
+  .crash.sub a{padding:12px 16px}
+  .crash.sub .crash-num{font-size:22px}
   /* Crash Board feeds (ADMIN-0015): four compact lists under the
      verdict line. Each feed names its source in its footer and
      degrades alone; a feed with no reachable source says what is
@@ -201,14 +162,14 @@
   .cb-sec-head{display:flex;align-items:center;gap:10px;margin:0 0 10px}
   .cb-sec-head .mlabel{font-size:13px}
   .cb-pin{margin:0 0 2px}
-  .cb-wait{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-5) var(--space-7);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+  .cb-wait{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:12px 16px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
   .cb-wait:hover{background:var(--hover)}
-  .cb-wait .cb-wait-num{font-size:var(--font-title);font-weight:600;line-height:1.2}
+  .cb-wait .cb-wait-num{font-size:22px;font-weight:600;line-height:1.2}
   .cb-wait .cb-wait-line{color:var(--muted);font-size:13.5px}
   .cb-feedbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
   .cb-feedbar select{width:auto;min-width:220px}
   .cb-feedpanel .crash{margin:0}
-  .feed{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-6) var(--space-7)}
+  .feed{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:14px 16px}
   .feed ul{list-style:none;margin:6px 0 0;padding:0}
   .feed li{padding:6px 0;border-top:1px solid var(--border)}
   .feed li:first-child{border-top:none}
@@ -220,10 +181,10 @@
   .feed .fi-src{display:block;color:var(--text-3);font-size:12px;line-height:1.45;margin-top:10px}
   .feed .fi-sub{margin-top:10px}
   .spark{display:block;margin-top:8px}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-5);padding:var(--space-5) 0;border-bottom:1px solid var(--border)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
   .row:last-child{border-bottom:none}
-  .row .meta{color:var(--muted);font-size:var(--font-note)}
-  .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px var(--space-3);font-size:var(--font-meta);color:var(--muted);margin-left:8px;white-space:nowrap}
+  .row .meta{color:var(--muted);font-size:13px}
+  .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
   .tag.mono{font-family:var(--mono);letter-spacing:.02em}
   .tag.build{color:var(--pending);border-color:var(--pending)}
   .tag.avail{color:var(--pending);border-color:var(--pending)}
@@ -241,7 +202,7 @@
     opacity:0;visibility:hidden;transition:opacity .18s var(--ease)}
   @media (hover:hover){.ladder-wrap:hover .ladder-meta{opacity:1;visibility:visible}}
   .ladder-wrap.show .ladder-meta{opacity:1;visibility:visible}
-  .toolbar{display:grid;grid-template-columns:1fr 200px;gap:var(--space-4);margin:0 0 var(--space-3)}
+  .toolbar{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:0 0 8px}
   /* Engine Controls merged into Engines (ADMIN-0002, Phase 29 shape):
      the emblem carousel, the status strip, LEG STATUS, the reset popup.
      The emblem state colors are the engine surface's own state palette,
@@ -265,7 +226,7 @@
   .cmd-emblem.st-stopped{opacity:.55}
   .cmd-emblem:disabled{opacity:.45;cursor:default}
   .cmd-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
-  .cmd-strip .lbl{font-size:var(--font-meta);color:var(--muted);margin-right:2px}
+  .cmd-strip .lbl{font-size:12px;color:var(--muted);margin-right:2px}
   .ls-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
   .ls-row:last-child{border-bottom:none}
   .ls-emblem{flex:none;width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
@@ -279,7 +240,7 @@
   .ls-emblem.st-paused{color:#56c8f5}
   .ls-emblem.st-stopped{opacity:.55}
   .ls-who{flex:1;min-width:0}
-  .ls-name{font-weight:600;font-size:var(--font-sm)}
+  .ls-name{font-weight:600;font-size:14px}
   .ls-state{color:var(--muted);font-size:12.5px;margin-top:2px}
   .ls-controls{display:flex;gap:8px;flex:none}
   .ls-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
@@ -290,15 +251,15 @@
   .ls-btn:disabled{opacity:.38;cursor:default}
   .ls-btn.reset{color:var(--warn)}
   .modal-wrap{position:fixed;inset:0;background:var(--scrim-strong);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
-  .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-9);max-width:440px;width:100%;
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:20px;max-width:440px;width:100%;
     box-shadow:var(--shadow-panel)}
-  .modal h3{margin:0 0 var(--space-3);font-size:var(--font-lead);font-weight:600}
+  .modal h3{margin:0 0 8px;font-size:17px;font-weight:600}
   @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
   /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
      Back sits bottom left so the two never cover each other. */
   .status-cluster{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:40}
   .status-cluster button{background:var(--surface2);color:var(--text);border:1px solid var(--border);
-    border-radius:999px;padding:var(--space-4) var(--space-5);font-size:var(--font-note);cursor:pointer;transition:background-color .18s var(--ease)}
+    border-radius:999px;padding:9px 13px;font-size:13px;cursor:pointer;transition:background-color .18s var(--ease)}
   .status-cluster button:hover{background:var(--hover)}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--text-3);margin-right:6px;vertical-align:middle}
   .dot.operational{background:var(--ok)} .dot.updates{background:var(--warn)} .dot.issue{background:var(--bad)}
@@ -306,7 +267,7 @@
      connection reads in the pending family, never the ok family. */
   .dot.pending{background:var(--pending)}
   .panel{position:fixed;right:14px;bottom:60px;width:min(360px,calc(100vw - 28px));z-index:41;
-    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--card-pad);max-height:70vh;overflow:auto;
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;max-height:70vh;overflow:auto;
     box-shadow:var(--shadow-popover)}
   .panel h3{margin:0 0 8px;font-size:13px;font-weight:600}
   /* Standard 6: floating Back / Close, reachable at every scroll depth.
@@ -315,10 +276,10 @@
     border:none;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;
     box-shadow:0 0 0 1px var(--border-strong)}
   .hidden{display:none !important}
-  .error{color:var(--bad);font-size:var(--font-sm);min-height:20px;margin-top:10px}
+  .error{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
   .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .legs{margin:8px 0 0;padding:0;list-style:none}
-  .legs li{padding:var(--space-3) 0;border-bottom:1px solid var(--border);font-size:var(--font-sm)}
+  .legs li{padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
   .legs li:last-child{border-bottom:none}
   /* Command palette (Cmd/Ctrl+K): the one overlay allowed blur and a
      real shadow, per the research; everything else stays flat. */
@@ -355,8 +316,8 @@
    active tab unmistakable (accent edge, raised surface, full
    text color). Narrow widths collapse to a slim icon rail. */
 .clip-layout{display:flex;gap:16px;align-items:flex-start}
-.clip-rail{position:sticky;top:12px;flex:none;width:196px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-panel)}
-.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius);color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.clip-rail{position:sticky;top:12px;flex:none;width:196px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:8px;color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .clip-tab svg{width:19px;height:19px;flex:none}
 .clip-tab:hover{color:var(--text);background:var(--elevated)}
 .clip-tab.on{color:var(--text);background:var(--elevated);border-color:var(--border-strong);border-left-color:var(--accent);font-weight:600}
@@ -371,12 +332,12 @@
    scheduled outlined), today marker, selected day ring. */
 .clip-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .clip-cal-pad{border:1px solid transparent;min-height:64px}
-.clip-cal-day{border:1px solid var(--border);border-radius:var(--radius);padding:6px;min-height:64px}
+.clip-cal-day{border:1px solid var(--border);border-radius:8px;padding:6px;min-height:64px}
 .clip-cal-day.today{border-color:var(--accent)}
 .clip-cal-day.sel{box-shadow:0 0 0 2px var(--border-strong) inset}
 .clip-cal-daynum{display:block;background:none;border:none;color:var(--text);font:inherit;font-weight:600;font-size:12px;padding:0 2px;cursor:pointer;text-align:left}
 .clip-cal-daynum:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.clip-cal-today{color:var(--accent);font-size:var(--font-micro);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.clip-cal-today{color:var(--accent);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .clip-ev{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 6px;border-radius:6px;font:inherit;font-size:11px;line-height:1.35;cursor:pointer;color:var(--text)}
 .clip-ev.posted{background:color-mix(in srgb, var(--ok) 26%, var(--elevated));border:1px solid color-mix(in srgb, var(--ok) 55%, transparent)}
 .clip-ev.scheduled{background:transparent;border:1.5px dashed color-mix(in srgb, var(--pending) 65%, transparent)}
@@ -5930,6 +5891,34 @@ function hadosMeter(label, have, want){
 function hadosWaiting(title, text){
   $("hados-body").innerHTML = `<div class="card"><h3 class="mlabel-h">${escHtml(title)}</h3><p class="muted">${escHtml(text)}</p></div>`;
 }
+/* S4 (HADOS lane RES-0001 GUI plan, Hub AIE-0014): the
+   ranked exception derivation, rendered identically in
+   Panels 3 and 4 from the snapshot the refresh derives.
+   Counts by type in rank order, then the single
+   highest-ranked open exception with deep links to the
+   board record and the engine view. Ranks and states are
+   words, never color alone. An empty list renders the
+   explicit no-open-exceptions line with its as-of, so a
+   broken feed cannot masquerade as a clear queue. */
+function hadosExceptionsHtml(b){
+  const s = b.snapshot || {};
+  const ex = s.exceptions || null;
+  let h = `<div class="mlabel" style="margin-top:12px">Exceptions, ranked by pipeline consequence${b.stale ? " · STALE, last good values" : ""}</div>`;
+  if(!ex){
+    h += `<p class="muted">No exception data rides this snapshot; it predates the exception derivation. Nothing is inferred from its absence; a refresh brings the derivation in.</p>`;
+    return h;
+  }
+  const counts = (ex.byType || []).map((t) => `${escHtml(t.id)} ${escHtml(t.label)}: ${t.count ?? 0}`).join(" · ");
+  h += `<p class="meta">Open exceptions: ${ex.total ?? 0}${counts ? " · " + counts : ""}</p>`;
+  const t = ex.top || null;
+  if(t){
+    h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>Highest ranked: <strong>${escHtml(t.type || "")} · ${escHtml(t.typeLabel || "")}</strong> · ${escHtml(t.candidateId || "")}, ${escHtml(t.name || "")}${t.since ? " · since " + escHtml(t.since) : ""}</span><span class="row"><a class="btn ghost small" href="${escHtml(t.boardUrl || "#")}" target="_blank" rel="noopener">Board record</a><a class="btn ghost small" href="${escHtml(t.engineUrl || "https://engine.haydenworks.us")}" target="_blank" rel="noopener">Engine view</a></span></div><div class="meta" style="margin:-2px 0 4px">Next: ${escHtml(t.nextAction || "")}${t.ageNote ? " " + escHtml(t.ageNote) : ""}</div>`;
+  } else {
+    h += `<p class="muted">No open exceptions, as of ${escHtml(b.generatedAt ? fmtWhen(b.generatedAt) : (ex.asOf || ""))}.</p>`;
+  }
+  h += hadosSrcLine(ex.source || "", ex.asOf);
+  return h;
+}
 function renderHados(){
   const b = hadosData; if(!b) return;
   const el = $("hados-body");
@@ -5960,16 +5949,16 @@ function renderHados(){
   for(const c of (by.candidates || [])){
     h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><a href="${escHtml(c.url || "#")}" target="_blank" rel="noopener">${escHtml(c.name || "")}</a> <span class="meta">${escHtml(c.id || "")} · Run ${c.run ?? ""}</span></span><span class="row">${hadosTag(c.status || "")}${(c.flags || []).map((f) => hadosTag(f, "var(--warn)")).join("")}</span></div><div class="meta" style="margin:-2px 0 4px">Qualification ${escHtml(c.qualification || "")} · Consent ${escHtml(c.consent || "")} · Proof of funds ${escHtml(c.proofOfFunds || "")} · County ${escHtml(c.county || "")}</div>`;
   }
-  h += `${hadosSrcLine(srcOf("board").label || "", srcOf("board").asOf)}</div>`;
+  h += `${hadosExceptionsHtml(b)}${hadosSrcLine(srcOf("board").label || "", srcOf("board").asOf)}</div>`;
   // Panel 4: outreach.
   const oc = s.outreach || {};
   h += `<div class="card"><h3 class="mlabel-h">Outreach, ${escHtml(oc.cycle || "")}</h3><p class="muted">Templates: ${(oc.templates || []).map(escHtml).join("; ")}</p><p class="meta">${escHtml(oc.draftsLine || "")}</p>`;
   for(const sd of (oc.sends || [])){
-    const color = sd.state === "sent-verified" ? "var(--ok)" : sd.state === "unconfirmed" ? "var(--warn)" : sd.state === "replied" ? "var(--ok)" : "var(--pending)";
-    const label = sd.state === "unconfirmed" ? "UNCONFIRMED" : sd.state;
+    const color = sd.state === "sent-verified" ? "var(--ok)" : sd.state === "unconfirmed" ? "var(--warn)" : sd.state === "replied" ? "var(--ok)" : sd.state === "not-sent" ? "var(--critical)" : "var(--pending)";
+    const label = sd.state === "unconfirmed" ? "UNCONFIRMED" : sd.state === "not-sent" ? "NOT SENT" : sd.state;
     h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${escHtml(sd.name || "")} <span class="meta">${escHtml(sd.id || "")} · ${escHtml(sd.channel || "")}</span></span>${hadosTag(label, color)}</div><div class="meta" style="margin:-2px 0 4px">${escHtml(sd.stateNote || "")}</div>`;
   }
-  h += `<p class="meta">Replies awaiting response: ${oc.repliesAwaiting ?? 0} · ${escHtml(oc.consentLedger || "")}</p>${hadosSrcLine(srcOf("checklist").label || "", srcOf("checklist").asOf)}</div>`;
+  h += `<p class="meta">Replies awaiting response: ${oc.repliesAwaiting ?? 0} · ${escHtml(oc.consentLedger || "")}</p>${hadosExceptionsHtml(b)}${hadosSrcLine(srcOf("checklist").label || "", srcOf("checklist").asOf)}</div>`;
   // Panel 5: scanners.
   const sc = s.scanners || {}; const sb = sc.buyers || {}; const sdl = sc.deals || {};
   h += `<div class="card"><h3 class="mlabel-h">Scanners</h3><div class="row"><span>Buyers scanner, tenant ${escHtml(sb.tenant || "")}</span>${hadosTag(sb.state || "", sb.state === "LIVE" ? "var(--ok)" : "")}</div><p class="muted">${escHtml(sb.note || "")}</p><div class="row"><a class="btn ghost small" href="${escHtml(sb.boardUrl || "#")}" target="_blank" rel="noopener">Buyers board</a><a class="btn ghost small" href="${escHtml(sb.hqUrl || "#")}" target="_blank" rel="noopener">Buyers HQ</a></div><p class="meta">${escHtml(sb.groupJoins || "")}</p>`;
@@ -6040,6 +6029,18 @@ const DEMO_HADOS = {
     { id: "SAMPLE-0002", name: "Sample Buyer Two", channel: "Email", state: "unconfirmed", stateNote: "Sample: no sent confirmation on record; rendered UNCONFIRMED." },
     { id: "SAMPLE-0003", name: "Sample Buyer Three", channel: "Messenger", state: "approved", stateNote: "Sample: approved, not yet sent." }
   ] },
+  exceptions: { total: 1, asOf: "2026-12-12", source: "Sample exception derivation (ranked by pipeline consequence).", byType: [
+    { id: "E1", label: "Reply received, awaiting work", rank: 1, escalation: "Work owed within 1 business day", count: 0 },
+    { id: "E2", label: "Send UNCONFIRMED past threshold", rank: 2, escalation: "24 hours unresolved", count: 1 },
+    { id: "E3", label: "Friend request pending acceptance", rank: 3, escalation: "7 days unaccepted", count: 0 },
+    { id: "E4", label: "First touch failed or unreachable", rank: 4, escalation: "Terminal until a new route appears on record", count: 0 },
+    { id: "E5", label: "Consent granted, proof not on file", rank: 5, escalation: "2 business days unfiled", count: 0 },
+    { id: "E6", label: "Proof of funds claimed, pending verification", rank: 6, escalation: "5 business days unverified", count: 0 },
+    { id: "E7", label: "County named, pending verification", rank: 7, escalation: "5 business days unverified", count: 0 },
+    { id: "E8", label: "Qualification stalled", rank: 8, escalation: "14 days without progress", count: 0 }
+  ], open: [
+    { type: "E2", typeLabel: "Send UNCONFIRMED past threshold", rank: 2, candidateId: "SAMPLE-0002", name: "Sample Buyer Two", since: "2026-12-12", nextAction: "Sample: run the destination check before any re-send decision.", boardUrl: "https://example.com/2", engineUrl: "https://engine.haydenworks.us" }
+  ], top: { type: "E2", typeLabel: "Send UNCONFIRMED past threshold", rank: 2, candidateId: "SAMPLE-0002", name: "Sample Buyer Two", since: "2026-12-12", nextAction: "Sample: run the destination check before any re-send decision.", boardUrl: "https://example.com/2", engineUrl: "https://engine.haydenworks.us" } },
   scanners: {
     buyers: { tenant: "sample-buyers", state: "LIVE", note: "Sample: the buyers tenant is live.", boardUrl: "https://example.com/board", hqUrl: "https://example.com/hq", groupJoins: "Sample group joins line.", runs: [
       { run: 1, date: "2026-12-10", leg: "Sample leg", window: "Nov 10 to Dec 10, 2026", staged: 2, groupsInScope: 4, groupJoinsLanded: 3, qualifyingPosts: 2, reSights: 0, notCovered: ["Sample uncovered source"] }
