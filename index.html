@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-theme-choice="system">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HaydenWorks Admin</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#08090a">
+<meta name="theme-color" id="meta-theme-color" content="#08090a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -27,6 +27,10 @@
     --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.16);
     --text:#f7f8f8; --text-2:#9696a3; --text-3:#62666d; --muted:var(--text-2);
     --accent:#f2a007; --accent-hover:#ffb52e; --accent-text:#131313;
+    --accent-fill:#f2a007; --accent-fill-hover:#ffb52e; --warn-fill:#fade2a;
+    --shadow-panel:0 16px 40px rgba(0,0,0,.5); --shadow-popover:0 12px 32px rgba(0,0,0,.5);
+    --shadow-palette:0 20px 50px rgba(0,0,0,.55); --scrim:rgba(4,6,10,.55); --scrim-strong:rgba(4,6,10,.66);
+    --orb-stage:#04060c; --panel2:var(--elevated); --line:var(--border); --critical:var(--bad);
     --ok:#73bf69; --warn:#fade2a; --bad:#f2495c; --pending:#5794f2;
     --ladder-orange:#ff8a00;
     --radius:6px; --radius-panel:10px;
@@ -49,6 +53,41 @@
     --tooltip-bg:#191a1b; --tooltip-border:rgba(255,255,255,.14);
     --chart-ease:cubic-bezier(0,0,.2,1);
   }
+  html[data-theme="dark"]{color-scheme:dark}
+  /* Standard 12 (DEC-0198): the light theme is a designed token
+     set, not an inversion. Dark above remains byte-for-byte the
+     elevation theme. Text pairs, state colors, and chart series
+     in this block were contrast-checked against the light
+     surfaces; the ratios are recorded in the build note. */
+  html[data-theme="light"]{
+    color-scheme:light;
+    --bg:#f3f3f0; --panel:#ffffff; --elevated:#f7f7f4; --hover:#ecece7;
+    --surface:var(--panel); --surface2:var(--elevated);
+    --border:rgba(23,24,26,.14); --border-strong:rgba(23,24,26,.28);
+    --text:#17181a; --text-2:#4a515b; --text-3:#5f6772; --muted:var(--text-2);
+    --accent:#8f5d00; --accent-hover:#744b00; --accent-text:#17181a;
+    --accent-fill:#dfa116; --accent-fill-hover:#eeb12a; --warn-fill:#f2c230;
+    --ok:#23733a; --warn:#966100; --bad:#c2263d; --pending:#2864c7;
+    --ladder-orange:#a85400;
+    --series-1:#966100; --series-2:#386ca8; --series-2-alt:#55799f;
+    --series-3:#187665; --series-4:#a8542f; --series-5:#62666d;
+    --series-context:#68707c;
+    --grid-h:rgba(23,24,26,.12); --grid-h-strong:rgba(23,24,26,.18);
+    --axis-line:rgba(23,24,26,.26); --crosshair:rgba(23,24,26,.30);
+    --tooltip-bg:#ffffff; --tooltip-border:rgba(23,24,26,.20);
+    --shadow-panel:0 16px 40px rgba(31,35,40,.20); --shadow-popover:0 12px 32px rgba(31,35,40,.18);
+    --shadow-palette:0 20px 50px rgba(31,35,40,.24); --scrim:rgba(31,35,40,.42); --scrim-strong:rgba(31,35,40,.52);
+    --orb-stage:#04060c; --panel2:var(--elevated); --line:var(--border); --critical:var(--bad);
+  }
+  html[data-theme="light"] ::selection{background:rgba(143,93,0,.24)}
+  html[data-theme="light"] .cmd-emblem.st-active .glyph{color:#a86e00}
+  html[data-theme="light"] .cmd-emblem.st-stuck .glyph{color:#8a6100}
+  html[data-theme="light"] .cmd-emblem.st-queued{outline-color:#386ca8}
+  html[data-theme="light"] .cmd-emblem.st-paused .glyph{color:#2477a6}
+  html[data-theme="light"] .ls-emblem.st-active{border-color:#a86e00;color:#a86e00}
+  html[data-theme="light"] .ls-emblem.st-stuck{color:#8a6100}
+  html[data-theme="light"] .ls-emblem.st-paused{color:#2477a6}
+  .clip-orb-stage{background:var(--orb-stage);border:1px solid var(--border);border-radius:var(--radius-panel)}
   *{box-sizing:border-box}
   body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     font-feature-settings:"cv01","ss03";font-variant-numeric:tabular-nums;
@@ -73,10 +112,10 @@
   .pw-wrap{position:relative}
   .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);
     background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;padding:6px}
-  .btn{display:inline-block;background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--radius);
+  .btn{display:inline-block;background:var(--accent-fill);color:var(--accent-text);border:none;border-radius:var(--radius);
     padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;
     transition:background-color .18s var(--ease)}
-  .btn:hover{background:var(--accent-hover)}
+  .btn:hover{background:var(--accent-fill-hover)}
   .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
   .btn.ghost:hover{background:var(--hover)}
   .btn.small{padding:8px 12px;font-size:13px}
@@ -193,9 +232,9 @@
   .ls-btn:hover{border-color:var(--accent)}
   .ls-btn:disabled{opacity:.38;cursor:default}
   .ls-btn.reset{color:var(--warn)}
-  .modal-wrap{position:fixed;inset:0;background:rgba(4,6,10,.66);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal-wrap{position:fixed;inset:0;background:var(--scrim-strong);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
   .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:20px;max-width:440px;width:100%;
-    box-shadow:0 16px 40px rgba(0,0,0,.5)}
+    box-shadow:var(--shadow-panel)}
   .modal h3{margin:0 0 8px;font-size:17px;font-weight:600}
   @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
   /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
@@ -211,11 +250,11 @@
   .dot.pending{background:var(--pending)}
   .panel{position:fixed;right:14px;bottom:60px;width:min(360px,calc(100vw - 28px));z-index:41;
     background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;max-height:70vh;overflow:auto;
-    box-shadow:0 12px 32px rgba(0,0,0,.5)}
+    box-shadow:var(--shadow-popover)}
   .panel h3{margin:0 0 8px;font-size:13px;font-weight:600}
   /* Standard 6: floating Back / Close, reachable at every scroll depth.
      Separation comes from the hairline ring, not a drop shadow. */
-  .float-back{position:fixed;left:14px;bottom:14px;z-index:40;background:var(--accent);color:var(--accent-text);
+  .float-back{position:fixed;left:14px;bottom:14px;z-index:40;background:var(--accent-fill);color:var(--accent-text);
     border:none;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;
     box-shadow:0 0 0 1px var(--border-strong)}
   .hidden{display:none !important}
@@ -226,10 +265,10 @@
   .legs li:last-child{border-bottom:none}
   /* Command palette (Cmd/Ctrl+K): the one overlay allowed blur and a
      real shadow, per the research; everything else stays flat. */
-  .palette-wrap{position:fixed;inset:0;z-index:70;background:rgba(4,6,10,.55);backdrop-filter:blur(6px);
+  .palette-wrap{position:fixed;inset:0;z-index:70;background:var(--scrim);backdrop-filter:blur(6px);
     display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
   .palette{width:min(580px,100%);background:var(--elevated);border:1px solid var(--border-strong);
-    border-radius:var(--radius-panel);box-shadow:0 20px 50px rgba(0,0,0,.55);overflow:hidden;
+    border-radius:var(--radius-panel);box-shadow:var(--shadow-palette);overflow:hidden;
     animation:pal-in .18s var(--ease)}
   @keyframes pal-in{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
   .palette input[type=text]{border:none;border-bottom:1px solid var(--border);border-radius:0;background:transparent;
@@ -333,7 +372,7 @@
   </section>
 
   <!-- Demo banner: visible at all times in demo mode (Standard 7) -->
-  <div id="demo-banner" class="hidden" style="background:var(--warn);color:#131313;border-radius:12px;padding:12px 16px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:12px">
+  <div id="demo-banner" class="hidden" style="background:var(--warn-fill);color:#131313;border-radius:12px;padding:12px 16px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:12px">
     <strong>DEMO · You are viewing a demo with sample data. Nothing here is real.</strong>
     <button type="button" class="btn small" id="exit-demo">Exit demo</button>
   </div>
@@ -355,6 +394,7 @@
       <a href="#" data-nav="approvals"><strong>Approvals</strong><span>What is waiting on you: paused legs, stuck or bugged legs, and blocked or failed commands.</span></a>
       <a href="#" data-nav="floorfeed"><strong>Floor Feed</strong><span>The live event stream across every HQ and engine, newest first.</span></a>
       <a href="#" data-nav="system"><strong>System Status</strong><span>Recorded status for every HaydenWorks app, plus this console's own health.</span></a>
+      <a href="#" data-nav="settings"><strong>Settings</strong><span>Your profile's appearance: Light, Dark, or System theme, honored across HaydenWorks surfaces.</span></a>
       <a href="#" data-nav="operator"><strong>Operator Review</strong><span>Asset Foundry funnel submissions: full step answers, the strength score and band, and the mock-up contract.</span></a>
       <a href="#" data-nav="clip"><strong>Clipping Engine</strong><span>CLIP-001 operator console: engine management, the approvals inbox, channels, the content pipeline, and the research bank. Scoped to the lane; its operator sees only this module.</span></a>
       <a href="#" data-nav="hados"><strong>HADOS</strong><span>Everything HADOS-001: stage gates and the Stage 1 threshold meters, the buyers pipeline, outreach, scanners, legal, legs, and the command queue. Read-only; the records live in the lane.</span></a>
@@ -468,6 +508,28 @@
     <div id="sys-body"><p class="muted">Loading…</p></div>
   </section>
 
+  <!-- Settings (Canonical UI Standard 12, DEC-0198): the Theme
+       control, the same three choices on every HWSuite surface.
+       Full admins reach it from the gate; the scoped CLIP
+       operator reaches it from her console's top bar. -->
+  <section id="view-settings" class="hidden">
+    <div class="topbar">
+      <div><h2 style="margin:0">Settings</h2><p class="muted" id="settings-who" style="margin:0"></p></div>
+      <button class="btn ghost small" id="settings-back" type="button">Back</button>
+    </div>
+    <div class="card">
+      <h3 class="mlabel-h">Appearance</h3>
+      <label for="theme-select">Theme</label>
+      <select id="theme-select" aria-label="Theme">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="system">System</option>
+      </select>
+      <p class="muted" id="theme-status" role="status" style="margin:12px 0 0"></p>
+      <p class="muted" id="theme-profile-note" style="margin:6px 0 0"></p>
+    </div>
+  </section>
+
   <!-- Operator Review: the Asset Foundry funnel's operator review,
        migrated out of the public funnel (Hayden's ruling,
        Dec 11, 2026). Reads /api/operator-review; until the Asset
@@ -501,7 +563,7 @@
   <section id="view-clip" class="hidden">
     <div class="topbar">
       <div><h2 style="margin:0">Clipping Engine · CLIP-001</h2><p class="muted" id="clip-who" style="margin:0"></p></div>
-      <button class="btn ghost small" id="clip-sign-out" type="button">Sign out</button>
+      <span style="display:flex;gap:8px;flex:none"><button class="btn ghost small" id="clip-settings-open" type="button">Settings</button><button class="btn ghost small" id="clip-sign-out" type="button">Sign out</button></span>
     </div>
     <p class="muted" style="margin:0 0 12px">The lane's Drive data files are the record of truth. This console works on the synced store and on the operator's own console work; disagreements are flagged in the Command Queue, never silently resolved.</p>
     <div class="clip-layout">
@@ -1952,6 +2014,124 @@ let cfg = null, token = sessionStorage.getItem("admin_token") || null;
 let directoryData = null;
 let scopedMode = false;
 
+/* ---- Canonical UI Standard 12 themes (ADMIN-STANDARD12, DEC-0198) ----
+   The profile choice is one of light, dark, system. System is
+   the default and follows the device setting live. The choice
+   is cached on this device for the first paint and saved to the
+   profile through GET and PUT /api/me/theme when that store is
+   live; until migration 014 lands, the route names the pending
+   state and the choice is honestly local-only. */
+const THEME_CHOICES = ["light", "dark", "system"];
+const THEME_LOCAL_KEY = "hw_admin_theme_choice";
+let themeChoice = "system";
+let themeProfile = { provisioned: false, source: "local", detail: "not_loaded" };
+let themeMedia = null;
+try{ themeMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null; }catch(e){ themeMedia = null; }
+function storedThemeChoice(){
+  try{ const v = localStorage.getItem(THEME_LOCAL_KEY); return THEME_CHOICES.includes(v) ? v : "system"; }
+  catch(e){ return "system"; }
+}
+function resolvedTheme(choice){
+  const c = THEME_CHOICES.includes(choice) ? choice : themeChoice;
+  if(c === "system") return themeMedia && themeMedia.matches ? "dark" : "light";
+  return c;
+}
+function applyTheme(){
+  const resolved = resolvedTheme(themeChoice);
+  const root = document.documentElement;
+  if(root && root.dataset){
+    root.dataset.theme = resolved;
+    root.dataset.themeChoice = themeChoice;
+  }
+  const meta = $("meta-theme-color");
+  if(meta && meta.setAttribute) meta.setAttribute("content", resolved === "dark" ? "#08090a" : "#f3f3f0");
+}
+function themeChoiceLabel(choice){
+  return choice === "light" ? "Light" : choice === "dark" ? "Dark" : "System";
+}
+function renderThemeSettings(){
+  const sel = $("theme-select");
+  if(sel) sel.value = themeChoice;
+  const who = $("settings-who");
+  if(who) who.textContent = demoMode ? "Demo visitor" : (scopedMode ? ($("clip-who").textContent || "") : ($("gate-who").textContent || ""));
+  updateThemeStatus();
+}
+function updateThemeStatus(){
+  const st = $("theme-status");
+  if(st){
+    const resolved = resolvedTheme(themeChoice);
+    st.textContent = "Theme: " + themeChoiceLabel(themeChoice) + ". Showing " + resolved + " mode" +
+      (themeChoice === "system" ? " from your device setting." : ".");
+  }
+  const note = $("theme-profile-note");
+  if(note){
+    if(demoMode) note.textContent = "Demo mode: the theme control works here, applies on this screen only, and saves nothing.";
+    else if(themeProfile.provisioned) note.textContent = "Saved to your profile. The same choice is honored on every HaydenWorks surface you sign into.";
+    else if(themeProfile.detail === "migration_014_pending") note.textContent = "Profile sync is waiting on migration 014. Until it lands, this choice is saved on this device only.";
+    else note.textContent = "This choice is saved on this device only for now; profile sync has not confirmed yet.";
+  }
+}
+function loadSettings(){ renderThemeSettings(); }
+async function loadThemePreference(){
+  if(demoMode){
+    themeProfile = { provisioned: false, source: "demo", detail: "demo_local_only" };
+    applyTheme();
+    return;
+  }
+  if(!token) return;
+  try{
+    const b = await api("/api/me/theme");
+    if(b && THEME_CHOICES.includes(b.theme)){
+      themeChoice = b.theme;
+      try{ localStorage.setItem(THEME_LOCAL_KEY, themeChoice); }catch(e){}
+    }
+    themeProfile = { provisioned: !!(b && b.provisioned), source: (b && b.source) || "profile", detail: (b && b.detail) || null, updatedAt: (b && b.updatedAt) || null };
+  }catch(e){
+    themeProfile = { provisioned: false, source: "local", detail: (e.body && e.body.detail) || "profile_unavailable" };
+  }
+  applyTheme();
+}
+function setThemeChoice(choice){
+  if(!THEME_CHOICES.includes(choice)) choice = "system";
+  themeChoice = choice;
+  applyTheme();
+  renderThemeSettings();
+  if(demoMode){
+    themeProfile = { provisioned: false, source: "demo", detail: "demo_local_only" };
+    updateThemeStatus();
+    return;
+  }
+  try{ localStorage.setItem(THEME_LOCAL_KEY, themeChoice); }catch(e){}
+  if(!token){
+    themeProfile = { provisioned: false, source: "local", detail: "signed_out" };
+    updateThemeStatus();
+    return;
+  }
+  apiPut("/api/me/theme", { theme: themeChoice }).then((b) => {
+    themeProfile = { provisioned: !!(b && b.provisioned), source: (b && b.source) || "profile", detail: (b && b.detail) || null, updatedAt: (b && b.updatedAt) || null };
+    updateThemeStatus();
+  }).catch((e) => {
+    themeProfile = { provisioned: false, source: "local", detail: (e.body && e.body.detail) || "profile_unavailable" };
+    updateThemeStatus();
+  });
+}
+function resetThemeForSignOut(){
+  themeChoice = "system";
+  themeProfile = { provisioned: false, source: "local", detail: "not_loaded" };
+  try{ localStorage.removeItem(THEME_LOCAL_KEY); }catch(e){}
+  applyTheme();
+}
+themeChoice = storedThemeChoice();
+applyTheme();
+if(themeMedia){
+  const onThemeMediaChange = () => { if(themeChoice === "system") applyTheme(); };
+  if(themeMedia.addEventListener) themeMedia.addEventListener("change", onThemeMediaChange);
+  else if(themeMedia.addListener) themeMedia.addListener(onThemeMediaChange);
+}
+$("theme-select").addEventListener("change", (ev) => { setThemeChoice(ev.target.value); refreshClipOrbTheme(); });
+$("settings-back").addEventListener("click", () => show(scopedMode ? "clip" : "gate"));
+$("clip-settings-open").addEventListener("click", () => navTo("settings"));
+
 async function loadConfig(){
   const r = await fetch(FN + "/api/config");
   if(!r.ok) throw new Error("config");
@@ -1959,8 +2139,9 @@ async function loadConfig(){
 }
 async function api(path){
   const r = await fetch(FN + path, { headers: token ? { authorization: "Bearer " + token } : {} });
-  if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; throw e; }
-  return r.json();
+  const b = await r.json().catch(() => ({}));
+  if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
+  return b;
 }
 let currentView = "login";
 let backDest = "gate";
@@ -1968,11 +2149,21 @@ function show(view){
   if(view === "controls") view = "engines";
   currentView = view;
   closePalette();
-  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","operator","clip","hados"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","settings","operator","clip","hados"]) $("view-" + v).classList.toggle("hidden", v !== view);
   $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system" || view === "operator" || view === "clip" || view === "hados"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
+}
+async function apiPut(path, body){
+  const r = await fetch(FN + path, {
+    method: "PUT",
+    headers: { ...(token ? { authorization: "Bearer " + token } : {}), "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const b = await r.json().catch(() => ({}));
+  if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
+  return b;
 }
 async function apiPost(path, body){
   const r = await fetch(FN + path, {
@@ -2027,6 +2218,7 @@ async function enter(){
     if(me.scope === "operator"){
       scopedMode = true;
       $("clip-who").textContent = me.email || "";
+      await loadThemePreference();
       $("clip-body").innerHTML = "";
       show("clip");
       loadClipAll();
@@ -2034,6 +2226,7 @@ async function enter(){
     }
     scopedMode = false;
     $("gate-who").textContent = me.email || "";
+    await loadThemePreference();
     $("engine-list").innerHTML = "";
     $("dir-list").innerHTML = "";
     $("ins-body").innerHTML = "";
@@ -2057,12 +2250,14 @@ async function enter(){
 }
 $("sign-out").addEventListener("click", () => {
   token = null; sessionStorage.removeItem("admin_token");
+  resetThemeForSignOut();
   scopedMode = false; clipSection = "engine";
   if(demoMode){ demoMode = false; directoryData = null; $("demo-banner").classList.add("hidden"); $("demo-approvals").classList.add("hidden"); }
   show("login");
 });
 function navTo(target){
-  if(scopedMode && target !== "clip"){ show("clip"); return; }
+  if(scopedMode && target !== "clip" && target !== "settings"){ show("clip"); return; }
+  if(target === "settings"){ backDest = scopedMode ? "clip" : "gate"; show("settings"); loadSettings(); return; }
   if(target !== "quarter") backDest = "gate";
   show(target);
   if(target === "clip") loadClipAll();
@@ -2663,6 +2858,8 @@ $("view-demo").addEventListener("click", () => {
   directoryData = DEMO_DIRECTORY;
   $("demo-banner").classList.remove("hidden");
   $("gate-who").textContent = "Demo visitor";
+  themeProfile = { provisioned: false, source: "demo", detail: "demo_local_only" };
+  applyTheme();
   $("demo-approvals").classList.remove("hidden");
   $("demo-approvals-list").innerHTML = DEMO_APPROVALS.map((a) =>
     `<div class="row"><div>${a}</div><button class="btn small demo-approve" type="button">Approve</button></div>`).join("");
@@ -2674,6 +2871,8 @@ $("view-demo").addEventListener("click", () => {
 });
 $("exit-demo").addEventListener("click", () => {
   demoMode = false; directoryData = null;
+  themeProfile = { provisioned: false, source: "local", detail: "not_loaded" };
+  applyTheme();
   $("demo-banner").classList.add("hidden");
   $("demo-approvals").classList.add("hidden");
   $("demo-notice").textContent = "";
@@ -5277,7 +5476,8 @@ function clipEngineWebHtml(b){
    drawn. The orb only visualizes and selects; it issues
    nothing by itself. */
 function clipEngineOrbHtml(b){
-  let h = `<canvas id="clip-orb-canvas" width="680" height="420" style="width:100%;height:auto;display:block" aria-label="Orb view of the CLIP-001 legs"></canvas>`;
+  let h = `<canvas id="clip-orb-canvas" class="clip-orb-stage" width="680" height="420" style="width:100%;height:auto;display:block" aria-label="Orb view of the CLIP-001 legs"></canvas>`;
+  h += `<p class="meta" style="margin:8px 0 0">Orb scene: the shared orb library carries no published light treatment yet, so the scene keeps its dark stage in both console themes.</p>`;
   h += `<p class="muted" style="margin:8px 0 0;font-size:13px">Bands: active legs ride the inner band, paused legs parked dimmed on the middle band, stopped or bugged legs sit at the rim. A leg with a command executing against it is pulled into the core while the work runs. Tap a dot for the leg's detail and controls.</p>`;
   h += `<div id="clip-eng-detail">${clipLegDetailHtml(b)}</div>`;
   return h;
@@ -5297,6 +5497,10 @@ function clipInitOrb(){
       events.push({ recordId: c.target, type: "executing", at: c.issuedAt || b.asOf || new Date().toISOString() });
   }
   try{
+    /* Standard 12: HWOrb 1.2.0 exposes business and vivid
+       presets and a painted backdrop, but no light treatment.
+       The canvas therefore keeps its contained dark stage in
+       light mode; the library is never forked locally. */
     clipOrb = HWOrb.create(cv, {
       theme: "business",
       bands: [
@@ -5316,6 +5520,9 @@ function clipInitOrb(){
     });
     clipOrb.setData({ records, events, volume: records.length });
   }catch(e){ clipOrb = null; }
+}
+function refreshClipOrbTheme(){
+  if(currentView === "clip" && clipSection === "engine" && clipEngineView === "orb") clipInitOrb();
 }
 function clipWireViewDetail(){
   document.querySelectorAll("[data-clip-view-legctl]").forEach((btn) => btn.addEventListener("click", () => {
@@ -6123,7 +6330,7 @@ const PAL_VIEWS = [
   ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
   ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
   ["approvals", "Approvals"], ["floorfeed", "Floor Feed"], ["system", "System Status"],
-  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["hados", "HADOS (HADOS-001)"], ["quarter", "HaydenWorks Quarter"],
+  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["hados", "HADOS (HADOS-001)"], ["quarter", "HaydenWorks Quarter"], ["settings", "Settings"],
 ];
 function palScore(q, text){
   q = String(q || "").toLowerCase();
