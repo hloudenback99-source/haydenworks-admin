@@ -172,17 +172,6 @@
   .verdict-line .v-warn{color:var(--warn)}
   .twin-editor{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
   .fresh{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;margin-top:8px}
-  /* GUI plan S-2 (RES-0001 Mechanic 4): loading reserves the
-     layout. A first load shows a frame in the shape of what is
-     coming; a reload keeps the old content under a busy veil
-     instead of blanking the region to a bare text line. */
-  .skel{padding:6px 0}
-  .skel-bar{height:14px;border-radius:6px;background:var(--surface2);margin:0 0 10px;animation:skpulse 1.6s ease-in-out infinite}
-  .skel-bar.w60{width:60%} .skel-bar.w90{width:90%} .skel-bar.w75{width:75%}
-  @keyframes skpulse{0%,100%{opacity:.5}50%{opacity:1}}
-  @media (prefers-reduced-motion: reduce){.skel-bar{animation:none}}
-  .refreshing{opacity:.55;transition:opacity .18s var(--ease)}
-  .load-note{margin:2px 0 0}
   .fdot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
   .fdot.live{background:var(--ok);animation:fpulse 2s ease-in-out infinite}
   .fdot.stale{background:var(--warn)}
@@ -388,12 +377,14 @@
 .clip-cal-daynum{display:block;background:none;border:none;color:var(--text);font:inherit;font-weight:600;font-size:12px;padding:0 2px;cursor:pointer;text-align:left}
 .clip-cal-daynum:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .clip-cal-today{color:var(--accent);font-size:var(--font-micro);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.clip-ev{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 6px;border-radius:6px;font:inherit;font-size:11px;line-height:1.35;cursor:pointer;color:var(--text)}
+.clip-ev{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 6px;border-radius:var(--radius);font:inherit;font-size:11px;line-height:1.35;cursor:pointer;color:var(--text)}
 .clip-ev.posted{background:color-mix(in srgb, var(--ok) 26%, var(--elevated));border:1px solid color-mix(in srgb, var(--ok) 55%, transparent)}
 .clip-ev.scheduled{background:transparent;border:1.5px dashed color-mix(in srgb, var(--pending) 65%, transparent)}
 .clip-ev:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .clip-ev-kind{font-weight:700;text-transform:uppercase;font-size:9.5px;letter-spacing:.05em}
 .clip-ev-meta{display:block;color:var(--muted)}
+.clip-wl{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;background:rgba(4,10,20,.55);overflow:auto}
+.clip-wl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel);max-width:640px;width:100%;padding:18px}
 .clip-hl{box-shadow:0 0 0 2px var(--accent)}
 /* Sparklines (chart research spec): tile 160 by 36, the
    readout sits under the chart and carries the hovered
@@ -460,7 +451,7 @@
       <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" id="palette-open">Jump to <kbd>Ctrl K</kbd></button><button class="btn ghost small" id="sign-out">Sign out</button></span>
     </div>
     <h2 class="mlabel" style="margin:2px 0 10px">Crash Board</h2>
-    <div id="crash-board"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="crash-board"><p class="muted" style="margin:0">Loading…</p></div>
     <div class="gate">
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level. Preview one to command and control it.</span></a>
@@ -504,19 +495,19 @@
         <option value="asset_foundry">Asset Foundry</option>
       </select>
     </div>
-    <div class="card" id="dir-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div class="card" id="dir-list"><p class="muted">Loading…</p></div>
   </section>
 
   <!-- Engines -->
   <section id="view-engines" class="hidden">
     <h2>Engines</h2>
-    <div id="engine-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="engine-list"><p class="muted">Loading…</p></div>
   </section>
 
   <!-- Insights (Phase 2 module 7, ADMIN-0004) -->
   <section id="view-insights" class="hidden">
     <h2>Insights</h2>
-    <div id="ins-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="ins-body"><p class="muted">Loading…</p></div>
   </section>
 
   <!-- Connections (Phase 2 module 8, ADMIN-0004) -->
@@ -531,7 +522,7 @@
         <option value="tool">Tools and services</option>
       </select>
     </div>
-    <div id="con-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="con-body"><p class="muted">Loading…</p></div>
     <p class="error hidden" id="con-notice" role="alert" style="color:var(--warn);margin:0 0 12px"></p>
     <div class="card">
       <h2 class="mlabel-h">Live calendar</h2>
@@ -552,14 +543,14 @@
   <!-- Webapps: live previews of the other HaydenWorks webapps -->
   <section id="view-webapps" class="hidden">
     <h2>Webapps</h2>
-    <div id="webapps-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="webapps-list"><p class="muted">Loading…</p></div>
     <div class="error" id="webapps-notice" role="alert" style="color:var(--warn)"></div>
   </section>
 
   <!-- Approvals inbox (Phase 2, ADMIN-0007) -->
   <section id="view-approvals" class="hidden">
     <h2>Approvals</h2>
-    <div class="card" id="appr-coverage"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div class="card" id="appr-coverage"><p class="muted" style="margin:0">Loading…</p></div>
     <div id="appr-body"></div>
     <div class="error" id="appr-msg" role="alert"></div>
   </section>
@@ -576,13 +567,13 @@
     </div>
     <div class="fresh" id="ff-fresh" style="margin:0 0 8px"><span class="fdot"></span><span class="ftext">Not loaded yet.</span></div>
     <div id="ff-spark"></div>
-    <div id="ff-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="ff-body"><p class="muted">Loading…</p></div>
   </section>
 
   <!-- System status (Phase 2, ADMIN-0007) -->
   <section id="view-system" class="hidden">
     <h2>System Status</h2>
-    <div id="sys-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="sys-body"><p class="muted">Loading…</p></div>
   </section>
 
   <!-- Settings (Canonical UI Standard 12, DEC-0198): the Theme
@@ -632,7 +623,7 @@
           <option value="all">All statuses</option>
         </select>
       </div>
-      <div class="card" id="op-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+      <div class="card" id="op-list"><p class="muted">Loading…</p></div>
     </div>
     <div id="op-detail" class="hidden"></div>
   </section>
@@ -666,7 +657,7 @@
         <button type="button" class="clip-tab" data-clip-tab="connections" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0l1 1M15 9a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0l-1-1"/></svg><span class="clip-tab-label">Connections</span></button>
       </nav>
       <div class="clip-main">
-        <div id="clip-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+        <div id="clip-body"><p class="muted">Loading…</p></div>
         <div class="error" id="clip-msg" role="alert"></div>
       </div>
     </div>
@@ -699,7 +690,7 @@
        carries an honest waiting state. -->
   <section id="view-twin" class="hidden">
     <h2>Sales + Tasks</h2>
-    <div id="twin-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
+    <div id="twin-body"><p class="muted">Loading…</p></div>
     <div class="error" id="twin-msg" role="alert"></div>
   </section>
 
@@ -3029,29 +3020,6 @@ async function apiPost(path, body){
   if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
   return b;
 }
-/* GUI plan S-1/S-2 (ADMIN-0018, RES-0001 Mechanic 4): loads
-   acknowledge in place. A region that already holds content
-   keeps it under a busy veil while fresh data loads; a region
-   loading for the first time shows the skeleton frame. The
-   loaded set is keyed by element id so a render can never be
-   mistaken for loaded data. */
-const loadedRegions = new Set();
-function skelHtml(){ return '<div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p>'; }
-function beginLoad(el){
-  if(!el) return;
-  if(el.id && loadedRegions.has(el.id)){
-    if(el.setAttribute) el.setAttribute("aria-busy", "true");
-    el.classList.add("refreshing");
-    return;
-  }
-  el.innerHTML = skelHtml();
-}
-function endLoad(el){
-  if(!el) return;
-  if(el.id) loadedRegions.add(el.id);
-  if(el.removeAttribute) el.removeAttribute("aria-busy");
-  el.classList.remove("refreshing");
-}
 $("float-back").addEventListener("click", () => show(backDest));
 $("pw-toggle").addEventListener("click", () => {
   const p = $("password");
@@ -3179,10 +3147,8 @@ function renderDirectory(){
 }
 async function loadDirectory(){
   if(directoryData){ renderDirectory(); return; }
-  beginLoad($("dir-list"));
   try{ directoryData = await api("/api/directory"); renderDirectory(); }
   catch{ $("dir-list").innerHTML = '<p class="muted">The directory could not load. Try again in a moment.</p>'; }
-  endLoad($("dir-list"));
 }
 $("dir-search").addEventListener("input", renderDirectory);
 $("dir-type").addEventListener("change", renderDirectory);
@@ -3382,14 +3348,12 @@ function engineByCode(code){
   return ((enginesData && enginesData.engines) || []).find((e) => e.code === code) || null;
 }
 async function loadEngines(){
-  beginLoad($("engine-list"));
   try{
     const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
     enginesData = b;
     renderEngines();
     if(previewCode && engineByCode(previewCode)) loadPreviewLedger();
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
-  endLoad($("engine-list"));
 }
 function renderEngines(){
   const b = enginesData;
@@ -3547,8 +3511,8 @@ function renderPvLedger(){
     <div class="row">
       <div><span class="tag">${targetName(c.target)}</span>
       <div style="margin-top:6px"><strong style="font-weight:600">${c.text}</strong></div>
-      <div class="meta">${c.optimistic ? "Sending now · waiting for the console to confirm" : "Issued by " + (c.issuedBy || "unknown") + (c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : "")}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
-      <div style="margin-top:6px">${c.optimistic ? '<span class="tag" style="color:var(--pending);border-color:var(--pending)">Sending…</span>' : cmdStatusHtml(c)}</div></div>
+      <div class="meta">Issued by ${c.issuedBy || "unknown"}${c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : ""}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
+      <div style="margin-top:6px">${cmdStatusHtml(c)}</div></div>
     </div>`).join("")
     : '<p class="muted">No commands yet for this engine.</p>');
 }
@@ -3573,17 +3537,6 @@ async function issuePreviewCommand(){
   if(pvProvisioned === false){ setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); return; }
   const e = engineByCode(previewCode);
   if(!e) return;
-  /* GUI plan S-1: acknowledge in place. The command appears at
-     the top of the ledger at once as a local echo marked
-     Sending; it never renders a delivered or later state. The
-     button shows the attempt in flight. Success replaces the
-     echo with the authoritative ledger; a refusal removes the
-     echo (the visible rollback) and says nothing was recorded.
-     One live attempt, the same idempotency key as before. */
-  const btn = $("pv-issue");
-  const echo = { target: pvTarget, text, issuedBy: "you", issuedAt: null, status: "issued", resultNote: null, stale: false, optimistic: true };
-  if(btn){ btn.disabled = true; btn.textContent = "Issuing…"; }
-  if(pvCommands){ pvCommands = [echo, ...pvCommands]; renderStrip(); renderPvLedger(); }
   try{
     const key = pvKeyFor(e.code + "|" + pvTarget + "|" + (pvTemplate || "") + "|" + text);
     await apiPost("/api/commands", {
@@ -3597,12 +3550,8 @@ async function issuePreviewCommand(){
     $("pv-text").value = ""; pvTemplate = null;
     await loadPreviewLedger();
   }catch(err){
-    if(pvCommands) pvCommands = pvCommands.filter((c) => c !== echo);
     if(err.status === 503){ pvProvisioned = false; pvCommands = []; renderStrip(); renderPvLedger(); setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); }
-    else { renderStrip(); renderPvLedger(); setPvMsg("The command did not issue, so the sending entry was removed. Nothing was recorded. Try again in a moment."); }
-  }finally{
-    const b2 = $("pv-issue");
-    if(b2){ b2.disabled = false; b2.textContent = "Issue command"; }
+    else setPvMsg("The command did not issue. Try again in a moment.");
   }
 }
 /* LEG STATUS: the four controls' enablement follows the
@@ -3653,23 +3602,11 @@ function onLegControl(legKey, action){
   if(action === "reset"){ openLegReset(legKey); return; }
   applyLegControl(legKey, action);
 }
-function legOptimisticApply(leg, action){
-  if(action === "pause"){ leg.haltState = "paused"; leg.paused = true; leg.stopped = false; leg.pauseBy = "you"; leg.pauseSource = "panel"; }
-  else if(action === "stop"){ leg.haltState = "stopped"; leg.stopped = true; leg.paused = false; leg.stopBy = "you"; leg.stopSource = "panel"; }
-  else if(action === "play" || action === "reset"){ leg.haltState = "running"; leg.paused = false; leg.stopped = false; leg.pauseBy = null; leg.stopBy = null; leg.pauseSource = null; leg.stopSource = null; }
-}
 async function applyLegControl(legKey, action){
   const e = engineByCode(previewCode);
   if(!e) return;
   setLsMsg("");
   if(demoMode){ setLsMsg("Demo mode: engine controls are off. Sign in to work the real console."); return; }
-  /* GUI plan S-1: the halt change shows at once from a deep
-     snapshot of the engine data; a refusal restores the
-     snapshot, so what the operator sees roll back is exactly
-     what never landed. */
-  const leg = e.legs.find((l) => l.legKey === legKey);
-  const snapshot = enginesData ? JSON.parse(JSON.stringify(enginesData)) : null;
-  if(leg){ legOptimisticApply(leg, action); renderEngines(); setLsMsg("Working…"); }
   try{
     const b = await apiPost("/api/legs/control", { engine_code: e.code, leg_key: legKey, action });
     let note = "";
@@ -3679,9 +3616,8 @@ async function applyLegControl(legKey, action){
     await loadPreviewLedger();
     if(note) setLsMsg(note);
   }catch(err){
-    if(snapshot){ enginesData = snapshot; renderEngines(); }
-    if(err.status === 409) setLsMsg("No calibration baseline on file for that leg. Nothing was reset, and the preview was restored.");
-    else setLsMsg("That control did not go through, so the change was rolled back. Try again in a moment.");
+    if(err.status === 409) setLsMsg("No calibration baseline on file for that leg. Nothing was reset.");
+    else setLsMsg("That control did not go through. Try again in a moment.");
   }
 }
 async function refreshEngines(){
@@ -3962,10 +3898,9 @@ function mountInsightsFresh(b){
 }
 async function loadInsights(){
   if(demoMode){ renderInsights(DEMO_INSIGHTS); return; }
-  beginLoad($("ins-body"));
+  $("ins-body").innerHTML = '<p class="muted">Loading…</p>';
   try{ insightsData = await api("/api/insights"); renderInsights(insightsData); }
   catch{ $("ins-body").innerHTML = '<div class="card"><p class="muted">Insights could not load. Try again in a moment.</p></div>'; }
-  endLoad($("ins-body"));
 }
 /* ---- Connections under Canonical UI Standard 11 (DEC-0195, as
    corrected by DEC-0196): the view lists ALL potential connections,
@@ -4034,10 +3969,9 @@ function renderConnections(){
 }
 async function loadConnections(){
   if(demoMode){ connectionsData = DEMO_CONNECTIONS; renderConnections(); return; }
-  beginLoad($("con-body"));
+  $("con-body").innerHTML = '<p class="muted">Loading…</p>';
   try{ connectionsData = await api("/api/connections"); renderConnections(); }
   catch{ $("con-body").innerHTML = '<div class="card"><p class="muted">Connections could not load. Try again in a moment.</p></div>'; }
-  endLoad($("con-body"));
 }
 $("con-kind").addEventListener("change", renderConnections);
 const DEMO_INSIGHTS = {
@@ -4174,7 +4108,7 @@ async function loadWebapps(){
     renderWebapps(webappCards(DEMO_DIRECTORY, DEMO_ENGINES, demoIns));
     return;
   }
-  beginLoad($("webapps-list"));
+  $("webapps-list").innerHTML = '<p class="muted">Loading…</p>';
   try{
     const dirP = directoryData ? Promise.resolve(directoryData)
       : api("/api/directory").then((d) => { directoryData = d; return d; });
@@ -4183,7 +4117,6 @@ async function loadWebapps(){
     const [dir, engBody, ins] = await Promise.all([dirP, api("/api/engines"), insP]);
     renderWebapps(webappCards(dir, engBody, ins));
   }catch{ $("webapps-list").innerHTML = '<div class="card"><p class="muted">The webapp previews could not load. Try again in a moment.</p></div>'; }
-  endLoad($("webapps-list"));
 }
 /* ---- Phase 2 working console: Approvals, Floor Feed, System status (ADMIN-0007) ---- */
 let approvalsData = null;
@@ -4220,27 +4153,25 @@ function renderApprovals(b){
     : '<div class="card"><p class="muted" style="margin:0">Nothing is waiting right now from the sources this inbox covers.</p></div>';
   document.querySelectorAll(".appr-resume").forEach((btn) => btn.addEventListener("click", async () => {
     btn.disabled = true;
-    btn.textContent = "Resuming…";
     $("appr-msg").textContent = "";
     try{
       await apiPost("/api/legs/pause", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, paused: false });
       approvalsData = null;
       await loadApprovals();
-    }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; btn.textContent = "Resume"; }
+    }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; }
   }));
   document.querySelectorAll(".appr-resume-demo").forEach((btn) => btn.addEventListener("click", () => {
     $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
   }));
   document.querySelectorAll(".appr-play").forEach((btn) => btn.addEventListener("click", async () => {
     btn.disabled = true;
-    btn.textContent = "Playing…";
     $("appr-msg").textContent = "";
     try{
       const b = await apiPost("/api/legs/control", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, action: "play" });
       approvalsData = null;
       await loadApprovals();
       if(b.ledger === "pending_migration_008") $("appr-msg").textContent = "The leg is playing again. Its ledger entry waits on engine migration 008.";
-    }catch{ $("appr-msg").textContent = "The play did not go through. Try again in a moment."; btn.disabled = false; btn.textContent = "Play"; }
+    }catch{ $("appr-msg").textContent = "The play did not go through. Try again in a moment."; btn.disabled = false; }
   }));
   document.querySelectorAll(".appr-play-demo").forEach((btn) => btn.addEventListener("click", () => {
     $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
@@ -4248,12 +4179,10 @@ function renderApprovals(b){
 }
 async function loadApprovals(){
   if(demoMode){ renderApprovals(DEMO_APPROVALS_INBOX); return; }
-  beginLoad($("appr-coverage"));
-  beginLoad($("appr-body"));
+  $("appr-coverage").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
+  $("appr-body").innerHTML = "";
   try{ approvalsData = await api("/api/approvals"); renderApprovals(approvalsData); }
   catch{ $("appr-body").innerHTML = '<div class="card"><p class="muted">Approvals could not load. Try again in a moment.</p></div>'; }
-  endLoad($("appr-coverage"));
-  endLoad($("appr-body"));
 }
 let ffLoadedAt = null;
 function renderFloorFeed(){
@@ -4297,7 +4226,7 @@ function ensureFloorPoller(){
 }
 async function loadFloorFeed(soft){
   if(demoMode){ floorData = DEMO_FLOOR; ffLoadedAt = Date.now(); renderFloorFeed(); return; }
-  if(!soft) beginLoad($("ff-body"));
+  if(!soft) $("ff-body").innerHTML = '<p class="muted">Loading…</p>';
   try{
     floorData = await api("/api/floor-feed?limit=100");
     ffLoadedAt = Date.now();
@@ -4306,7 +4235,6 @@ async function loadFloorFeed(soft){
     if(!soft || !floorData) $("ff-body").innerHTML = '<div class="card"><p class="muted">The Floor Feed could not load. Try again in a moment.</p></div>';
     else renderFloorFeed();
   }
-  endLoad($("ff-body"));
   ensureFloorPoller();
 }
 $("ff-type").addEventListener("change", renderFloorFeed);
@@ -4335,10 +4263,9 @@ function renderSystem(b){
 }
 async function loadSystem(){
   if(demoMode){ renderSystem(DEMO_SYSTEM); return; }
-  beginLoad($("sys-body"));
+  $("sys-body").innerHTML = '<p class="muted">Loading…</p>';
   try{ systemData = await api("/api/system-status"); renderSystem(systemData); }
   catch{ $("sys-body").innerHTML = '<div class="card"><p class="muted">System status could not load. Try again in a moment.</p></div>'; }
-  endLoad($("sys-body"));
 }
 const DEMO_APPROVALS_INBOX = {
   asOf: "2026-12-10T16:00:00Z",
@@ -4483,7 +4410,7 @@ function openSubmission(id){
 }
 async function loadOperatorReview(){
   if(demoMode){ operatorData = DEMO_SUBMISSIONS; renderOperatorReview(); return; }
-  beginLoad($("op-list"));
+  $("op-list").innerHTML = '<p class="muted">Loading…</p>';
   try{ operatorData = await api("/api/operator-review"); renderOperatorReview(); }
   catch(e){
     $("op-detail").classList.add("hidden");
@@ -4497,7 +4424,6 @@ async function loadOperatorReview(){
       $("op-list").innerHTML = '<p class="muted">Operator Review could not load. Try again in a moment.</p>';
     }
   }
-  endLoad($("op-list"));
 }
 $("op-band").addEventListener("change", renderOperatorReview);
 $("op-status").addEventListener("change", renderOperatorReview);
@@ -4930,7 +4856,7 @@ async function loadCrashBoard(soft){
     renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR, feeds: DEMO_FEEDS });
     return;
   }
-  if(!soft) beginLoad($("crash-board"));
+  if(!soft) $("crash-board").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
   const grab = async (p) => { try{ return await api(p); }catch{ return null; } };
   const [appr, ins, con, dir, sys, ff, feeds] = await Promise.all([
     grab("/api/approvals"), grab("/api/insights"), grab("/api/connections"),
@@ -4940,7 +4866,6 @@ async function loadCrashBoard(soft){
   if(dir) directoryData = dir;
   if(appr || ins || con || dir || sys || ff) boardLoadedAt = Date.now();
   renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff, feeds });
-  endLoad($("crash-board"));
   ensureBoardPoller();
 }
 
@@ -6111,8 +6036,8 @@ function renderHados(){
 }
 async function loadHados(){
   if(demoMode){ hadosData = DEMO_HADOS_BODY; renderHados(); return; }
-  beginLoad($("hados-body"));
-  try{ hadosData = await api("/api/hados"); renderHados(); endLoad($("hados-body")); }
+  $("hados-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
+  try{ hadosData = await api("/api/hados"); renderHados(); }
   catch(e){
     if(e.status === 503) hadosWaiting("Waiting on provisioning", "The HADOS section store is not provisioned yet: migration 010 (hados_section_state) has not run in the shared Supabase project. Hayden runs it in the SQL Editor; the section lights up on the next refresh after that. Nothing is shown until then, because figures are never invented.");
     else hadosWaiting("HADOS did not load", "The section could not be read (" + (e.message || "error") + "). The lane's records are unaffected; try again from the gate.");
@@ -6477,8 +6402,8 @@ function renderTwin(){
 }
 async function loadTwin(){
   if(demoMode){ twinData = DEMO_TWIN; renderTwin(); return; }
-  beginLoad($("twin-body"));
-  try{ twinData = await api("/api/twin"); renderTwin(); endLoad($("twin-body")); }
+  $("twin-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
+  try{ twinData = await api("/api/twin"); renderTwin(); }
   catch(e){
     if(e.status === 503 && e.body && e.body.error === "twin_not_provisioned"){
       $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Waiting on provisioning</h3><p class="muted">The twin store is not provisioned yet: migration 015 (the twin mirror tables) has not run in the shared Supabase project. It is staged ready to run in the admin console build; the module lights up after it lands and the first sync posts. Nothing is shown until then, because figures are never invented.</p></div>`;
@@ -6494,7 +6419,6 @@ function twinEditorFields(editorEl){
 }
 async function twinPostEdit(payload, okText){
   if(demoMode){ twinMsg("Demo mode: edits are off. Sign in to work the real console."); return; }
-  twinMsg("Queuing the edit…");
   try{
     await apiPost("/api/twin/edit", payload);
     twinMsg(okText);
@@ -6508,7 +6432,6 @@ document.addEventListener("click", (ev) => {
   const action = btn.dataset.action, id = btn.dataset.id;
   if(action === "sync-now"){
     if(demoMode){ twinMsg("Demo mode: sync is off. Sign in to work the real console."); return; }
-    twinMsg("Requesting the sync…");
     apiPost("/api/twin/sync-now", {}).then(() => { twinMsg("Sync requested. It lands on the sync's next pass."); return api("/api/twin"); }).then((b) => { twinData = b; renderTwin(); }).catch(() => twinMsg("The sync request did not land. Try again in a moment."));
   }
   if(action === "search"){ twinSearch = ($("twin-f-search") || {}).value || ""; renderTwin(); }
@@ -6868,23 +6791,13 @@ async function clipReload(area){
 }
 async function clipPost(path, body, areas){
   if(clipDemoGuard()) return;
-  /* GUI plan S-1: the write acknowledges in place at once (a
-     Saving notice and the busy veil over the console body).
-     On refusal the pre-write render stays exactly as it was,
-     which is the rollback; nothing optimistic is ever shown
-     as recorded. */
-  clipNotice("Saving…");
-  const bodyEl = $("clip-body");
-  if(bodyEl){ bodyEl.classList.add("refreshing"); if(bodyEl.setAttribute) bodyEl.setAttribute("aria-busy", "true"); }
+  clipNotice("");
   try{
     await apiPost(path, body);
     for(const a of areas) await clipReload(a);
-    clipNotice("");
   }catch(e){
     const detail = (e.body && (e.body.detail || e.body.error)) || ("request failed (" + (e.status || "?") + ")");
     clipNotice("That did not go through: " + detail);
-  }finally{
-    if(bodyEl){ bodyEl.classList.remove("refreshing"); if(bodyEl.removeAttribute) bodyEl.removeAttribute("aria-busy"); }
   }
 }
 /* The side tab navigator: the rail is static markup in the
@@ -7281,39 +7194,41 @@ function clipCardHtml(c, chanLabel){
   const terminal = c.state === "KILLED" || c.state === "PULLED";
   const pk = c.postingPacket || {};
   const tint = { MONITORING: "tint-ok", SCHEDULING: "tint-pending", SCHEDULED: "tint-pending", KILLED: "tint-bad", PULLED: "tint-bad" }[c.state] || "tint-neutral";
+  const isOpen = clipOpenClip === c.id;
   let h = `<div class="card ${tint}${clipHighlightClip === c.id ? " clip-hl" : ""}" id="clip-card-${escHtml(c.id)}">
     <div class="row" style="padding:0;border:none"><div><strong>${escHtml(c.sourceTitle || "Untitled source piece")}</strong><span class="tag">${escHtml(c.state)}</span>${c.laneClipId ? `<span class="tag mono">${escHtml(c.laneClipId)}</span>` : ""}
     <div class="meta">${escHtml(chanLabel(c.channelId))}${c.creatorName ? " · Creator: " + escHtml(c.creatorName) : ""}${c.highlightWindow ? " · Window: " + escHtml(c.highlightWindow) : ""}${c.stateEnteredAt ? " · In this state since " + fmtWhen(c.stateEnteredAt) : ""}${c.source ? " · Source: " + escHtml(c.source) : ""} · Campaign: ${c.campaignName ? escHtml(c.campaignName) : "not stated yet"}</div>
     ${c.sourceUrl ? `<div class="meta">Source: <a href="${escHtml(c.sourceUrl)}" target="_blank" rel="noopener">${escHtml(c.sourceUrl)}</a></div>` : ""}</div></div>`;
+  h += `<div style="margin-top:10px"><button type="button" class="btn ghost small" data-clip-toggle="${escHtml(c.id)}" aria-expanded="${isOpen ? "true" : "false"}">${isOpen ? "Close detail" : "Open detail"}</button></div>`;
   if(c.state === "KILLED") h += `<p class="meta" style="margin:8px 0 0">Killed ${fmtWhen(c.killedAt)} by ${escHtml(c.killedBy || "")}. Reason: ${escHtml(c.killReason || "")}</p>`;
   if(c.state === "PULLED") h += `<p class="meta" style="margin:8px 0 0">Pulled ${fmtWhen(c.pulledAt)}: the creator's permission status was recorded DENIED.</p>`;
-  if(c.state === "DRAFT" || c.state === "EDITING"){
+  if(isOpen && (c.state === "DRAFT" || c.state === "EDITING")){
     h += `<h4 class="mlabel-h" style="margin:14px 0 4px">Transformative checklist (Blueprint 8.2)</h4>` + CLIP_CHECKLIST.map(([k, label]) => `
       <label style="display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--text);font-size:14px"><input type="checkbox" data-clip-check="${escHtml(c.id)}" data-key="${k}"${(c.checklist || {})[k] === true ? " checked" : ""} style="width:auto"> ${label}</label>`).join("");
   }
-  if(c.state === "EDITING" || c.state === "SCHEDULING"){
+  if(isOpen && (c.state === "EDITING" || c.state === "SCHEDULING")){
     h += `<h4 class="mlabel-h" style="margin:14px 0 4px">Posting packet</h4>
       <label for="clip-pk-title-${escHtml(c.id)}">Title</label><input type="text" id="clip-pk-title-${escHtml(c.id)}" value="${escHtml(pk.title || "")}">
       <label for="clip-pk-caption-${escHtml(c.id)}">Caption</label><textarea id="clip-pk-caption-${escHtml(c.id)}">${escHtml(pk.caption || "")}</textarea>
       <label for="clip-pk-tags-${escHtml(c.id)}">Hashtags (one per line, mirroring the original plus the twist)</label><textarea id="clip-pk-tags-${escHtml(c.id)}" style="min-height:54px">${escHtml((pk.hashtags || []).join("\n"))}</textarea>
       <div style="margin-top:10px"><button type="button" class="btn ghost small" data-clip-packet="${escHtml(c.id)}">Save packet</button></div>`;
   }
-  if(c.state === "SCHEDULING" || c.state === "SCHEDULED"){
+  if(isOpen && (c.state === "SCHEDULING" || c.state === "SCHEDULED")){
     h += `<h4 class="mlabel-h" style="margin:14px 0 4px">Schedule</h4>
       <div class="meta">${c.scheduledFor ? "Posting time: " + fmtWhen(c.scheduledFor) : "No posting time set"}${c.schedulerOfRecord ? " · Scheduler of record: " + escHtml(c.schedulerOfRecord) : ""}</div>
       <label for="clip-sc-when-${escHtml(c.id)}">Posting time (ISO, with timezone)</label><input type="text" id="clip-sc-when-${escHtml(c.id)}" value="${escHtml(c.scheduledFor || "")}" placeholder="2026-12-13T17:00:00-06:00">
       <label for="clip-sc-who-${escHtml(c.id)}">Scheduler of record</label><input type="text" id="clip-sc-who-${escHtml(c.id)}" value="${escHtml(c.schedulerOfRecord || "")}">
       <div style="margin-top:10px"><button type="button" class="btn ghost small" data-clip-schedule="${escHtml(c.id)}">Save schedule</button></div>`;
   }
-  if(c.state === "SCHEDULED"){
+  if(isOpen && c.state === "SCHEDULED"){
     h += `<label for="clip-posted-${escHtml(c.id)}">Live post URL (verified on the channel)</label><input type="text" id="clip-posted-${escHtml(c.id)}" value="${escHtml(c.postedUrl || "")}">`;
   }
   if(c.state === "MONITORING"){
     h += `<div class="meta" style="margin-top:10px">Posted ${fmtWhen(c.postedAt)}${c.postedUrl ? ` · <a href="${escHtml(c.postedUrl)}" target="_blank" rel="noopener">View the live post</a>` : ""}</div>`;
-    h += (c.metrics || []).length ? `<h4 class="mlabel-h" style="margin:12px 0 4px">Checkpoints</h4>` + c.metrics.map((m) => `<div class="meta">${escHtml(m.checkpoint)} · ${m.views != null ? m.views + " views" : "views not recorded"}${m.completionRate != null ? " · completion " + m.completionRate : ""}${m.likes != null ? " · " + m.likes + " likes" : ""}${m.comments != null ? " · " + m.comments + " comments" : ""}${m.shares != null ? " · " + m.shares + " shares" : ""}${m.saves != null ? " · " + m.saves + " saves" : ""}${m.followerDelta != null ? " · followers " + (m.followerDelta >= 0 ? "+" : "") + m.followerDelta : ""} · ${escHtml(clipMetricSourceText(m))} · ${fmtWhen(m.observedAt)}</div>`).join("") : '<p class="meta" style="margin:10px 0 0">No checkpoint figures yet. Figures arrive from the sync at 24 hours, 72 hours, and 7 days after posting; they are never typed in here.</p>';
-    h += (c.events || []).length ? `<h4 class="mlabel-h" style="margin:14px 0 4px">Claims and policy events</h4>` + c.events.map((e) => `<div class="meta">${fmtWhen(e.at)} · ${escHtml(e.kind)} · ${escHtml(e.detail || "")}</div>`).join("") : "";
+    if(isOpen) h += (c.metrics || []).length ? `<h4 class="mlabel-h" style="margin:12px 0 4px">Checkpoints</h4>` + c.metrics.map((m) => `<div class="meta">${escHtml(m.checkpoint)} · ${m.views != null ? m.views + " views" : "views not recorded"}${m.completionRate != null ? " · completion " + m.completionRate : ""}${m.likes != null ? " · " + m.likes + " likes" : ""}${m.comments != null ? " · " + m.comments + " comments" : ""}${m.shares != null ? " · " + m.shares + " shares" : ""}${m.saves != null ? " · " + m.saves + " saves" : ""}${m.followerDelta != null ? " · followers " + (m.followerDelta >= 0 ? "+" : "") + m.followerDelta : ""} · ${escHtml(clipMetricSourceText(m))} · ${fmtWhen(m.observedAt)}</div>`).join("") : '<p class="meta" style="margin:10px 0 0">No checkpoint figures yet. Figures arrive from the sync at 24 hours, 72 hours, and 7 days after posting; they are never typed in here.</p>';
+    if(isOpen) h += (c.events || []).length ? `<h4 class="mlabel-h" style="margin:14px 0 4px">Claims and policy events</h4>` + c.events.map((e) => `<div class="meta">${fmtWhen(e.at)} · ${escHtml(e.kind)} · ${escHtml(e.detail || "")}</div>`).join("") : "";
   }
-  if(!terminal){
+  if(isOpen && !terminal){
     h += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
       ${next ? `<button type="button" class="btn small" data-clip-transition="${escHtml(c.id)}" data-to="${next}">Move to ${next}</button>` : ""}
       <input type="text" id="clip-kill-${escHtml(c.id)}" placeholder="Kill reason (recorded)" style="flex:1;min-width:180px;width:auto">
@@ -7358,6 +7273,9 @@ function clipResearchHtml(){
    actions here are judgments, same as the rest of the view. */
 let clipCmdTarget = "master", clipCmdTemplate = null, clipCalCursor = null;
 let clipCalDay = null, clipHighlightClip = null, clipCmdDest = "engine";
+let clipWorkClip = null;
+let clipWorkReturnFocus = null;
+let clipOpenClip = null;
 let clipPendingKey = null, clipPendingSig = "";
 function clipKeyFor(sig){
   if(clipPendingKey && clipPendingSig === sig) return clipPendingKey;
@@ -7476,15 +7394,84 @@ function clipCalSelectDay(dayKey){
   clipCalDay = dayKey;
   renderClip();
 }
-function clipCalEventRow(e){
-  return `<div class="row"><div><strong>${escHtml(e.title || "Untitled source piece")}</strong><span class="tag">${e.kind === "posted" ? "Posted" : "Scheduled"}</span><div class="meta">${fmtWhen(e.at)} · ${escHtml(e.channelLabel || "No channel")} · ${escHtml(e.platform || "")} · Campaign: ${e.campaignName ? escHtml(e.campaignName) : "not stated yet"}${e.schedulerOfRecord ? " · Scheduler: " + escHtml(e.schedulerOfRecord) : ""}</div></div><button type="button" class="btn ghost small" data-clip-ev="${escHtml(e.clipId)}">Open clip</button></div>`;
+/* Scheduled versus actual (GUI plan G5): a posted entry
+   carries its scheduled time from the derivation. When the
+   two differ by 15 minutes or more, the variance is marked
+   in words; the scheduled time is never silently replaced
+   by the posted one. Under 15 minutes counts as on
+   schedule and is not marked. */
+function clipVariance(e){
+  if(!e || e.kind !== "posted" || !e.scheduledFor || !e.at) return null;
+  const diffMs = new Date(e.at).getTime() - new Date(e.scheduledFor).getTime();
+  if(!Number.isFinite(diffMs) || Math.abs(diffMs) < 15 * 60000) return null;
+  const mins = Math.round(Math.abs(diffMs) / 60000);
+  const dur = mins >= 60 ? (Math.floor(mins / 60) + "h" + (mins % 60 ? " " + (mins % 60) + "m" : "")) : (mins + "m");
+  return { late: diffMs > 0, dur, text: "Scheduled " + fmtWhen(e.scheduledFor) + ", posted " + fmtWhen(e.at) + " (" + dur + (diffMs > 0 ? " late" : " early") + ")" };
 }
+function clipCalEventRow(e){
+  const v = clipVariance(e);
+  return `<div class="row"><div><strong>${escHtml(e.title || "Untitled source piece")}</strong><span class="tag">${e.kind === "posted" ? "Posted" : "Scheduled"}</span><div class="meta">${fmtWhen(e.at)} · ${escHtml(e.channelLabel || "No channel")} · ${escHtml(e.platform || "")} · Campaign: ${e.campaignName ? escHtml(e.campaignName) : "not stated yet"}${e.schedulerOfRecord ? " · Scheduler: " + escHtml(e.schedulerOfRecord) : ""}</div>${v ? `<div class="meta">${escHtml(v.text)}</div>` : ""}</div><button type="button" class="btn ghost small" data-clip-ev="${escHtml(e.clipId)}">Open clip</button></div>`;
+}
+/* The work level over the calendar (GUI plan G2): a clip's
+   detail opens in place, over the month it came from. It
+   carries the scheduled and posted facts side by side (the
+   variance line included), the reschedule form for a clip
+   that has not posted yet, and one step onward to the board.
+   Full screen stays reserved for sustained editing. */
+function clipFindClip(id){
+  const clips = (clipData && clipData.pipeline && clipData.pipeline.clips) || [];
+  return clips.find((c) => c.id === id) || null;
+}
+function clipWorkLevelHtml(){
+  if(!clipWorkClip) return "";
+  const cal = clipData && clipData.calendar;
+  const entries = cal && Array.isArray(cal.entries) ? cal.entries.filter((e) => e.clipId === clipWorkClip) : [];
+  let c = clipFindClip(clipWorkClip);
+  if(!c){
+    /* A calendar entry whose clip is not on the board list
+       still opens: the entry itself carries the facts. */
+    const e0 = entries[0];
+    if(!e0) return "";
+    c = { id: e0.clipId, sourceTitle: e0.title, state: e0.state, campaignName: e0.campaignName, schedulerOfRecord: e0.schedulerOfRecord, killReason: null };
+  }
+  const sched = entries.find((e) => e.kind === "scheduled");
+  const posted = entries.find((e) => e.kind === "posted");
+  const v = posted ? clipVariance(posted) : null;
+  const canResched = !!sched && (c.state === "SCHEDULING" || c.state === "SCHEDULED");
+  return `<div class="clip-wl" role="dialog" aria-modal="true" aria-label="Clip detail">
+    <div class="clip-wl-card">
+      <div class="row"><div><strong>${escHtml(c.sourceTitle || "Untitled source piece")}</strong> <span class="tag">${escHtml(c.state)}</span></div><button type="button" class="btn ghost small" data-clip-wl-close>Close</button></div>
+      <div class="meta">${escHtml((posted || sched || {}).channelLabel || c.creatorName || "No channel")} · ${escHtml((posted || sched || {}).platform || "")} · Campaign: ${c.campaignName ? escHtml(c.campaignName) : "not stated yet"}</div>
+      ${sched ? `<div class="meta" style="margin-top:6px">Scheduled for ${fmtWhen(sched.at)}${sched.schedulerOfRecord ? " · Scheduler of record: " + escHtml(sched.schedulerOfRecord) : ""}</div>` : ""}
+      ${posted ? `<div class="meta" style="margin-top:6px">Posted ${fmtWhen(posted.at)}${posted.postedUrl ? " · " + escHtml(posted.postedUrl) : ""}</div>` : ""}
+      ${v ? `<div class="meta" style="margin-top:6px">${escHtml(v.text)}</div>` : ""}
+      ${c.state === "KILLED" && c.killReason ? `<div class="meta" style="margin-top:6px">Kill reason: ${escHtml(c.killReason)}</div>` : ""}
+      ${canResched ? `<form data-clip-resched="${escHtml(c.id)}" style="margin-top:12px"><label class="fld"><span>New posting time</span><input type="datetime-local" name="scheduled_for" value="${escHtml(String(sched.at).slice(0, 16))}"></label><label class="fld" style="margin-top:8px"><span>Scheduler of record</span><input type="text" name="scheduler_of_record" value="${escHtml(sched.schedulerOfRecord || c.schedulerOfRecord || "")}"></label><div style="margin-top:8px"><button type="submit" class="btn small">Save new time</button></div><div class="meta" style="margin-top:6px">Rescheduling writes the same schedule action the board uses and queues the relay for the lane; nothing here is dragged.</div></form>` : ""}
+      <div style="margin-top:12px"><button type="button" class="btn ghost small" data-clip-wl-open="${escHtml(c.id)}">Open in pipeline</button></div>
+    </div>
+  </div>`;
+}
+function clipCalOpenDetail(clipId, btn){
+  clipWorkReturnFocus = btn || null;
+  clipWorkClip = clipId;
+  renderClip();
+  const closeBtn = document.querySelector ? document.querySelector("[data-clip-wl-close]") : null;
+  if(closeBtn && closeBtn.focus) closeBtn.focus();
+}
+function clipCalCloseDetail(){
+  clipWorkClip = null;
+  renderClip();
+  if(clipWorkReturnFocus && clipWorkReturnFocus.focus) clipWorkReturnFocus.focus();
+  clipWorkReturnFocus = null;
+}
+if(typeof document !== "undefined" && document.addEventListener) document.addEventListener("keydown", (ev) => { if(ev && ev.key === "Escape" && clipWorkClip) clipCalCloseDetail(); });
+
 function clipCalendarHtml(){
   const b = clipData.calendar;
   if(!b) return clipLoadFailHtml();
   if(b.__np) return clipWaitingHtml();
   const entries = b.entries || [];
-  let h = clipSyncLineHtml(b.sync, "the calendar");
+  let h = clipWorkLevelHtml() + clipSyncLineHtml(b.sync, "the calendar");
   const todayKey = clipTodayKey();
   if(!clipCalCursor) clipCalCursor = entries.length ? clipMonthOf(entries[entries.length - 1].at) : todayKey.slice(0, 7);
   const parts = clipCalCursor.split("-").map(Number);
@@ -7512,7 +7499,7 @@ function clipCalendarHtml(){
     const dayEntries = byDay.get(key) || [];
     const isToday = key === todayKey;
     const isSel = key === clipCalDay;
-    cells += `<div class="clip-cal-day${isToday ? " today" : ""}${isSel ? " sel" : ""}"><button type="button" class="clip-cal-daynum" data-clip-day="${key}" aria-pressed="${isSel ? "true" : "false"}" aria-label="${escHtml(monthName)} ${d}${isToday ? ", today" : ""}">${d}${isToday ? ' <span class="clip-cal-today">Today</span>' : ""}</button>${dayEntries.map((e) => `<button type="button" class="clip-ev ${e.kind}" data-clip-ev="${escHtml(e.clipId)}" title="${escHtml((e.title || "Untitled source piece") + " · " + (e.channelLabel || "") + " · " + (e.platform || "") + (e.campaignName ? " · " + e.campaignName : ""))}"><span class="clip-ev-kind">${e.kind === "posted" ? "Posted" : "Scheduled"}</span> ${escHtml(clipTimeText(e.at))} · ${escHtml(e.title || "Untitled source piece")}<span class="clip-ev-meta">${escHtml(e.channelLabel || "")}${e.platform ? " · " + escHtml(e.platform) : ""}${e.campaignName ? " · " + escHtml(e.campaignName) : ""}</span></button>`).join("")}</div>`;
+    cells += `<div class="clip-cal-day${isToday ? " today" : ""}${isSel ? " sel" : ""}"><button type="button" class="clip-cal-daynum" data-clip-day="${key}" aria-pressed="${isSel ? "true" : "false"}" aria-label="${escHtml(monthName)} ${d}${isToday ? ", today" : ""}">${d}${isToday ? ' <span class="clip-cal-today">Today</span>' : ""}</button>${dayEntries.map((e) => `<button type="button" class="clip-ev ${e.kind}" data-clip-ev="${escHtml(e.clipId)}" title="${escHtml((e.title || "Untitled source piece") + " · " + (e.channelLabel || "") + " · " + (e.platform || "") + (e.campaignName ? " · " + e.campaignName : ""))}"><span class="clip-ev-kind">${e.kind === "posted" ? "Posted" : "Scheduled"}</span> ${escHtml(clipTimeText(e.at))} · ${escHtml(e.title || "Untitled source piece")}<span class="clip-ev-meta">${escHtml(e.channelLabel || "")}${e.platform ? " · " + escHtml(e.platform) : ""}${e.campaignName ? " · " + escHtml(e.campaignName) : ""}</span>${clipVariance(e) ? `<span class="clip-ev-meta">${escHtml(clipVariance(e).dur)} ${clipVariance(e).late ? "late" : "early"} vs schedule</span>` : ""}</button>`).join("")}</div>`;
   }
   h += `<div class="card tint-neutral"><div class="row" style="padding:0;border:none"><div><strong style="font-size:16px">${escHtml(monthName)}</strong><div class="meta">Posted and upcoming, through what channel and platform, for what campaign, from the pipeline records. Select a day to see its events below; select an event to open its clip.</div></div>
     <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" data-clip-cal="prev">Previous month</button><button type="button" class="btn ghost small" data-clip-cal="today">Today</button><button type="button" class="btn ghost small" data-clip-cal="next">Next month</button></span></div>
@@ -7551,6 +7538,15 @@ function clipInsightsHtml(){
   return h;
 }
 
+/* Severity is icon plus word plus color, never color alone
+   (GUI plan G5): a filled warning triangle for serious, an
+   information disc for standard, drawn in the state color
+   family and always beside the severity word. */
+function clipSevIcon(severity){
+  if(severity === "serious") return '<svg class="clip-sev-ico" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M8 1.5 15 14H1Z" fill="var(--bad)"/><rect x="7.35" y="6" width="1.3" height="4.4" fill="#fff"/><rect x="7.35" y="11.5" width="1.3" height="1.4" fill="#fff"/></svg>';
+  return '<svg class="clip-sev-ico" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><circle cx="8" cy="8" r="6.4" fill="none" stroke="var(--text-3)" stroke-width="1.6"/><rect x="7.35" y="7" width="1.3" height="4.2" fill="var(--text-3)"/><rect x="7.35" y="4.3" width="1.3" height="1.5" fill="var(--text-3)"/></svg>';
+}
+
 /* Area 6: content updates and notifications. Serious events
    sit at the top in a banner and carry the word SERIOUS on
    every row; the ordering itself is the server's (strikes
@@ -7571,9 +7567,10 @@ function clipNotificationsHtml(){
     const serious = n.severity === "serious";
     const tint = serious ? "tint-bad" : n.state === "resolved" ? "tint-ok" : "tint-neutral";
     return `<div class="card ${tint}"${serious ? ' style="border-color:var(--bad)"' : ""}>
-      <div><strong>${escHtml(n.eventLabel)}</strong>${serious ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">SERIOUS</span>' : '<span class="tag">standard</span>'}<span class="tag">${escHtml(n.state)}</span>
-      <div class="meta">${fmtWhen(n.observedAt)}${n.channelLabel ? " · " + escHtml(n.channelLabel) : ""}${n.platform ? " · " + escHtml(n.platform) : ""}${n.laneClipId ? " · Clip " + escHtml(n.laneClipId) : ""}${n.sourceText ? " · Read from " + escHtml(n.sourceText) : ""}</div>
+      <div><strong>${clipSevIcon(n.severity)}${escHtml(n.eventLabel)}</strong>${serious ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">SERIOUS</span>' : '<span class="tag">standard</span>'}<span class="tag">${escHtml(n.state)}</span>
+      <div class="meta">${fmtWhen(n.observedAt)}${n.channelLabel ? " · " + escHtml(n.channelLabel) : ""}${n.platform ? " · " + escHtml(n.platform) : ""}${n.laneClipId ? " · Clip " + escHtml(n.laneClipId) : ""}${n.sourceText ? " · Read from " + escHtml(n.sourceText) : ""}${n.source ? " · Source: " + escHtml(n.source) : ""}${n.syncedAt ? " · Synced " + escHtml(clipAgeText(n.syncedAt) || fmtWhen(n.syncedAt)) : ""}</div>
       ${n.detail ? `<p style="margin:8px 0 0">${escHtml(n.detail)}</p>` : ""}
+      ${(n.provenances || []).length > 1 ? `<div class="meta" style="margin-top:6px">Reported ${n.provenances.length} times, merged into this one alert: ${n.provenances.map((p) => escHtml(p.sourceText || p.source || "a source") + " (" + fmtWhen(p.observedAt) + ")").join(" · ")}</div>` : ""}
       ${n.stateChangedBy ? `<div class="meta" style="margin-top:6px">State set by ${escHtml(n.stateChangedBy)} · ${fmtWhen(n.stateChangedAt)}</div>` : ""}
       <div style="display:flex;gap:8px;margin-top:10px">
         ${n.state === "open" ? `<button type="button" class="btn ghost small" data-clip-notif="${escHtml(n.id)}" data-naction="acknowledge">Acknowledge</button>` : ""}
@@ -7593,7 +7590,8 @@ function clipCampaignRowHtml(c){
     ${chanText ? `<div class="meta">Channels: ${escHtml(chanText)}</div>` : ""}
     ${(c.platforms || []).length ? `<div class="meta">Platforms: ${c.platforms.map(escHtml).join(", ")}</div>` : ""}
     ${contentText ? `<div class="meta">Content: ${escHtml(contentText)}</div>` : ""}
-    ${c.goalTerms ? `<div class="meta">Goal and terms: ${escHtml(c.goalTerms)}</div>` : ""}</div></div>`;
+    ${c.goalTerms ? `<div class="meta">Goal and terms: ${escHtml(c.goalTerms)}</div>` : ""}
+    ${c.source ? `<div class="meta">Source: ${escHtml(c.source)}${c.syncedAt ? " · Synced " + escHtml(clipAgeText(c.syncedAt) || fmtWhen(c.syncedAt)) : ""}</div>` : ""}</div></div>`;
 }
 function clipRewardsHtml(){
   const b = clipData.rewards;
@@ -7603,7 +7601,7 @@ function clipRewardsHtml(){
   let h = clipSyncLineHtml(b.sync, "rewards");
   const programs = b.programs || [];
   h += `<div class="card tint-neutral"><h3 class="mlabel-h">Rewards program connections</h3>` + (programs.length ? programs.map((p) => `<div class="row ${p.connectionStatus === "connected" ? "tint-ok" : p.connectionStatus === "blocked" ? "tint-bad" : "tint-pending"}"><div><strong>${escHtml(p.programName)}</strong>${p.connectionStatus === "connected" ? '<span class="tag" style="color:var(--ok);border-color:var(--ok)">Connected</span>' : p.connectionStatus === "blocked" ? '<span class="tag" style="color:var(--bad);border-color:var(--bad)">Blocked</span>' : '<span class="tag">Not connected</span>'}
-    <div class="meta">${p.accountIdentity ? "Account: " + escHtml(p.accountIdentity) : "Account identity not recorded"}${p.programStatus ? " · Program status: " + escHtml(p.programStatus) : ""}${p.syncedAt ? " · Synced " + escHtml(clipAgeText(p.syncedAt) || fmtWhen(p.syncedAt)) : ""}</div>
+    <div class="meta">${p.accountIdentity ? "Account: " + escHtml(p.accountIdentity) : "Account identity not recorded"}${p.programStatus ? " · Program status: " + escHtml(p.programStatus) : ""}${p.source ? " · Source: " + escHtml(p.source) : ""}${p.syncedAt ? " · Observed (synced) " + escHtml(clipAgeText(p.syncedAt) || fmtWhen(p.syncedAt)) : ""}</div>
     ${p.blocker ? `<div class="meta" style="color:var(--warn)">Blocker: ${escHtml(p.blocker)}</div>` : ""}</div></div>`).join("") : '<p class="muted" style="margin:0">No rewards program has synced yet. Whop creator rewards and any other content or creator rewards program the lane joins appear here with their connection state, account identity, and program status, from the sync.</p>') + "</div>";
   const active = b.activeCampaigns || [];
   h += `<div class="card tint-neutral"><h3 class="mlabel-h">Active rewards campaigns (${active.length})</h3>` + (active.length ? active.map((c) => clipCampaignRowHtml(c)).join("") : '<p class="muted" style="margin:0">No rewards campaign is active right now.</p>') + "</div>";
@@ -7682,7 +7680,17 @@ function clipWireAmendment(){
     renderClip();
   }));
   document.querySelectorAll("[data-clip-day]").forEach((btn) => btn.addEventListener("click", () => clipCalSelectDay(btn.dataset.clipDay)));
-  document.querySelectorAll("[data-clip-ev]").forEach((btn) => btn.addEventListener("click", () => clipCalOpenClip(btn.dataset.clipEv)));
+  document.querySelectorAll("[data-clip-ev]").forEach((btn) => btn.addEventListener("click", () => { const id = btn.dataset.clipEv; if(clipSection === "calendar") clipCalOpenDetail(id, btn); else clipCalOpenClip(id); }));
+  document.querySelectorAll("[data-clip-wl-close]").forEach((btn) => btn.addEventListener("click", () => clipCalCloseDetail()));
+  document.querySelectorAll("[data-clip-wl-open]").forEach((btn) => btn.addEventListener("click", () => { const id = btn.dataset.clipWlOpen; clipWorkClip = null; clipCalOpenClip(id); }));
+  document.querySelectorAll("[data-clip-resched]").forEach((f) => f.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(f);
+    const when = String(fd.get("scheduled_for") || "");
+    const who = String(fd.get("scheduler_of_record") || "").trim();
+    if(!when || !who) { clipNotice("A reschedule needs the new time and the scheduler of record.", true); return; }
+    clipPost("/api/clip/clips/action", { id: f.dataset.clipResched, action: "schedule", scheduled_for: new Date(when).toISOString(), scheduler_of_record: who }, ["calendar", "pipeline"]).then(() => { clipWorkClip = null; renderClip(); });
+  }));
   const destSel = $("clip-cmd-dest");
   if(destSel) destSel.addEventListener("change", () => {
     const draftEl = $("clip-cmd-text");
@@ -7751,6 +7759,7 @@ function clipWire(){
     const id = btn.dataset.clipSchedule;
     clipPost("/api/clip/clips/action", { id, action: "schedule", scheduled_for: $("clip-sc-when-" + id).value, scheduler_of_record: $("clip-sc-who-" + id).value }, ["pipeline", "relay"]);
   }));
+  document.querySelectorAll("[data-clip-toggle]").forEach((btn) => btn.addEventListener("click", () => { const id = btn.dataset.clipToggle; clipOpenClip = clipOpenClip === id ? null : id; renderClip(); }));
   document.querySelectorAll("[data-clip-transition]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipTransition;
     const body = { id, action: "transition", to: btn.dataset.to };
@@ -7805,7 +7814,7 @@ const DEMO_CLIP = {
     channels: [{ id: "demo-c1", platform: "YouTube Shorts", handle: "@sampleclips", nicheUnit: "Sample Creator", creatorName: "Sample Creator", permissionStatus: "GRANTED", status: "active" }],
     clips: [
       { id: "demo-k1", laneClipId: "CLIP-SAMPLE-1", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece one", sourceUrl: "https://example.com/source-1", highlightWindow: "04:12-04:47", state: "EDITING", stateEnteredAt: "2026-12-10T13:00:00Z", checklist: { framing_hook: true, commentary_layer: true, structural_edit: false, channel_identity: false, attribution: true, no_prohibited_shortcuts: false }, postingPacket: null, scheduledFor: null, schedulerOfRecord: null, postedUrl: null, postedAt: null, killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-10T12:00:00Z", updatedAt: "2026-12-10T13:00:00Z", metrics: [], events: [] },
-      { id: "demo-k2", laneClipId: "CLIP-SAMPLE-2", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece two", sourceUrl: "https://example.com/source-2", highlightWindow: "11:02-11:40", state: "MONITORING", stateEnteredAt: "2026-12-09T17:05:00Z", checklist: { framing_hook: true, commentary_layer: true, structural_edit: true, channel_identity: true, attribution: true, no_prohibited_shortcuts: true }, postingPacket: { title: "Sample twist title", caption: "Sample caption", hashtags: ["#sample"] }, scheduledFor: "2026-12-09T17:00:00Z", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: "https://example.com/clip/sample-2", postedAt: "2026-12-09T17:05:00Z", killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-10T12:00:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z",
+      { id: "demo-k2", laneClipId: "CLIP-SAMPLE-2", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece two", sourceUrl: "https://example.com/source-2", highlightWindow: "11:02-11:40", state: "MONITORING", stateEnteredAt: "2026-12-09T17:05:00Z", checklist: { framing_hook: true, commentary_layer: true, structural_edit: true, channel_identity: true, attribution: true, no_prohibited_shortcuts: true }, postingPacket: { title: "Sample twist title", caption: "Sample caption", hashtags: ["#sample"] }, scheduledFor: "2026-12-09T16:30:00Z", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: "https://example.com/clip/sample-2", postedAt: "2026-12-09T17:05:00Z", killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-10T12:00:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z",
         metrics: [{ checkpoint: "24h", views: 2200, completionRate: 0.58, likes: 150, comments: 20, shares: 9, saves: 44, followerDelta: 25, entryMethod: "platform_read", observedAt: "2026-12-10T17:05:00Z", recordedBy: "feed-sync", source: "Aubrey's Muse sync", sourceDetail: null, syncedAt: "2026-12-10T15:30:00Z" }],
         events: [{ kind: "claim", detail: "Sample Content ID claim, distribution unaffected.", at: "2026-12-10T08:00:00Z", recordedBy: "sample-operator@example.com" }] },
       { id: "demo-k3", laneClipId: "CLIP-SAMPLE-3", channelId: "demo-c1", creatorName: "Sample Creator", sourceTitle: "Sample source piece three", sourceUrl: "https://example.com/source-3", highlightWindow: "02:20-02:51", state: "DRAFT", stateEnteredAt: "2026-12-10T15:30:00Z", checklist: {}, postingPacket: null, scheduledFor: null, schedulerOfRecord: null, postedUrl: null, postedAt: null, killReason: null, killedBy: null, killedAt: null, pullReason: null, pulledAt: null, createdBy: "sample-operator@example.com", createdAt: "2026-12-10T15:30:00Z", updatedAt: "2026-12-10T15:30:00Z", metrics: [], events: [] },
@@ -7835,12 +7844,12 @@ DEMO_CLIP.rewards = { provisioned: true, sync: { source: "Aubrey's Muse sync", l
   ],
   activeCampaigns: [ DEMO_CLIP.campaigns.campaigns[0] ] };
 DEMO_CLIP.notifications = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, counts: { seriousOpen: 1, open: 2, total: 3 }, notifications: [
-  { id: "demo-n1", observedAt: "2026-12-10T08:30:00Z", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", clipId: null, laneClipId: null, eventType: "copyright_strike", eventLabel: "Copyright strike", severity: "serious", detail: "Sample strike on a removed clip. This is sample data.", sourceText: "YouTube Studio (sample)", state: "open", stateChangedBy: null, stateChangedAt: null, source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z" },
+  { id: "demo-n1", observedAt: "2026-12-10T08:30:00Z", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", clipId: null, laneClipId: null, eventType: "copyright_strike", eventLabel: "Copyright strike", severity: "serious", detail: "Sample strike on a removed clip. This is sample data.", sourceText: "YouTube Studio (sample)", state: "open", stateChangedBy: null, stateChangedAt: null, source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z", provenances: [{ source: "Aubrey's Muse sync", sourceText: "YouTube Studio (sample)", observedAt: "2026-12-10T08:30:00Z", syncedAt: "2026-12-10T15:30:00Z" }, { source: "Aubrey's Muse sync", sourceText: "YouTube analytics report (sample)", observedAt: "2026-12-10T11:00:00Z", syncedAt: "2026-12-10T15:30:00Z" }] },
   { id: "demo-n2", observedAt: "2026-12-10T08:00:00Z", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", clipId: "demo-k2", laneClipId: "CLIP-SAMPLE-2", eventType: "claim", eventLabel: "Claim", severity: "standard", detail: "Sample Content ID claim, distribution unaffected.", sourceText: "YouTube Studio (sample)", state: "open", stateChangedBy: null, stateChangedAt: null, source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z" },
   { id: "demo-n3", observedAt: "2026-12-09T09:00:00Z", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", clipId: null, laneClipId: null, eventType: "program_notice", eventLabel: "Program notice", severity: "standard", detail: "Sample program notice, already resolved.", sourceText: "Whop (sample)", state: "resolved", stateChangedBy: "sample-operator@example.com", stateChangedAt: "2026-12-09T12:00:00Z", source: "Aubrey's Muse sync", syncedAt: "2026-12-10T15:30:00Z" },
 ] };
 DEMO_CLIP.calendar = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, entries: [
-  { clipId: "demo-k2", laneClipId: "CLIP-SAMPLE-2", title: "Sample source piece two", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", campaignName: "Sample Rewards Push", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: "https://example.com/clip/sample-2", state: "MONITORING", kind: "posted", at: "2026-12-09T17:05:00Z" },
+  { clipId: "demo-k2", laneClipId: "CLIP-SAMPLE-2", title: "Sample source piece two", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", campaignName: "Sample Rewards Push", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: "https://example.com/clip/sample-2", state: "MONITORING", scheduledFor: "2026-12-09T16:30:00Z", kind: "posted", at: "2026-12-09T17:05:00Z" },
   { clipId: "demo-k4", laneClipId: "CLIP-SAMPLE-4", title: "Sample scheduled piece", channelId: "demo-c1", channelLabel: "@sampleclips", platform: "YouTube Shorts", campaignName: "NONE", schedulerOfRecord: "Platform native scheduler (sample)", postedUrl: null, state: "SCHEDULED", kind: "scheduled", at: "2026-12-13T17:00:00Z" },
 ] };
 DEMO_CLIP.recent = { provisioned: true, sync: { source: "Aubrey's Muse sync", lastSyncedAt: "2026-12-10T15:30:00Z", stale: false, neverSynced: false }, items: [
