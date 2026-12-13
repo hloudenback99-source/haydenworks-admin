@@ -131,6 +131,7 @@
   .verdict-line{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
   .verdict-line .v-bad{color:var(--bad)}
   .verdict-line .v-warn{color:var(--warn)}
+  .twin-editor{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
   .fresh{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;margin-top:8px}
   .fdot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
   .fdot.live{background:var(--ok);animation:fpulse 2s ease-in-out infinite}
@@ -421,6 +422,7 @@
       <a href="#" data-nav="system"><strong>System Status</strong><span>Recorded status for every HaydenWorks app, plus this console's own health.</span></a>
       <a href="#" data-nav="settings"><strong>Settings</strong><span>Your profile's appearance: Light, Dark, or System theme, honored across HaydenWorks surfaces.</span></a>
       <a href="#" data-nav="operator"><strong>Operator Review</strong><span>Asset Foundry funnel submissions: full step answers, the strength score and band, and the mock-up contract.</span></a>
+      <a href="#" data-nav="twin"><strong>Sales + Tasks</strong><span>The Notion HW Sales pipeline merged with HW Tasks: client cards, the work queue, and queued write-backs. Notion stays the source of truth.</span></a>
       <a href="#" data-nav="clip"><strong>Clipping Engine</strong><span>CLIP-001 operator console: engine management, the approvals inbox, channels, the content pipeline, and the research bank. Scoped to the lane; its operator sees only this module.</span></a>
       <a href="#" data-nav="hados"><strong>HADOS</strong><span>Everything HADOS-001: stage gates and the Stage 1 threshold meters, the buyers pipeline, outreach, scanners, legal, legs, and the command queue. Read-only; the records live in the lane.</span></a>
       <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
@@ -635,6 +637,20 @@
       <p class="muted">The HaydenWorks Acquisition and Disposition Operating System (HADOS-001), everything in one place: gates, buyers, outreach, scanners, legal, legs, and the command queue. Read-only; every figure names its source and its as-of time.</p>
     </div>
     <div id="hados-body"></div>
+  </section>
+
+  <!-- Sales + Tasks Twin (ADMIN-0006, Hayden's ruling
+       Dec 12, 2026): the visual, manageable twin of the
+       Notion HW Sales database merged with HW Tasks, on
+       the sync mirror (option A). Reads GET /api/twin;
+       edits queue through POST /api/twin/edit and land in
+       Notion on the sync's next pass with read-back
+       verification. Until migration 015 runs, the view
+       carries an honest waiting state. -->
+  <section id="view-twin" class="hidden">
+    <h2>Sales + Tasks</h2>
+    <div id="twin-body"><p class="muted">Loading…</p></div>
+    <div class="error" id="twin-msg" role="alert"></div>
   </section>
 
   <!-- HaydenWorks Quarter (Phase 2 alternate navigator, ADMIN-0003) -->
@@ -2947,8 +2963,8 @@ function show(view){
   if(view === "controls") view = "engines";
   currentView = view;
   closePalette();
-  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","settings","operator","clip","hados"]) $("view-" + v).classList.toggle("hidden", v !== view);
-  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system" || view === "operator" || view === "clip" || view === "hados"));
+  for(const v of ["login","gate","directory","engines","quarter","insights","connections","webapps","approvals","floorfeed","system","settings","twin","operator","clip","hados"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("float-back").classList.toggle("hidden", !(view === "directory" || view === "engines" || view === "quarter" || view === "insights" || view === "connections" || view === "webapps" || view === "approvals" || view === "floorfeed" || view === "system" || view === "operator" || view === "clip" || view === "hados" || view === "twin"));
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
@@ -3030,6 +3046,7 @@ async function enter(){
     $("crash-board").innerHTML = "";
     $("clip-body").innerHTML = "";
     $("hados-body").innerHTML = "";
+    $("twin-body").innerHTML = "";
     show("gate");
     loadCrashBoard();
   }catch(e){
@@ -3053,6 +3070,7 @@ function navTo(target){
   show(target);
   if(target === "clip") loadClipAll();
   if(target === "hados") loadHados();
+  if(target === "twin") loadTwin();
   if(target === "directory") loadDirectory();
   if(target === "engines") loadEngines();
   if(target === "insights") loadInsights();
@@ -6005,6 +6023,452 @@ const DEMO_HADOS = {
 };
 const DEMO_HADOS_BODY = { provisioned: true, generatedAt: "2026-12-12T00:00:00Z", refreshedBy: "demo", ageSeconds: 3600, stale: false, snapshot: DEMO_HADOS };
 
+/* ---- Sales + Tasks Twin (ADMIN-0006) ----
+   The visual, manageable twin of the Notion HW Sales
+   database merged with HW Tasks, on architecture option A
+   (the sync mirror). The payload comes from GET /api/twin:
+   the mirror the Muse-side sync (build/sync-twin.mjs)
+   posts from Notion, merged here by the function's match
+   layer into Matched, Task-only, and Sales-only buckets
+   whose counts are always on the surface. Edits queue
+   through POST /api/twin/edit and land in Notion on the
+   sync's next pass with read-back verification; a record
+   shows Synced, Write-back pending, or Changed in Notion,
+   and no edit is ever shown as saved before the read-back
+   confirms it. Money fields are display only. Notion is
+   the source of truth, and the freshness line says when
+   the mirror was built. */
+let twinData = null;
+let twinBucket = "all";
+let twinStage = "all";
+let twinTrack = "all";
+let twinStatus = "all";
+let twinAssignee = "all";
+let twinDue = "all";
+let twinSearch = "";
+const twinOpenEditors = new Set();
+const twinOpenDone = new Set();
+const twinOpenFull = new Set();
+
+function twinMsg(text){
+  const m = $("twin-msg"); if(m) m.textContent = text || "";
+}
+function twinMoney(v){
+  return v == null ? "" : "$" + Number(v).toLocaleString("en-US");
+}
+function twinMonogram(name){
+  return String(name || "?").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+}
+function twinEditState(notionId){
+  if(!twinData || !notionId) return null;
+  const mine = (twinData.edits || []).filter((e) => e.notionId === notionId || (e.kind === "task_create" && e.notionId === notionId));
+  if(!mine.length) return null;
+  const latest = mine[0];
+  if(mine.some((e) => e.status === "pending")) return { label: "Write-back pending", color: "var(--pending)" };
+  if(latest.status === "conflict") return { label: "Changed in Notion", color: "var(--critical)" };
+  if(latest.status === "applied") return { label: "Synced", color: "var(--ok)" };
+  if(latest.status === "failed") return { label: "Write-back failed", color: "var(--critical)" };
+  return null;
+}
+function twinStateBadge(notionId){
+  const st = twinEditState(notionId);
+  return st ? `<span class="tag" style="color:${st.color}">${st.label}</span>` : "";
+}
+function twinIsPastDue(t){
+  return t.status !== "Done" && t.dueDate && twinData && t.dueDate < twinData.today;
+}
+function twinTaskPasses(t){
+  if(twinTrack !== "all" && (t.journeyTrack || "") !== twinTrack) return false;
+  if(twinStatus !== "all" && (t.status || "") !== twinStatus) return false;
+  if(twinAssignee !== "all"){
+    if(twinAssignee === "__none" ? !!t.assignee : t.assignee !== twinAssignee) return false;
+  }
+  if(twinDue === "overdue" && !twinIsPastDue(t)) return false;
+  if(twinDue === "week"){
+    if(!t.dueDate || !twinData) return false;
+    const week = new Date(new Date(twinData.today + "T00:00:00Z").getTime() + 7 * 86400000).toISOString().slice(0, 10);
+    if(t.dueDate < twinData.today || t.dueDate > week || t.status === "Done") return false;
+  }
+  if(twinDue === "none" && t.dueDate) return false;
+  if(twinSearch){
+    const q = twinSearch.toLowerCase();
+    const hay = (t.title + " " + (t.brand || "")).toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+  return true;
+}
+function twinClientPasses(name){
+  if(!twinSearch) return true;
+  return String(name || "").toLowerCase().includes(twinSearch.toLowerCase());
+}
+function twinTaskRow(t, showClient){
+  const past = twinIsPastDue(t);
+  const due = t.dueDate ? ` · due ${escHtml(t.dueDate)}${past ? ' <span style="color:var(--warn)">PAST DUE</span>' : ""}` : "";
+  const open = twinOpenEditors.has("task:" + t.notionId);
+  let h = `<div style="border-top:1px solid var(--line);padding:6px 0">`;
+  h += `<div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(t.status || "")}</span> ${escHtml(t.title)}${showClient ? ` <span class="meta">· ${escHtml(showClient)}</span>` : ""}</span><span class="row">${twinStateBadge(t.notionId)}<button type="button" class="btn ghost small" data-action="toggle-task-edit" data-id="${escHtml(t.notionId)}">${open ? "Close" : "Edit"}</button>${t.url ? `<a class="btn ghost small" href="${escHtml(t.url)}" target="_blank" rel="noopener">Notion</a>` : ""}</span></div>`;
+  h += `<div class="meta">${escHtml(t.milestone || "")}${t.journeyStep ? " · " + escHtml(t.journeyStep) : ""}${due}${t.assignee ? " · " + escHtml(t.assignee) : ""}${t.priority ? " · " + escHtml(t.priority) + " priority" : ""}${(t.blockedBy || []).length ? " · blocked by " + t.blockedBy.length : ""}</div>`;
+  if(t.nextStep) h += `<div class="meta">Next step: ${escHtml(t.nextStep)}</div>`;
+  if(open) h += twinTaskEditor(t);
+  h += `</div>`;
+  return h;
+}
+function twinTaskEditor(t){
+  const o = twinData.options;
+  const people = twinData.people || [];
+  const curAssignee = (t.assigneeIds || [])[0] || "";
+  const opt = (v, cur, label) => `<option value="${escHtml(v)}"${v === cur ? " selected" : ""}>${escHtml(label || v)}</option>`;
+  return `<div class="twin-editor" data-editor="task:${escHtml(t.notionId)}">
+    <div class="toolbar">
+      <select data-field="status" aria-label="Task status">${o.taskStatuses.map((s) => opt(s, t.status || "Not started")).join("")}</select>
+      <select data-field="priority" aria-label="Task priority"><option value=""${!t.priority ? " selected" : ""}>No priority</option>${o.priorities.map((s) => opt(s, t.priority || "")).join("")}</select>
+      <select data-field="assigneeId" aria-label="Task assignee"><option value=""${!curAssignee ? " selected" : ""}>Unassigned</option>${people.map((p) => opt(p.id, curAssignee, p.name || p.id)).join("")}</select>
+      <input type="date" data-field="dueDate" value="${escHtml(t.dueDate || "")}" aria-label="Due date">
+    </div>
+    <div class="toolbar"><input type="text" data-field="nextStep" value="${escHtml(t.nextStep || "")}" placeholder="Next step" aria-label="Next step">
+    <button type="button" class="btn small" data-action="save-task-edit" data-id="${escHtml(t.notionId)}">Queue edit</button></div>
+    <p class="meta" style="margin:0">Edits queue for the next sync, which applies them to Notion and verifies by read-back. Until then this record reads Write-back pending.</p>
+  </div>`;
+}
+function twinSalesEditor(s){
+  const o = twinData.options;
+  const opt = (v, cur, label) => `<option value="${escHtml(v)}"${v === cur ? " selected" : ""}>${escHtml(label || v)}</option>`;
+  return `<div class="twin-editor" data-editor="sales:${escHtml(s.notionId)}">
+    <div class="toolbar">
+      <select data-field="dealStage" aria-label="Deal stage"><option value=""${!s.dealStage ? " selected" : ""}>No stage</option>${o.stages.map((x) => opt(x, s.dealStage || "")).join("")}</select>
+      <input type="date" data-field="nextFollowupDate" value="${escHtml(s.nextFollowupDate || "")}" aria-label="Next follow-up date">
+      <input type="date" data-field="lastContactDate" value="${escHtml(s.lastContactDate || "")}" aria-label="Last contact date">
+    </div>
+    <div class="toolbar"><input type="text" data-field="nextSalesAction" value="${escHtml(s.nextSalesAction || "")}" placeholder="Next sales action" aria-label="Next sales action">
+    <input type="text" data-field="currentSalesBlocker" value="${escHtml(s.currentSalesBlocker || "")}" placeholder="Current sales blocker" aria-label="Current sales blocker"></div>
+    <div class="toolbar"><button type="button" class="btn small" data-action="save-sales-edit" data-id="${escHtml(s.notionId)}">Queue edit</button></div>
+    <p class="meta" style="margin:0">Money and payment fields are display only in the twin; they are edited in Notion.</p>
+  </div>`;
+}
+function twinFullRecord(s){
+  const row = (k, v) => v ? `<div class="meta">${escHtml(k)}: ${escHtml(String(v))}</div>` : "";
+  let h = row("Email", s.email) + row("Phone", s.phone) + row("Lead source", (s.leadSource || []).join(", ")) + row("Lead temp", s.leadTemp) +
+    row("Appointment status", s.appointmentStatus) + row("Meeting date", s.meetingDate) + row("Reignition", s.reignitionStatus) +
+    row("Payment verification", s.paymentVerificationStatus) + row("Paid status", s.paidStatus) + row("Payment plan", s.paymentPlan) +
+    row("Payment provider", s.paymentProvider) + row("Commission status", s.commissionStatus) +
+    row("Account owner", s.accountOwner) + row("Closer", s.closer) + row("Next sales action", s.nextSalesAction);
+  if(s.dealValue != null) h += row("Deal value (display only)", twinMoney(s.dealValue));
+  if(s.digitalContractUrl) h += `<div class="meta">Digital contract: <a href="${escHtml(s.digitalContractUrl)}" target="_blank" rel="noopener">open</a></div>`;
+  if(s.legalContractUrl) h += `<div class="meta">Legal contract: <a href="${escHtml(s.legalContractUrl)}" target="_blank" rel="noopener">open</a></div>`;
+  return h || '<div class="meta">No further fields on this record.</div>';
+}
+function twinClientCard(c){
+  const s = c.sales;
+  const openTasks = c.tasks.filter((t) => t.status !== "Done" && twinTaskPasses(t));
+  const doneTasks = c.tasks.filter((t) => t.status === "Done" && twinTaskPasses(t));
+  const tracks = [...new Set(openTasks.map((t) => t.journeyTrack || "No track"))];
+  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(twinMonogram(s.name))}</span> <strong>${escHtml(s.name)}</strong> ${s.dealStage ? `<span class="tag">${escHtml(s.dealStage)}</span>` : ""}</span><span class="row">${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button>${s.url ? `<a class="btn ghost small" href="${escHtml(s.url)}" target="_blank" rel="noopener">Open in Notion</a>` : ""}</span></div>`;
+  h += `<div class="meta">${escHtml(s.servicePackage || "")}${s.paymentVerificationStatus ? " · Payment: " + escHtml(s.paymentVerificationStatus) : ""}${s.nextFollowupDate ? " · Next follow-up " + escHtml(s.nextFollowupDate) : ""}${s.daysSinceLastContact != null ? " · Last contact " + s.daysSinceLastContact + "d ago" : ""}${s.dealValue != null ? " · " + twinMoney(s.dealValue) : ""}</div>`;
+  if(s.currentSalesBlocker) h += `<p style="color:var(--warn);margin:4px 0 0">Blocker: ${escHtml(s.currentSalesBlocker)}</p>`;
+  if(twinOpenEditors.has("sales:" + s.notionId)) h += twinSalesEditor(s);
+  for(const track of tracks){
+    h += `<div class="mlabel" style="margin-top:10px">${escHtml(track)}</div>`;
+    for(const t of openTasks.filter((x) => (x.journeyTrack || "No track") === track)) h += twinTaskRow(t, null);
+  }
+  if(doneTasks.length){
+    const openDone = twinOpenDone.has(c.key);
+    h += `<div style="margin-top:8px"><button type="button" class="btn ghost small" data-action="toggle-done" data-id="${escHtml(c.key)}">${openDone ? "Hide" : "Show"} ${doneTasks.length} done task${doneTasks.length === 1 ? "" : "s"}</button></div>`;
+    if(openDone) for(const t of doneTasks) h += twinTaskRow(t, null);
+  }
+  const openFull = twinOpenFull.has(c.key);
+  h += `<div style="margin-top:8px"><button type="button" class="btn ghost small" data-action="toggle-full" data-id="${escHtml(c.key)}">${openFull ? "Hide" : "Full record"}</button></div>`;
+  if(openFull) h += twinFullRecord(s);
+  h += `</div>`;
+  return h;
+}
+function twinTaskOnlyCard(g){
+  const openTasks = g.tasks.filter((t) => t.status !== "Done" && twinTaskPasses(t));
+  const doneTasks = g.tasks.filter((t) => t.status === "Done" && twinTaskPasses(t));
+  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(twinMonogram(g.display))}</span> <strong>${escHtml(g.display)}</strong> <span class="tag">Task-only</span>${g.clientPaused ? ' <span class="tag">PAUSED</span>' : ""}</span><span class="meta">${g.counts.open} open · ${g.counts.done} done</span></div>`;
+  h += `<p class="muted" style="margin:4px 0 0">Tasks in HW Tasks with no matching HW Sales record.${g.declaredTaskOnly && g.aliasNote ? " " + escHtml(g.aliasNote) : ""}</p>`;
+  for(const t of openTasks) h += twinTaskRow(t, null);
+  if(doneTasks.length){
+    const openDone = twinOpenDone.has("to:" + (g.key || ""));
+    h += `<div style="margin-top:8px"><button type="button" class="btn ghost small" data-action="toggle-done" data-id="to:${escHtml(g.key || "")}">${openDone ? "Hide" : "Show"} ${doneTasks.length} done task${doneTasks.length === 1 ? "" : "s"}</button></div>`;
+    if(openDone) for(const t of doneTasks) h += twinTaskRow(t, null);
+  }
+  h += `</div>`;
+  return h;
+}
+function twinSalesOnlyCard(c){
+  const s = c.sales;
+  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(twinMonogram(s.name))}</span> <strong>${escHtml(s.name)}</strong> ${s.dealStage ? `<span class="tag">${escHtml(s.dealStage)}</span>` : ""} <span class="tag">Sales-only</span></span><span class="row">${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button>${s.url ? `<a class="btn ghost small" href="${escHtml(s.url)}" target="_blank" rel="noopener">Open in Notion</a>` : ""}</span></div>`;
+  h += `<div class="meta">${escHtml(s.servicePackage || "")}${s.nextFollowupDate ? " · Next follow-up " + escHtml(s.nextFollowupDate) : ""}${s.daysSinceLastContact != null ? " · Last contact " + s.daysSinceLastContact + "d ago" : ""}${s.dealValue != null ? " · " + twinMoney(s.dealValue) : ""}</div>`;
+  h += `<p class="muted" style="margin:4px 0 0">No tasks in HW Tasks for this record. That is normal for pipeline records that have not become delivery clients.</p>`;
+  if(s.currentSalesBlocker) h += `<p style="color:var(--warn);margin:4px 0 0">Blocker: ${escHtml(s.currentSalesBlocker)}</p>`;
+  if(twinOpenEditors.has("sales:" + s.notionId)) h += twinSalesEditor(s);
+  h += `</div>`;
+  return h;
+}
+function twinMeter(label, have, max, right){
+  const pct = max > 0 ? Math.min(100, Math.round((have / max) * 100)) : 0;
+  return `<div style="margin:5px 0"><div class="row" style="justify-content:space-between"><span>${escHtml(label)}</span><span class="meta">${escHtml(right)}</span></div><div style="height:6px;border-radius:3px;background:var(--panel2);overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--series-1)"></div></div></div>`;
+}
+function twinEditsCard(){
+  const edits = (twinData.edits || []).slice(0, 15);
+  if(!edits.length) return "";
+  const stateOf = (e) => e.status === "pending" ? ["Write-back pending", "var(--pending)"] : e.status === "applied" ? ["Synced", "var(--ok)"] : e.status === "conflict" ? ["Changed in Notion", "var(--critical)"] : ["Write-back failed", "var(--critical)"];
+  const fieldList = (e) => Object.entries(e.fields || {}).filter(([k]) => !["clientKey", "clientName", "assigneeName"].includes(k)).map(([k, v]) => `${k}: ${v == null || v === "" ? "(cleared)" : v}`).join(" · ");
+  let h = `<div class="card"><h3 class="mlabel-h">Write-backs</h3>`;
+  for(const e of edits){
+    const [label, color] = stateOf(e);
+    h += `<div style="border-top:1px solid var(--line);padding:6px 0"><div class="row" style="justify-content:space-between"><span>${escHtml(e.kind === "task_create" ? "New task" : e.kind === "task_edit" ? "Task edit" : "Sales edit")} <span class="meta">by ${escHtml(e.requestedBy || "")} · ${escHtml(fmtWhen(e.createdAt))}</span></span><span class="tag" style="color:${color}">${label}</span></div>`;
+    h += `<div class="meta">${escHtml(fieldList(e))}</div>`;
+    if(e.status === "conflict" && e.conflict && e.conflict.values){
+      for(const [k, v] of Object.entries(e.conflict.values)){
+        h += `<div class="meta" style="color:var(--critical)">${escHtml(k)}: the twin edit was based on ${escHtml(e.base && e.base[k] != null ? String(e.base[k]) : "(empty)")}; Notion now holds ${escHtml(v == null ? "(empty)" : String(v))}. Notion wins; the edit was not applied.</div>`;
+      }
+    }
+    if(e.resultNote) h += `<div class="meta">${escHtml(e.resultNote)}</div>`;
+    h += `</div>`;
+  }
+  h += `</div>`;
+  return h;
+}
+function twinCreateCard(){
+  const o = twinData.options;
+  const opt = (v, label) => `<option value="${escHtml(v)}">${escHtml(label || v)}</option>`;
+  return `<div class="card"><h3 class="mlabel-h">New task</h3>
+    <div class="toolbar"><input type="text" id="twin-new-title" placeholder="Task title" aria-label="Task title">
+    <select id="twin-new-client" aria-label="Client">${(twinData.clients || []).map((c) => opt(c.key, c.sales.name)).join("")}</select></div>
+    <div class="toolbar"><select id="twin-new-track" aria-label="Journey track"><option value="">No track</option>${o.tracks.map((x) => opt(x)).join("")}</select>
+    <select id="twin-new-milestone" aria-label="Milestone"><option value="">No milestone</option>${o.milestones.map((x) => opt(x)).join("")}</select>
+    <select id="twin-new-priority" aria-label="Priority"><option value="">No priority</option>${o.priorities.map((x) => opt(x)).join("")}</select>
+    <select id="twin-new-assignee" aria-label="Assignee"><option value="">Unassigned</option>${(twinData.people || []).map((p) => opt(p.id, p.name || p.id)).join("")}</select>
+    <input type="date" id="twin-new-due" aria-label="Due date"></div>
+    <div class="toolbar"><input type="text" id="twin-new-step" placeholder="Next step" aria-label="Next step">
+    <button type="button" class="btn small" data-action="create-task">Queue task</button></div>
+    <p class="meta" style="margin:0">New tasks are born linked: the client is picked from the matched list, and the sync creates the task in Notion under that client's name, verified by read-back.</p>
+  </div>`;
+}
+function renderTwin(){
+  const b = twinData; if(!b) return;
+  const el = $("twin-body");
+  if(b.sync && b.sync.neverSynced){
+    el.innerHTML = `<div class="card"><h3 class="mlabel-h">Waiting for the first sync</h3><p class="muted">The twin store is provisioned, but no sync has landed yet. The Muse-side sync (build/sync-twin.mjs in the admin console build) reads HW Sales and HW Team Tasks from Notion and posts the mirror; the twin lights up when the first sync posts. Nothing is shown until then, because figures are never invented.</p></div>`;
+    return;
+  }
+  const cov = b.coverage, v = b.verdict;
+  let h = "";
+  // Freshness line: the mirror's age is always on the surface.
+  h += `<div class="fresh" style="margin:0 0 10px"><span class="fdot"></span><span class="ftext">Mirror synced ${escHtml(fmtWhen(b.sync.lastSyncAt || ""))}${b.sync.lastSyncBy ? " · by " + escHtml(b.sync.lastSyncBy) : ""} · Notion is the source of truth${b.sync.stale ? " · STALE, last good values shown" : ""}${b.sync.syncRequestedAt ? " · Sync requested " + escHtml(fmtWhen(b.sync.syncRequestedAt)) + ", lands on the sync's next pass" : ""}</span><button type="button" class="btn ghost small" data-action="sync-now">Sync now</button></div>`;
+  // Verdict strip.
+  h += `<div class="card"><div class="row" style="flex-wrap:wrap;gap:14px"><span><strong>${v.openRecords}</strong> <span class="meta">open sales records</span></span><span><strong>${twinMoney(v.openValue) || "$0"}</strong> <span class="meta">open pipeline value, from ${v.openValued} of ${v.openRecords} records carrying a value</span></span><span><strong>${v.followUpsDue}</strong> <span class="meta">follow-ups due</span></span><span><strong>${v.tasksPastDue}</strong> <span class="meta">tasks past due</span></span><span><strong>${v.tasksPaused}</strong> <span class="meta">tasks PAUSED</span></span><span><strong>${v.tasksOpen}</strong> <span class="meta">open tasks</span></span></div>`;
+  h += `<p class="meta" style="margin:8px 0 0">Coverage: ${cov.matchedClients} matched clients · ${cov.taskOnlyClients} task-only · ${cov.salesOnlyClients} sales-only · Tasks: ${cov.tasksMatched} matched, ${cov.tasksTaskOnly} task-only, ${cov.tasksNoClient} with no client set, of ${cov.tasksTotal}.</p></div>`;
+  // Charts (design addendum, section 9).
+  const bars = b.charts.pipelineBars || [];
+  const maxCount = Math.max(1, ...bars.map((x) => x.count));
+  h += `<div class="card"><h3 class="mlabel-h">Pipeline by stage</h3>`;
+  for(const x of bars) h += twinMeter(x.stage, x.count, maxCount, `${x.count} records${x.valued ? " · " + twinMoney(x.value) + " from " + x.valued + " valued" : ""}`);
+  const strip = b.charts.followStrip || [];
+  const stripTotal = strip.reduce((n, d) => n + d.count, 0);
+  h += `<div class="mlabel" style="margin-top:12px">Follow-ups due, next 14 days</div>${barsSvg(strip.map((d) => d.count), { label: "Follow-ups due by day" })}<p class="meta" style="margin:4px 0 0">${stripTotal} follow-ups fall in the next 14 days.</p>`;
+  h += `<div class="mlabel" style="margin-top:12px">Open tasks by age</div>`;
+  const maxAge = Math.max(1, ...(b.charts.aging || []).map((x) => x.count));
+  for(const x of (b.charts.aging || [])) h += twinMeter(x.bucket, x.count, maxAge, String(x.count));
+  h += `</div>`;
+  h += twinEditsCard();
+  h += twinCreateCard();
+  // Filters: dropdowns only, per canonical standards.
+  const o = b.options;
+  const sel = (id, cur, opts) => `<select id="${id}" aria-label="${id}">${opts.map(([val, label]) => `<option value="${escHtml(val)}"${val === cur ? " selected" : ""}>${escHtml(label)}</option>`).join("")}</select>`;
+  h += `<div class="toolbar">${sel("twin-f-bucket", twinBucket, [["all", "All buckets"], ["matched", `Matched (${cov.matchedClients})`], ["task_only", `Task-only (${cov.taskOnlyClients})`], ["sales_only", `Sales-only (${cov.salesOnlyClients})`], ["queue", `Work queue (${b.workQueueTotal})`]])}
+    ${sel("twin-f-stage", twinStage, [["all", "All stages"], ...o.stages.map((s) => [s, s])])}
+    ${sel("twin-f-track", twinTrack, [["all", "All tracks"], ...o.tracks.map((s) => [s, s])])}
+    ${sel("twin-f-status", twinStatus, [["all", "All task statuses"], ...o.taskStatuses.map((s) => [s, s])])}
+    ${sel("twin-f-assignee", twinAssignee, [["all", "All assignees"], ["__none", "Unassigned"], ...(b.people || []).map((p) => [p.name || p.id, p.name || p.id])])}
+    ${sel("twin-f-due", twinDue, [["all", "Any due date"], ["overdue", "Past due"], ["week", "Due this week"], ["none", "No due date"]])}
+    <input type="text" id="twin-f-search" placeholder="Search clients, tasks, brands" aria-label="Search the twin" value="${escHtml(twinSearch)}">
+    <button type="button" class="btn ghost" data-action="search">Search</button></div>`;
+  // Main stream.
+  if(twinBucket === "queue"){
+    h += `<div class="card"><h3 class="mlabel-h">Work queue</h3><p class="meta" style="margin:0 0 6px">Every open task, exception first: past due, then PAUSED, then due this week.${b.workQueueTruncated ? " Showing the first " + b.workQueue.length + " of " + b.workQueueTotal + "." : ""}</p>`;
+    const rows = b.workQueue.filter(twinTaskPasses);
+    h += rows.length ? rows.map((t) => twinTaskRow(t, t.clientDisplay)).join("") : '<p class="muted">No open tasks match the current filters.</p>';
+    h += `</div>`;
+  } else {
+    if(twinBucket === "all" || twinBucket === "matched"){
+      for(const c of b.clients){
+        if(twinStage !== "all" && (c.sales.dealStage || "") !== twinStage) continue;
+        const visibleTasks = c.tasks.filter(twinTaskPasses);
+        if((twinTrack !== "all" || twinStatus !== "all" || twinAssignee !== "all" || twinDue !== "all") && !visibleTasks.length && !twinClientPasses(c.sales.name)) continue;
+        if(twinSearch && !twinClientPasses(c.sales.name) && !visibleTasks.length) continue;
+        h += twinClientCard(c);
+      }
+    }
+    if(twinBucket === "all" || twinBucket === "task_only"){
+      for(const g of b.taskOnly){
+        const visibleTasks = g.tasks.filter(twinTaskPasses);
+        if(!visibleTasks.length && !twinClientPasses(g.display)) continue;
+        if(twinStage !== "all") continue;
+        h += twinTaskOnlyCard(g);
+      }
+    }
+    if(twinBucket === "all" || twinBucket === "sales_only"){
+      for(const c of b.salesOnly){
+        if(twinStage !== "all" && (c.sales.dealStage || "") !== twinStage) continue;
+        if(twinSearch && !twinClientPasses(c.sales.name)) continue;
+        h += twinSalesOnlyCard(c);
+      }
+    }
+  }
+  el.innerHTML = h;
+}
+async function loadTwin(){
+  if(demoMode){ twinData = DEMO_TWIN; renderTwin(); return; }
+  $("twin-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
+  try{ twinData = await api("/api/twin"); renderTwin(); }
+  catch(e){
+    if(e.status === 503 && e.body && e.body.error === "twin_not_provisioned"){
+      $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Waiting on provisioning</h3><p class="muted">The twin store is not provisioned yet: migration 015 (the twin mirror tables) has not run in the shared Supabase project. It is staged ready to run in the admin console build; the module lights up after it lands and the first sync posts. Nothing is shown until then, because figures are never invented.</p></div>`;
+    } else {
+      $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Sales + Tasks did not load</h3><p class="muted">The twin could not be read (${escHtml(e.message || "error")}). Notion and the mirror are unaffected; try again from the gate.</p></div>`;
+    }
+  }
+}
+function twinEditorFields(editorEl){
+  const fields = {};
+  editorEl.querySelectorAll("[data-field]").forEach((inp) => { fields[inp.dataset.field] = inp.value; });
+  return fields;
+}
+async function twinPostEdit(payload, okText){
+  if(demoMode){ twinMsg("Demo mode: edits are off. Sign in to work the real console."); return; }
+  try{
+    await apiPost("/api/twin/edit", payload);
+    twinMsg(okText);
+    twinData = await api("/api/twin");
+    renderTwin();
+  }catch(e){ twinMsg("The edit did not queue (" + ((e.body && e.body.error) || e.message || "error") + "). Nothing was written."); }
+}
+document.addEventListener("click", (ev) => {
+  const btn = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
+  if(!btn || !$("view-twin") || $("view-twin").classList.contains("hidden")) return;
+  const action = btn.dataset.action, id = btn.dataset.id;
+  if(action === "sync-now"){
+    if(demoMode){ twinMsg("Demo mode: sync is off. Sign in to work the real console."); return; }
+    apiPost("/api/twin/sync-now", {}).then(() => { twinMsg("Sync requested. It lands on the sync's next pass."); return api("/api/twin"); }).then((b) => { twinData = b; renderTwin(); }).catch(() => twinMsg("The sync request did not land. Try again in a moment."));
+  }
+  if(action === "search"){ twinSearch = ($("twin-f-search") || {}).value || ""; renderTwin(); }
+  if(action === "toggle-task-edit"){ const k = "task:" + id; twinOpenEditors.has(k) ? twinOpenEditors.delete(k) : twinOpenEditors.add(k); renderTwin(); }
+  if(action === "toggle-sales-edit"){ const k = "sales:" + id; twinOpenEditors.has(k) ? twinOpenEditors.delete(k) : twinOpenEditors.add(k); renderTwin(); }
+  if(action === "toggle-done"){ twinOpenDone.has(id) ? twinOpenDone.delete(id) : twinOpenDone.add(id); renderTwin(); }
+  if(action === "toggle-full"){ twinOpenFull.has(id) ? twinOpenFull.delete(id) : twinOpenFull.add(id); renderTwin(); }
+  if(action === "save-task-edit"){
+    const ed = btn.closest(".twin-editor");
+    const f = twinEditorFields(ed);
+    const person = (twinData.people || []).find((p) => p.id === f.assigneeId);
+    twinPostEdit({ kind: "task_edit", notionId: id, fields: { status: f.status, priority: f.priority || null, dueDate: f.dueDate || null, nextStep: f.nextStep || null, assigneeId: f.assigneeId || null, assigneeName: person ? person.name : null } }, "Task edit queued: it shows as Write-back pending until the sync verifies it in Notion.");
+  }
+  if(action === "save-sales-edit"){
+    const ed = btn.closest(".twin-editor");
+    const f = twinEditorFields(ed);
+    twinPostEdit({ kind: "sales_edit", notionId: id, fields: { dealStage: f.dealStage || null, nextFollowupDate: f.nextFollowupDate || null, lastContactDate: f.lastContactDate || null, nextSalesAction: f.nextSalesAction || null, currentSalesBlocker: f.currentSalesBlocker || null } }, "Sales edit queued: it shows as Write-back pending until the sync verifies it in Notion.");
+  }
+  if(action === "create-task"){
+    const fields = {
+      title: ($("twin-new-title") || {}).value || "",
+      clientKey: ($("twin-new-client") || {}).value || "",
+      journeyTrack: ($("twin-new-track") || {}).value || null,
+      milestone: ($("twin-new-milestone") || {}).value || null,
+      priority: ($("twin-new-priority") || {}).value || null,
+      assigneeId: ($("twin-new-assignee") || {}).value || null,
+      dueDate: ($("twin-new-due") || {}).value || null,
+      nextStep: ($("twin-new-step") || {}).value || null,
+    };
+    const person = (twinData.people || []).find((p) => p.id === fields.assigneeId);
+    if(person) fields.assigneeName = person.name;
+    if(!fields.title.trim()){ twinMsg("Give the task a title first."); return; }
+    twinPostEdit({ kind: "task_create", fields }, "Task queued: the sync creates it in Notion under the matched client and verifies by read-back.");
+  }
+});
+document.addEventListener("change", (ev) => {
+  const t = ev.target;
+  if(!t || !t.id) return;
+  if(t.id === "twin-f-bucket"){ twinBucket = t.value; renderTwin(); }
+  if(t.id === "twin-f-stage"){ twinStage = t.value; renderTwin(); }
+  if(t.id === "twin-f-track"){ twinTrack = t.value; renderTwin(); }
+  if(t.id === "twin-f-status"){ twinStatus = t.value; renderTwin(); }
+  if(t.id === "twin-f-assignee"){ twinAssignee = t.value; renderTwin(); }
+  if(t.id === "twin-f-due"){ twinDue = t.value; renderTwin(); }
+});
+const DEMO_TWIN = {
+  provisioned: true, asOf: "2026-12-12T15:00:00Z", today: "2026-12-12",
+  sync: { lastSyncAt: "2026-12-12T14:45:00Z", lastSyncBy: "demo sync", ageSeconds: 900, stale: false, neverSynced: false, syncRequestedAt: null, syncRequestedBy: null, log: [] },
+  coverage: { salesTotal: 4, tasksTotal: 9, matchedClients: 2, taskOnlyClients: 1, salesOnlyClients: 1, tasksMatched: 6, tasksTaskOnly: 3, tasksNoClient: 0 },
+  verdict: { openRecords: 3, openValue: 18300, openValued: 2, followUpsDue: 1, tasksPastDue: 1, tasksPaused: 1, tasksOpen: 7 },
+  charts: {
+    pipelineBars: [
+      { stage: "Follow Up", count: 1, value: 0, valued: 0 },
+      { stage: "Paid/Active", count: 1, value: 5300, valued: 1 },
+      { stage: "Launched", count: 1, value: 13000, valued: 1 },
+      { stage: "Lost", count: 1, value: 0, valued: 0 }
+    ],
+    followStrip: [0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0].map((count, i) => ({ date: "2026-12-" + String(12 + i).padStart(2, "0"), count })),
+    aging: [
+      { bucket: "90+ days overdue", count: 0 }, { bucket: "31 to 90 days overdue", count: 0 },
+      { bucket: "8 to 30 days overdue", count: 1 }, { bucket: "1 to 7 days overdue", count: 0 },
+      { bucket: "Due today", count: 1 }, { bucket: "Upcoming", count: 3 }, { bucket: "No due date", count: 2 }
+    ]
+  },
+  clients: [
+    { key: "harbor lane capital", bucket: "matched",
+      sales: { notionId: "demo-s1", url: "https://example.com/s1", name: "Harbor Lane Capital", dealStage: "Launched", dealValue: 13000, servicePackage: "GBrands", leadSource: ["Referral"], leadTemp: "Warm", email: "hello@example.com", phone: "(555) 0101", appointmentStatus: "Attended", meetingDate: "2026-11-20", lastContactDate: "2026-12-08", daysSinceLastContact: 4, nextFollowupDate: "2026-12-13", nextSalesAction: "Send the launch review", currentSalesBlocker: null, reignitionStatus: null, paymentVerificationStatus: "Paid - Verified", paidStatus: null, paymentPlan: null, paymentProvider: null, commissionStatus: "Not Earned", accountOwner: "Demo Owner", closer: null, digitalContractUrl: null, legalContractUrl: null, notionUpdatedAt: null },
+      counts: { total: 4, open: 3, done: 1, paused: 0, pastDue: 1 },
+      tasks: [
+        { notionId: "demo-t1", url: "https://example.com/t1", title: "Site live, Harbor Lane", status: "In progress", assignee: "Demo Owner", assigneeIds: ["demo-u1"], dueDate: "2026-12-05", deliveredDate: null, priority: "High", nextStep: "Publish the final page", clientRaw: "Harbor Lane Capital", clientKey: "harbor lane capital", clientPaused: false, brand: "Harbor Lane", clientStage: null, journeyTrack: "Web Dev", journeyStep: "Site launched and handed off", milestone: "Site live", tags: ["Website"], clientReview: false, blockedBy: [] },
+        { notionId: "demo-t2", url: "https://example.com/t2", title: "Brand kit, Harbor Lane", status: "Done", assignee: "Demo Owner", assigneeIds: ["demo-u1"], dueDate: "2026-11-28", deliveredDate: "2026-11-27", priority: "Medium", nextStep: null, clientRaw: "Harbor Lane Capital", clientKey: "harbor lane capital", clientPaused: false, brand: "Harbor Lane", clientStage: null, journeyTrack: "Branding", journeyStep: null, milestone: "Brand kit delivered", tags: ["Branding"], clientReview: true, blockedBy: [] },
+        { notionId: "demo-t3", url: "https://example.com/t3", title: "Kickoff call, Harbor Lane", status: "Done", assignee: null, assigneeIds: [], dueDate: "2026-11-15", deliveredDate: "2026-11-15", priority: null, nextStep: null, clientRaw: "Harbor Lane Capital", clientKey: "harbor lane capital", clientPaused: false, brand: "Harbor Lane", clientStage: null, journeyTrack: "Onboarding", journeyStep: null, milestone: "Kickoff call held", tags: [], clientReview: false, blockedBy: [] },
+        { notionId: "demo-t4", url: "https://example.com/t4", title: "Engine intake, Harbor Lane", status: "Not started", assignee: null, assigneeIds: [], dueDate: "2026-12-20", deliveredDate: null, priority: "Low", nextStep: "Collect the intake forms", clientRaw: "Harbor Lane Capital", clientKey: "harbor lane capital", clientPaused: false, brand: "Harbor Lane", clientStage: null, journeyTrack: "AI Engine", journeyStep: null, milestone: "Intake complete", tags: [], clientReview: false, blockedBy: [] }
+      ] },
+    { key: "bluepine ventures", bucket: "matched",
+      sales: { notionId: "demo-s2", url: "https://example.com/s2", name: "Bluepine Ventures", dealStage: "Paid/Active", dealValue: 5300, servicePackage: "GBrands", leadSource: ["Inbound"], leadTemp: "Hot", email: "team@example.com", phone: "(555) 0102", appointmentStatus: "Attended", meetingDate: "2026-11-25", lastContactDate: "2026-12-01", daysSinceLastContact: 11, nextFollowupDate: "2026-12-11", nextSalesAction: "Confirm the build start", currentSalesBlocker: "Waiting on access grants", reignitionStatus: null, paymentVerificationStatus: "Paid - Verified", paidStatus: null, paymentPlan: null, paymentProvider: null, commissionStatus: "Not Earned", accountOwner: "Demo Owner", closer: null, digitalContractUrl: null, legalContractUrl: null, notionUpdatedAt: null },
+      counts: { total: 2, open: 2, done: 0, paused: 1, pastDue: 0 },
+      tasks: [
+        { notionId: "demo-t5", url: "https://example.com/t5", title: "Access grants, Bluepine", status: "PAUSED", assignee: "Demo Owner", assigneeIds: ["demo-u1"], dueDate: "2026-12-12", deliveredDate: null, priority: "High", nextStep: "Chase the grant email", clientRaw: "Bluepine Ventures", clientKey: "bluepine ventures", clientPaused: false, brand: "Bluepine", clientStage: null, journeyTrack: "Onboarding", journeyStep: null, milestone: "Access granted", tags: [], clientReview: false, blockedBy: [] },
+        { notionId: "demo-t6", url: "https://example.com/t6", title: "Logo suite, Bluepine", status: "Not started", assignee: null, assigneeIds: [], dueDate: null, deliveredDate: null, priority: null, nextStep: null, clientRaw: "Bluepine Ventures", clientKey: "bluepine ventures", clientPaused: false, brand: "Bluepine", clientStage: null, journeyTrack: "Branding", journeyStep: null, milestone: "Logo suite approved", tags: [], clientReview: false, blockedBy: [] }
+      ] }
+  ],
+  salesOnly: [
+    { key: "demo funding co", bucket: "sales_only",
+      sales: { notionId: "demo-s3", url: "https://example.com/s3", name: "Demo Funding Co", dealStage: "Follow Up", dealValue: null, servicePackage: "Custom", leadSource: ["Event"], leadTemp: "Warm", email: "hi@example.com", phone: "(555) 0103", appointmentStatus: "Booked", meetingDate: null, lastContactDate: "2026-12-10", daysSinceLastContact: 2, nextFollowupDate: "2026-12-16", nextSalesAction: "Hold the consultation", currentSalesBlocker: null, reignitionStatus: null, paymentVerificationStatus: "No Payment Verified", paidStatus: null, paymentPlan: null, paymentProvider: null, commissionStatus: "Not Earned", accountOwner: "Demo Owner", closer: null, digitalContractUrl: null, legalContractUrl: null, notionUpdatedAt: null },
+      counts: { total: 0, open: 0, done: 0, paused: 0, pastDue: 0 }, tasks: [] }
+  ],
+  taskOnly: [
+    { key: "sample client", bucket: "task_only", display: "Sample Client", clientPaused: false, declaredTaskOnly: false, aliasNote: null,
+      counts: { total: 3, open: 2, done: 1, paused: 0, pastDue: 0 },
+      tasks: [
+        { notionId: "demo-t7", url: "https://example.com/t7", title: "Site built, Sample", status: "In progress", assignee: "Demo Owner", assigneeIds: ["demo-u1"], dueDate: "2026-12-18", deliveredDate: null, priority: "Medium", nextStep: "Finish the home page", clientRaw: "Sample Client", clientKey: "sample client", clientPaused: false, brand: "Sample", clientStage: null, journeyTrack: "Web Dev", journeyStep: null, milestone: "Site built", tags: [], clientReview: false, blockedBy: [] },
+        { notionId: "demo-t8", url: "https://example.com/t8", title: "Domain, Sample", status: "Not started", assignee: null, assigneeIds: [], dueDate: null, deliveredDate: null, priority: null, nextStep: null, clientRaw: "Sample Client", clientKey: "sample client", clientPaused: false, brand: "Sample", clientStage: null, journeyTrack: "Web Dev", journeyStep: null, milestone: "Domain connected", tags: [], clientReview: false, blockedBy: [] },
+        { notionId: "demo-t9", url: "https://example.com/t9", title: "Kickoff, Sample", status: "Done", assignee: null, assigneeIds: [], dueDate: "2026-11-30", deliveredDate: "2026-11-30", priority: null, nextStep: null, clientRaw: "Sample Client", clientKey: "sample client", clientPaused: false, brand: "Sample", clientStage: null, journeyTrack: "Onboarding", journeyStep: null, milestone: "Kickoff call held", tags: [], clientReview: false, blockedBy: [] }
+      ] }
+  ],
+  workQueue: [
+    { notionId: "demo-t1", url: "https://example.com/t1", title: "Site live, Harbor Lane", status: "In progress", assignee: "Demo Owner", assigneeIds: ["demo-u1"], dueDate: "2026-12-05", deliveredDate: null, priority: "High", nextStep: "Publish the final page", clientRaw: "Harbor Lane Capital", clientKey: "harbor lane capital", clientPaused: false, brand: "Harbor Lane", clientStage: null, journeyTrack: "Web Dev", journeyStep: null, milestone: "Site live", tags: [], clientReview: false, blockedBy: [], clientDisplay: "Harbor Lane Capital" },
+    { notionId: "demo-t5", url: "https://example.com/t5", title: "Access grants, Bluepine", status: "PAUSED", assignee: "Demo Owner", assigneeIds: ["demo-u1"], dueDate: "2026-12-12", deliveredDate: null, priority: "High", nextStep: "Chase the grant email", clientRaw: "Bluepine Ventures", clientKey: "bluepine ventures", clientPaused: false, brand: "Bluepine", clientStage: null, journeyTrack: "Onboarding", journeyStep: null, milestone: "Access granted", tags: [], clientReview: false, blockedBy: [], clientDisplay: "Bluepine Ventures" }
+  ],
+  workQueueTotal: 2, workQueueTruncated: false,
+  people: [{ id: "demo-u1", name: "Demo Owner" }],
+  aliases: [
+    { aliasKey: "regeni sample", aliasDisplay: "Regeni Sample", targetName: "Regene Sample", note: "Sample alias.", confirmedBy: "demo" }
+  ],
+  edits: [
+    { id: "demo-e1", kind: "task_edit", notionId: "demo-t1", clientKey: null, fields: { status: "Done" }, base: { status: "In progress" }, status: "pending", conflict: null, resultNote: null, requestedBy: "demo@example.com", createdAt: "2026-12-12T14:50:00Z", resolvedAt: null },
+    { id: "demo-e2", kind: "sales_edit", notionId: "demo-s2", clientKey: null, fields: { dealStage: "Launched" }, base: { dealStage: "Paid/Active" }, status: "conflict", conflict: { values: { dealStage: "Under Management" }, note: "Changed in Notion." }, resultNote: "Changed in Notion after this edit was queued; Notion wins.", requestedBy: "demo@example.com", createdAt: "2026-12-12T13:00:00Z", resolvedAt: "2026-12-12T14:45:00Z" }
+  ],
+  options: {
+    stages: ["New", "Discovery", "Consultation", "Follow Up", "Awaiting Payment", "Paid/Active", "Launched", "Under Management", "Lost", "N/A"],
+    taskStatuses: ["Not started", "In progress", "PAUSED", "Done"],
+    priorities: ["High", "Medium", "Low"],
+    tracks: ["Onboarding", "Branding", "Web Dev", "HQ Build", "AI Engine", "SM Build", "White Label"],
+    milestones: ["Kickoff call held", "Intake complete", "Access granted", "Brand kit delivered", "Logo suite approved", "Site built", "Domain connected", "Site live", "Launch announced"]
+  }
+};
+
 /* ---- CLIP-001 scoped operator console (ADMIN-0013) ----
    One view, areas switched by the side tab navigator (a
    vertical rail of tabs at the side of the view; Hayden's
@@ -7262,7 +7726,7 @@ const PAL_VIEWS = [
   ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
   ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
   ["approvals", "Approvals"], ["floorfeed", "Floor Feed"], ["system", "System Status"],
-  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["hados", "HADOS (HADOS-001)"], ["quarter", "HaydenWorks Quarter"], ["settings", "Settings"],
+  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["hados", "HADOS (HADOS-001)"], ["twin", "Sales + Tasks"], ["quarter", "HaydenWorks Quarter"], ["settings", "Settings"],
 ];
 function palScore(q, text){
   q = String(q || "").toLowerCase();
