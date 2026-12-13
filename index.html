@@ -6,6 +6,24 @@
 <title>HaydenWorks Admin</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" id="meta-theme-color" content="#08090a">
+<script data-hw-prepaint="1">
+/* GUI update plan S-3 (ADMIN-0018, RES-0001 Mechanic 8): the
+   theme applies before first paint. This runs in the head and
+   reads only the device cache the Settings control writes; the
+   profile value still re-applies at sign-in. It is deliberately
+   not a bare script tag: the main script below stays the file's
+   one bare script block. */
+(function(){try{
+  var c=localStorage.getItem("hw_admin_theme_choice");
+  if(c!=="light"&&c!=="dark"&&c!=="system")c="system";
+  var light=c==="light"||(c==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);
+  var r=document.documentElement;
+  r.setAttribute("data-theme",light?"light":"dark");
+  r.setAttribute("data-theme-choice",c);
+  var m=document.getElementById("meta-theme-color");
+  if(m)m.setAttribute("content",light?"#f3f3f0":"#08090a");
+}catch(e){}})();
+</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -33,8 +51,29 @@
     --orb-stage:#04060c; --panel2:var(--elevated); --line:var(--border); --critical:var(--bad);
     --ok:#73bf69; --warn:#fade2a; --bad:#f2495c; --pending:#5794f2;
     --ladder-orange:#ff8a00;
-    --radius:6px; --radius-panel:10px;
+    --radius:10px; --radius-panel:14px;
     --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    /* Standard 9 sizing tokens (GUI plan S-7, RES-0001 Mechanic 5):
+       the canonical names and agreed values from the Client Hub
+       lane's published set (CANONICAL-UI-STANDARDS, Standard 9
+       v1): the spacing scale, card pad 18, card gap 14, and the
+       type roles both source apps ship. --radius (10, fields and
+       buttons) and --radius-panel (14, cards) above carry the
+       published radius values under this console's token names.
+       Tokens the published set marks CONTESTED stay at this
+       console's shipped values until Hayden rules, named here
+       rather than left as literals: the popup geometry behind
+       the Standard 5 panel, tile padding, and the section-head
+       size (this console's --font-h2 20). Roles the published
+       set does not carry keep the console's values as named
+       tokens: --font-lead 17, --font-display 27, --font-bignum
+       28, --font-h1 24, --font-sm 14, --font-micro 10. */
+    --space-1:4px; --space-2:6px; --space-3:8px; --space-4:10px; --space-5:12px;
+    --space-6:14px; --space-7:16px; --space-8:18px; --space-9:20px; --space-10:24px;
+    --card-pad:18px; --card-gap:14px;
+    --font-base:16px; --font-row:15px; --font-note:13px; --font-meta:12px; --font-eyebrow:11px;
+    --font-title:22px; --font-lead:17px; --font-display:27px; --font-bignum:28px;
+    --font-h1:24px; --font-h2:20px; --font-sm:14px; --font-micro:10px;
     --ease:cubic-bezier(.25,.8,.35,1);
     /* Chart tokens (ADMIN-0012, chart and graph research pass):
        the report's token starter, aligned to the premium tokens
@@ -93,19 +132,19 @@
     font-feature-settings:"cv01","ss03";font-variant-numeric:tabular-nums;
     background:var(--bg);color:var(--text)}
   ::selection{background:rgba(242,160,7,.35)}
-  main{max-width:880px;margin:0 auto;padding:24px 18px 120px}
-  h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
-  h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 12px}
+  main{max-width:880px;margin:0 auto;padding:var(--space-10) var(--space-8) 120px}
+  h1{font-size:var(--font-h1);font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+  h2{font-size:var(--font-h2);font-weight:600;letter-spacing:-.015em;margin:0 0 12px}
   strong{font-weight:600}
   .muted{color:var(--muted)}
-  .meta{color:var(--muted);font-size:13px}
-  .mlabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-  .mlabel-h{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;margin:0 0 12px}
-  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  .meta{color:var(--muted);font-size:var(--font-note)}
+  .mlabel{font-size:var(--font-eyebrow);font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .mlabel-h{font-size:var(--font-eyebrow);font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--card-pad);margin:0 0 var(--card-gap)}
+  label{display:block;font-size:var(--font-note);color:var(--muted);margin:12px 0 6px}
   input[type=email],input[type=password],input[type=text],select,textarea{
-    width:100%;padding:12px;border-radius:var(--radius);border:1px solid var(--border);
-    background:var(--surface2);color:var(--text);font-size:16px;font-family:inherit}
+    width:100%;padding:var(--space-5);border-radius:var(--radius);border:1px solid var(--border);
+    background:var(--surface2);color:var(--text);font-size:var(--font-base);font-family:inherit}
   input:focus,select:focus,textarea:focus{border-color:var(--accent-hover);outline:none}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   textarea{min-height:90px}
@@ -113,40 +152,51 @@
   .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);
     background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;padding:6px}
   .btn{display:inline-block;background:var(--accent-fill);color:var(--accent-text);border:none;border-radius:var(--radius);
-    padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;
+    padding:var(--space-5) var(--space-7);font-size:var(--font-row);font-weight:600;cursor:pointer;text-decoration:none;
     transition:background-color .18s var(--ease)}
   .btn:hover{background:var(--accent-fill-hover)}
   .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
   .btn.ghost:hover{background:var(--hover)}
-  .btn.small{padding:8px 12px;font-size:13px}
-  .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+  .btn.small{padding:var(--space-3) var(--space-5);font-size:var(--font-note)}
+  .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--card-gap);margin-top:var(--space-7)}
   .gate a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
-    padding:20px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+    padding:var(--space-9);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
   .gate a:hover{background:var(--hover)}
-  .gate a strong{display:block;font-size:17px;margin-bottom:6px}
-  .gate a span{color:var(--muted);font-size:14px}
+  .gate a strong{display:block;font-size:var(--font-lead);margin-bottom:var(--space-2)}
+  .gate a span{color:var(--muted);font-size:var(--font-sm)}
   /* Crash Board, verdict first: one dominant verdict line, then the
      in-motion row, then exceptions, then the subordinate highlights. */
   .verdict{padding:8px 2px 4px}
-  .verdict-line{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
+  .verdict-line{font-size:var(--font-display);font-weight:600;letter-spacing:-.02em;line-height:1.3}
   .verdict-line .v-bad{color:var(--bad)}
   .verdict-line .v-warn{color:var(--warn)}
   .twin-editor{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
   .fresh{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;margin-top:8px}
+  /* GUI plan S-2 (RES-0001 Mechanic 4): loading reserves the
+     layout. A first load shows a frame in the shape of what is
+     coming; a reload keeps the old content under a busy veil
+     instead of blanking the region to a bare text line. */
+  .skel{padding:6px 0}
+  .skel-bar{height:14px;border-radius:6px;background:var(--surface2);margin:0 0 10px;animation:skpulse 1.6s ease-in-out infinite}
+  .skel-bar.w60{width:60%} .skel-bar.w90{width:90%} .skel-bar.w75{width:75%}
+  @keyframes skpulse{0%,100%{opacity:.5}50%{opacity:1}}
+  @media (prefers-reduced-motion: reduce){.skel-bar{animation:none}}
+  .refreshing{opacity:.55;transition:opacity .18s var(--ease)}
+  .load-note{margin:2px 0 0}
   .fdot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
   .fdot.live{background:var(--ok);animation:fpulse 2s ease-in-out infinite}
   .fdot.stale{background:var(--warn)}
   .fdot.old{background:var(--bad)}
   @keyframes fpulse{0%,100%{opacity:1}50%{opacity:.3}}
-  .crash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:0 0 12px}
+  .crash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:var(--card-gap);margin:0 0 var(--card-gap)}
   .crash a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
-    padding:16px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+    padding:var(--card-pad);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
   .crash a:hover{background:var(--hover)}
   .crash .crash-title{display:block}
-  .crash .crash-num{display:block;font-size:28px;font-weight:600;line-height:1.2;margin:4px 0 2px}
+  .crash .crash-num{display:block;font-size:var(--font-bignum);font-weight:600;line-height:1.2;margin:4px 0 2px}
   .crash .crash-line{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
-  .crash.sub a{padding:12px 16px}
-  .crash.sub .crash-num{font-size:22px}
+  .crash.sub a{padding:var(--space-5) var(--space-7)}
+  .crash.sub .crash-num{font-size:var(--font-title)}
   /* Crash Board feeds (ADMIN-0015): four compact lists under the
      verdict line. Each feed names its source in its footer and
      degrades alone; a feed with no reachable source says what is
@@ -162,14 +212,14 @@
   .cb-sec-head{display:flex;align-items:center;gap:10px;margin:0 0 10px}
   .cb-sec-head .mlabel{font-size:13px}
   .cb-pin{margin:0 0 2px}
-  .cb-wait{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:12px 16px;color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+  .cb-wait{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-5) var(--space-7);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
   .cb-wait:hover{background:var(--hover)}
-  .cb-wait .cb-wait-num{font-size:22px;font-weight:600;line-height:1.2}
+  .cb-wait .cb-wait-num{font-size:var(--font-title);font-weight:600;line-height:1.2}
   .cb-wait .cb-wait-line{color:var(--muted);font-size:13.5px}
   .cb-feedbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
   .cb-feedbar select{width:auto;min-width:220px}
   .cb-feedpanel .crash{margin:0}
-  .feed{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:14px 16px}
+  .feed{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-6) var(--space-7)}
   .feed ul{list-style:none;margin:6px 0 0;padding:0}
   .feed li{padding:6px 0;border-top:1px solid var(--border)}
   .feed li:first-child{border-top:none}
@@ -181,10 +231,10 @@
   .feed .fi-src{display:block;color:var(--text-3);font-size:12px;line-height:1.45;margin-top:10px}
   .feed .fi-sub{margin-top:10px}
   .spark{display:block;margin-top:8px}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-5);padding:var(--space-5) 0;border-bottom:1px solid var(--border)}
   .row:last-child{border-bottom:none}
-  .row .meta{color:var(--muted);font-size:13px}
-  .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px;white-space:nowrap}
+  .row .meta{color:var(--muted);font-size:var(--font-note)}
+  .tag{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px var(--space-3);font-size:var(--font-meta);color:var(--muted);margin-left:8px;white-space:nowrap}
   .tag.mono{font-family:var(--mono);letter-spacing:.02em}
   .tag.build{color:var(--pending);border-color:var(--pending)}
   .tag.avail{color:var(--pending);border-color:var(--pending)}
@@ -202,7 +252,7 @@
     opacity:0;visibility:hidden;transition:opacity .18s var(--ease)}
   @media (hover:hover){.ladder-wrap:hover .ladder-meta{opacity:1;visibility:visible}}
   .ladder-wrap.show .ladder-meta{opacity:1;visibility:visible}
-  .toolbar{display:grid;grid-template-columns:1fr 200px;gap:10px;margin:0 0 8px}
+  .toolbar{display:grid;grid-template-columns:1fr 200px;gap:var(--space-4);margin:0 0 var(--space-3)}
   /* Engine Controls merged into Engines (ADMIN-0002, Phase 29 shape):
      the emblem carousel, the status strip, LEG STATUS, the reset popup.
      The emblem state colors are the engine surface's own state palette,
@@ -226,7 +276,7 @@
   .cmd-emblem.st-stopped{opacity:.55}
   .cmd-emblem:disabled{opacity:.45;cursor:default}
   .cmd-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
-  .cmd-strip .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+  .cmd-strip .lbl{font-size:var(--font-meta);color:var(--muted);margin-right:2px}
   .ls-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
   .ls-row:last-child{border-bottom:none}
   .ls-emblem{flex:none;width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
@@ -240,7 +290,7 @@
   .ls-emblem.st-paused{color:#56c8f5}
   .ls-emblem.st-stopped{opacity:.55}
   .ls-who{flex:1;min-width:0}
-  .ls-name{font-weight:600;font-size:14px}
+  .ls-name{font-weight:600;font-size:var(--font-sm)}
   .ls-state{color:var(--muted);font-size:12.5px;margin-top:2px}
   .ls-controls{display:flex;gap:8px;flex:none}
   .ls-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
@@ -251,15 +301,15 @@
   .ls-btn:disabled{opacity:.38;cursor:default}
   .ls-btn.reset{color:var(--warn)}
   .modal-wrap{position:fixed;inset:0;background:var(--scrim-strong);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
-  .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:20px;max-width:440px;width:100%;
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-9);max-width:440px;width:100%;
     box-shadow:var(--shadow-panel)}
-  .modal h3{margin:0 0 8px;font-size:17px;font-weight:600}
+  .modal h3{margin:0 0 var(--space-3);font-size:var(--font-lead);font-weight:600}
   @media (max-width:560px){.toolbar{grid-template-columns:1fr}}
   /* Standard 5 cluster: bottom right, fixed offsets; Standard 6 floating
      Back sits bottom left so the two never cover each other. */
   .status-cluster{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:40}
   .status-cluster button{background:var(--surface2);color:var(--text);border:1px solid var(--border);
-    border-radius:999px;padding:9px 13px;font-size:13px;cursor:pointer;transition:background-color .18s var(--ease)}
+    border-radius:999px;padding:var(--space-4) var(--space-5);font-size:var(--font-note);cursor:pointer;transition:background-color .18s var(--ease)}
   .status-cluster button:hover{background:var(--hover)}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--text-3);margin-right:6px;vertical-align:middle}
   .dot.operational{background:var(--ok)} .dot.updates{background:var(--warn)} .dot.issue{background:var(--bad)}
@@ -267,7 +317,7 @@
      connection reads in the pending family, never the ok family. */
   .dot.pending{background:var(--pending)}
   .panel{position:fixed;right:14px;bottom:60px;width:min(360px,calc(100vw - 28px));z-index:41;
-    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px;max-height:70vh;overflow:auto;
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--card-pad);max-height:70vh;overflow:auto;
     box-shadow:var(--shadow-popover)}
   .panel h3{margin:0 0 8px;font-size:13px;font-weight:600}
   /* Standard 6: floating Back / Close, reachable at every scroll depth.
@@ -276,10 +326,10 @@
     border:none;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;
     box-shadow:0 0 0 1px var(--border-strong)}
   .hidden{display:none !important}
-  .error{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
+  .error{color:var(--bad);font-size:var(--font-sm);min-height:20px;margin-top:10px}
   .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .legs{margin:8px 0 0;padding:0;list-style:none}
-  .legs li{padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .legs li{padding:var(--space-3) 0;border-bottom:1px solid var(--border);font-size:var(--font-sm)}
   .legs li:last-child{border-bottom:none}
   /* Command palette (Cmd/Ctrl+K): the one overlay allowed blur and a
      real shadow, per the research; everything else stays flat. */
@@ -316,8 +366,8 @@
    active tab unmistakable (accent edge, raised surface, full
    text color). Narrow widths collapse to a slim icon rail. */
 .clip-layout{display:flex;gap:16px;align-items:flex-start}
-.clip-rail{position:sticky;top:12px;flex:none;width:196px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
-.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:8px;color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.clip-rail{position:sticky;top:12px;flex:none;width:196px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-panel)}
+.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius);color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .clip-tab svg{width:19px;height:19px;flex:none}
 .clip-tab:hover{color:var(--text);background:var(--elevated)}
 .clip-tab.on{color:var(--text);background:var(--elevated);border-color:var(--border-strong);border-left-color:var(--accent);font-weight:600}
@@ -332,12 +382,12 @@
    scheduled outlined), today marker, selected day ring. */
 .clip-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .clip-cal-pad{border:1px solid transparent;min-height:64px}
-.clip-cal-day{border:1px solid var(--border);border-radius:8px;padding:6px;min-height:64px}
+.clip-cal-day{border:1px solid var(--border);border-radius:var(--radius);padding:6px;min-height:64px}
 .clip-cal-day.today{border-color:var(--accent)}
 .clip-cal-day.sel{box-shadow:0 0 0 2px var(--border-strong) inset}
 .clip-cal-daynum{display:block;background:none;border:none;color:var(--text);font:inherit;font-weight:600;font-size:12px;padding:0 2px;cursor:pointer;text-align:left}
 .clip-cal-daynum:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.clip-cal-today{color:var(--accent);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.clip-cal-today{color:var(--accent);font-size:var(--font-micro);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .clip-ev{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 6px;border-radius:6px;font:inherit;font-size:11px;line-height:1.35;cursor:pointer;color:var(--text)}
 .clip-ev.posted{background:color-mix(in srgb, var(--ok) 26%, var(--elevated));border:1px solid color-mix(in srgb, var(--ok) 55%, transparent)}
 .clip-ev.scheduled{background:transparent;border:1.5px dashed color-mix(in srgb, var(--pending) 65%, transparent)}
@@ -410,7 +460,7 @@
       <span style="display:flex;gap:8px;flex:none"><button type="button" class="btn ghost small" id="palette-open">Jump to <kbd>Ctrl K</kbd></button><button class="btn ghost small" id="sign-out">Sign out</button></span>
     </div>
     <h2 class="mlabel" style="margin:2px 0 10px">Crash Board</h2>
-    <div id="crash-board"><p class="muted" style="margin:0">Loading…</p></div>
+    <div id="crash-board"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="gate">
       <a href="#" data-nav="directory"><strong>Directory</strong><span>Every client hub, HQ, affiliate account, and funnel in one list.</span></a>
       <a href="#" data-nav="engines"><strong>Engines</strong><span>Every AI Engine, its legs, and its Autonomy Ladder level. Preview one to command and control it.</span></a>
@@ -454,19 +504,19 @@
         <option value="asset_foundry">Asset Foundry</option>
       </select>
     </div>
-    <div class="card" id="dir-list"><p class="muted">Loading…</p></div>
+    <div class="card" id="dir-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Engines -->
   <section id="view-engines" class="hidden">
     <h2>Engines</h2>
-    <div id="engine-list"><p class="muted">Loading…</p></div>
+    <div id="engine-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Insights (Phase 2 module 7, ADMIN-0004) -->
   <section id="view-insights" class="hidden">
     <h2>Insights</h2>
-    <div id="ins-body"><p class="muted">Loading…</p></div>
+    <div id="ins-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Connections (Phase 2 module 8, ADMIN-0004) -->
@@ -481,7 +531,7 @@
         <option value="tool">Tools and services</option>
       </select>
     </div>
-    <div id="con-body"><p class="muted">Loading…</p></div>
+    <div id="con-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <p class="error hidden" id="con-notice" role="alert" style="color:var(--warn);margin:0 0 12px"></p>
     <div class="card">
       <h2 class="mlabel-h">Live calendar</h2>
@@ -502,14 +552,14 @@
   <!-- Webapps: live previews of the other HaydenWorks webapps -->
   <section id="view-webapps" class="hidden">
     <h2>Webapps</h2>
-    <div id="webapps-list"><p class="muted">Loading…</p></div>
+    <div id="webapps-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="error" id="webapps-notice" role="alert" style="color:var(--warn)"></div>
   </section>
 
   <!-- Approvals inbox (Phase 2, ADMIN-0007) -->
   <section id="view-approvals" class="hidden">
     <h2>Approvals</h2>
-    <div class="card" id="appr-coverage"><p class="muted" style="margin:0">Loading…</p></div>
+    <div class="card" id="appr-coverage"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div id="appr-body"></div>
     <div class="error" id="appr-msg" role="alert"></div>
   </section>
@@ -526,13 +576,13 @@
     </div>
     <div class="fresh" id="ff-fresh" style="margin:0 0 8px"><span class="fdot"></span><span class="ftext">Not loaded yet.</span></div>
     <div id="ff-spark"></div>
-    <div id="ff-body"><p class="muted">Loading…</p></div>
+    <div id="ff-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- System status (Phase 2, ADMIN-0007) -->
   <section id="view-system" class="hidden">
     <h2>System Status</h2>
-    <div id="sys-body"><p class="muted">Loading…</p></div>
+    <div id="sys-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
   </section>
 
   <!-- Settings (Canonical UI Standard 12, DEC-0198): the Theme
@@ -582,7 +632,7 @@
           <option value="all">All statuses</option>
         </select>
       </div>
-      <div class="card" id="op-list"><p class="muted">Loading…</p></div>
+      <div class="card" id="op-list"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     </div>
     <div id="op-detail" class="hidden"></div>
   </section>
@@ -616,7 +666,7 @@
         <button type="button" class="clip-tab" data-clip-tab="connections" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0l1 1M15 9a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0l-1-1"/></svg><span class="clip-tab-label">Connections</span></button>
       </nav>
       <div class="clip-main">
-        <div id="clip-body"><p class="muted">Loading…</p></div>
+        <div id="clip-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
         <div class="error" id="clip-msg" role="alert"></div>
       </div>
     </div>
@@ -649,7 +699,7 @@
        carries an honest waiting state. -->
   <section id="view-twin" class="hidden">
     <h2>Sales + Tasks</h2>
-    <div id="twin-body"><p class="muted">Loading…</p></div>
+    <div id="twin-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="error" id="twin-msg" role="alert"></div>
   </section>
 
@@ -2979,6 +3029,29 @@ async function apiPost(path, body){
   if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
   return b;
 }
+/* GUI plan S-1/S-2 (ADMIN-0018, RES-0001 Mechanic 4): loads
+   acknowledge in place. A region that already holds content
+   keeps it under a busy veil while fresh data loads; a region
+   loading for the first time shows the skeleton frame. The
+   loaded set is keyed by element id so a render can never be
+   mistaken for loaded data. */
+const loadedRegions = new Set();
+function skelHtml(){ return '<div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p>'; }
+function beginLoad(el){
+  if(!el) return;
+  if(el.id && loadedRegions.has(el.id)){
+    if(el.setAttribute) el.setAttribute("aria-busy", "true");
+    el.classList.add("refreshing");
+    return;
+  }
+  el.innerHTML = skelHtml();
+}
+function endLoad(el){
+  if(!el) return;
+  if(el.id) loadedRegions.add(el.id);
+  if(el.removeAttribute) el.removeAttribute("aria-busy");
+  el.classList.remove("refreshing");
+}
 $("float-back").addEventListener("click", () => show(backDest));
 $("pw-toggle").addEventListener("click", () => {
   const p = $("password");
@@ -3106,8 +3179,10 @@ function renderDirectory(){
 }
 async function loadDirectory(){
   if(directoryData){ renderDirectory(); return; }
+  beginLoad($("dir-list"));
   try{ directoryData = await api("/api/directory"); renderDirectory(); }
   catch{ $("dir-list").innerHTML = '<p class="muted">The directory could not load. Try again in a moment.</p>'; }
+  endLoad($("dir-list"));
 }
 $("dir-search").addEventListener("input", renderDirectory);
 $("dir-type").addEventListener("change", renderDirectory);
@@ -3307,12 +3382,14 @@ function engineByCode(code){
   return ((enginesData && enginesData.engines) || []).find((e) => e.code === code) || null;
 }
 async function loadEngines(){
+  beginLoad($("engine-list"));
   try{
     const b = demoMode ? DEMO_ENGINES : await api("/api/engines");
     enginesData = b;
     renderEngines();
     if(previewCode && engineByCode(previewCode)) loadPreviewLedger();
   }catch{ $("engine-list").innerHTML = '<div class="card"><p class="muted">Engines could not load. Try again in a moment.</p></div>'; }
+  endLoad($("engine-list"));
 }
 function renderEngines(){
   const b = enginesData;
@@ -3470,8 +3547,8 @@ function renderPvLedger(){
     <div class="row">
       <div><span class="tag">${targetName(c.target)}</span>
       <div style="margin-top:6px"><strong style="font-weight:600">${c.text}</strong></div>
-      <div class="meta">Issued by ${c.issuedBy || "unknown"}${c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : ""}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
-      <div style="margin-top:6px">${cmdStatusHtml(c)}</div></div>
+      <div class="meta">${c.optimistic ? "Sending now · waiting for the console to confirm" : "Issued by " + (c.issuedBy || "unknown") + (c.issuedAt ? " · " + String(c.issuedAt).replace("T"," ").slice(0,16) : "")}${c.resultNote ? "<br>" + c.resultNote : ""}</div>
+      <div style="margin-top:6px">${c.optimistic ? '<span class="tag" style="color:var(--pending);border-color:var(--pending)">Sending…</span>' : cmdStatusHtml(c)}</div></div>
     </div>`).join("")
     : '<p class="muted">No commands yet for this engine.</p>');
 }
@@ -3496,6 +3573,17 @@ async function issuePreviewCommand(){
   if(pvProvisioned === false){ setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); return; }
   const e = engineByCode(previewCode);
   if(!e) return;
+  /* GUI plan S-1: acknowledge in place. The command appears at
+     the top of the ledger at once as a local echo marked
+     Sending; it never renders a delivered or later state. The
+     button shows the attempt in flight. Success replaces the
+     echo with the authoritative ledger; a refusal removes the
+     echo (the visible rollback) and says nothing was recorded.
+     One live attempt, the same idempotency key as before. */
+  const btn = $("pv-issue");
+  const echo = { target: pvTarget, text, issuedBy: "you", issuedAt: null, status: "issued", resultNote: null, stale: false, optimistic: true };
+  if(btn){ btn.disabled = true; btn.textContent = "Issuing…"; }
+  if(pvCommands){ pvCommands = [echo, ...pvCommands]; renderStrip(); renderPvLedger(); }
   try{
     const key = pvKeyFor(e.code + "|" + pvTarget + "|" + (pvTemplate || "") + "|" + text);
     await apiPost("/api/commands", {
@@ -3509,8 +3597,12 @@ async function issuePreviewCommand(){
     $("pv-text").value = ""; pvTemplate = null;
     await loadPreviewLedger();
   }catch(err){
+    if(pvCommands) pvCommands = pvCommands.filter((c) => c !== echo);
     if(err.status === 503){ pvProvisioned = false; pvCommands = []; renderStrip(); renderPvLedger(); setPvMsg("The command store is not provisioned yet (engine migration 008 pending). Nothing was issued."); }
-    else setPvMsg("The command did not issue. Try again in a moment.");
+    else { renderStrip(); renderPvLedger(); setPvMsg("The command did not issue, so the sending entry was removed. Nothing was recorded. Try again in a moment."); }
+  }finally{
+    const b2 = $("pv-issue");
+    if(b2){ b2.disabled = false; b2.textContent = "Issue command"; }
   }
 }
 /* LEG STATUS: the four controls' enablement follows the
@@ -3561,11 +3653,23 @@ function onLegControl(legKey, action){
   if(action === "reset"){ openLegReset(legKey); return; }
   applyLegControl(legKey, action);
 }
+function legOptimisticApply(leg, action){
+  if(action === "pause"){ leg.haltState = "paused"; leg.paused = true; leg.stopped = false; leg.pauseBy = "you"; leg.pauseSource = "panel"; }
+  else if(action === "stop"){ leg.haltState = "stopped"; leg.stopped = true; leg.paused = false; leg.stopBy = "you"; leg.stopSource = "panel"; }
+  else if(action === "play" || action === "reset"){ leg.haltState = "running"; leg.paused = false; leg.stopped = false; leg.pauseBy = null; leg.stopBy = null; leg.pauseSource = null; leg.stopSource = null; }
+}
 async function applyLegControl(legKey, action){
   const e = engineByCode(previewCode);
   if(!e) return;
   setLsMsg("");
   if(demoMode){ setLsMsg("Demo mode: engine controls are off. Sign in to work the real console."); return; }
+  /* GUI plan S-1: the halt change shows at once from a deep
+     snapshot of the engine data; a refusal restores the
+     snapshot, so what the operator sees roll back is exactly
+     what never landed. */
+  const leg = e.legs.find((l) => l.legKey === legKey);
+  const snapshot = enginesData ? JSON.parse(JSON.stringify(enginesData)) : null;
+  if(leg){ legOptimisticApply(leg, action); renderEngines(); setLsMsg("Working…"); }
   try{
     const b = await apiPost("/api/legs/control", { engine_code: e.code, leg_key: legKey, action });
     let note = "";
@@ -3575,8 +3679,9 @@ async function applyLegControl(legKey, action){
     await loadPreviewLedger();
     if(note) setLsMsg(note);
   }catch(err){
-    if(err.status === 409) setLsMsg("No calibration baseline on file for that leg. Nothing was reset.");
-    else setLsMsg("That control did not go through. Try again in a moment.");
+    if(snapshot){ enginesData = snapshot; renderEngines(); }
+    if(err.status === 409) setLsMsg("No calibration baseline on file for that leg. Nothing was reset, and the preview was restored.");
+    else setLsMsg("That control did not go through, so the change was rolled back. Try again in a moment.");
   }
 }
 async function refreshEngines(){
@@ -3857,9 +3962,10 @@ function mountInsightsFresh(b){
 }
 async function loadInsights(){
   if(demoMode){ renderInsights(DEMO_INSIGHTS); return; }
-  $("ins-body").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("ins-body"));
   try{ insightsData = await api("/api/insights"); renderInsights(insightsData); }
   catch{ $("ins-body").innerHTML = '<div class="card"><p class="muted">Insights could not load. Try again in a moment.</p></div>'; }
+  endLoad($("ins-body"));
 }
 /* ---- Connections under Canonical UI Standard 11 (DEC-0195, as
    corrected by DEC-0196): the view lists ALL potential connections,
@@ -3928,9 +4034,10 @@ function renderConnections(){
 }
 async function loadConnections(){
   if(demoMode){ connectionsData = DEMO_CONNECTIONS; renderConnections(); return; }
-  $("con-body").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("con-body"));
   try{ connectionsData = await api("/api/connections"); renderConnections(); }
   catch{ $("con-body").innerHTML = '<div class="card"><p class="muted">Connections could not load. Try again in a moment.</p></div>'; }
+  endLoad($("con-body"));
 }
 $("con-kind").addEventListener("change", renderConnections);
 const DEMO_INSIGHTS = {
@@ -4067,7 +4174,7 @@ async function loadWebapps(){
     renderWebapps(webappCards(DEMO_DIRECTORY, DEMO_ENGINES, demoIns));
     return;
   }
-  $("webapps-list").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("webapps-list"));
   try{
     const dirP = directoryData ? Promise.resolve(directoryData)
       : api("/api/directory").then((d) => { directoryData = d; return d; });
@@ -4076,6 +4183,7 @@ async function loadWebapps(){
     const [dir, engBody, ins] = await Promise.all([dirP, api("/api/engines"), insP]);
     renderWebapps(webappCards(dir, engBody, ins));
   }catch{ $("webapps-list").innerHTML = '<div class="card"><p class="muted">The webapp previews could not load. Try again in a moment.</p></div>'; }
+  endLoad($("webapps-list"));
 }
 /* ---- Phase 2 working console: Approvals, Floor Feed, System status (ADMIN-0007) ---- */
 let approvalsData = null;
@@ -4112,25 +4220,27 @@ function renderApprovals(b){
     : '<div class="card"><p class="muted" style="margin:0">Nothing is waiting right now from the sources this inbox covers.</p></div>';
   document.querySelectorAll(".appr-resume").forEach((btn) => btn.addEventListener("click", async () => {
     btn.disabled = true;
+    btn.textContent = "Resuming…";
     $("appr-msg").textContent = "";
     try{
       await apiPost("/api/legs/pause", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, paused: false });
       approvalsData = null;
       await loadApprovals();
-    }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; }
+    }catch{ $("appr-msg").textContent = "The resume did not go through. Try again in a moment."; btn.disabled = false; btn.textContent = "Resume"; }
   }));
   document.querySelectorAll(".appr-resume-demo").forEach((btn) => btn.addEventListener("click", () => {
     $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
   }));
   document.querySelectorAll(".appr-play").forEach((btn) => btn.addEventListener("click", async () => {
     btn.disabled = true;
+    btn.textContent = "Playing…";
     $("appr-msg").textContent = "";
     try{
       const b = await apiPost("/api/legs/control", { engine_code: btn.dataset.engine, leg_key: btn.dataset.leg, action: "play" });
       approvalsData = null;
       await loadApprovals();
       if(b.ledger === "pending_migration_008") $("appr-msg").textContent = "The leg is playing again. Its ledger entry waits on engine migration 008.";
-    }catch{ $("appr-msg").textContent = "The play did not go through. Try again in a moment."; btn.disabled = false; }
+    }catch{ $("appr-msg").textContent = "The play did not go through. Try again in a moment."; btn.disabled = false; btn.textContent = "Play"; }
   }));
   document.querySelectorAll(".appr-play-demo").forEach((btn) => btn.addEventListener("click", () => {
     $("appr-msg").textContent = "Demo mode: approvals are off. Sign in to work the real console.";
@@ -4138,10 +4248,12 @@ function renderApprovals(b){
 }
 async function loadApprovals(){
   if(demoMode){ renderApprovals(DEMO_APPROVALS_INBOX); return; }
-  $("appr-coverage").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
-  $("appr-body").innerHTML = "";
+  beginLoad($("appr-coverage"));
+  beginLoad($("appr-body"));
   try{ approvalsData = await api("/api/approvals"); renderApprovals(approvalsData); }
   catch{ $("appr-body").innerHTML = '<div class="card"><p class="muted">Approvals could not load. Try again in a moment.</p></div>'; }
+  endLoad($("appr-coverage"));
+  endLoad($("appr-body"));
 }
 let ffLoadedAt = null;
 function renderFloorFeed(){
@@ -4185,7 +4297,7 @@ function ensureFloorPoller(){
 }
 async function loadFloorFeed(soft){
   if(demoMode){ floorData = DEMO_FLOOR; ffLoadedAt = Date.now(); renderFloorFeed(); return; }
-  if(!soft) $("ff-body").innerHTML = '<p class="muted">Loading…</p>';
+  if(!soft) beginLoad($("ff-body"));
   try{
     floorData = await api("/api/floor-feed?limit=100");
     ffLoadedAt = Date.now();
@@ -4194,6 +4306,7 @@ async function loadFloorFeed(soft){
     if(!soft || !floorData) $("ff-body").innerHTML = '<div class="card"><p class="muted">The Floor Feed could not load. Try again in a moment.</p></div>';
     else renderFloorFeed();
   }
+  endLoad($("ff-body"));
   ensureFloorPoller();
 }
 $("ff-type").addEventListener("change", renderFloorFeed);
@@ -4222,9 +4335,10 @@ function renderSystem(b){
 }
 async function loadSystem(){
   if(demoMode){ renderSystem(DEMO_SYSTEM); return; }
-  $("sys-body").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("sys-body"));
   try{ systemData = await api("/api/system-status"); renderSystem(systemData); }
   catch{ $("sys-body").innerHTML = '<div class="card"><p class="muted">System status could not load. Try again in a moment.</p></div>'; }
+  endLoad($("sys-body"));
 }
 const DEMO_APPROVALS_INBOX = {
   asOf: "2026-12-10T16:00:00Z",
@@ -4369,7 +4483,7 @@ function openSubmission(id){
 }
 async function loadOperatorReview(){
   if(demoMode){ operatorData = DEMO_SUBMISSIONS; renderOperatorReview(); return; }
-  $("op-list").innerHTML = '<p class="muted">Loading…</p>';
+  beginLoad($("op-list"));
   try{ operatorData = await api("/api/operator-review"); renderOperatorReview(); }
   catch(e){
     $("op-detail").classList.add("hidden");
@@ -4383,6 +4497,7 @@ async function loadOperatorReview(){
       $("op-list").innerHTML = '<p class="muted">Operator Review could not load. Try again in a moment.</p>';
     }
   }
+  endLoad($("op-list"));
 }
 $("op-band").addEventListener("change", renderOperatorReview);
 $("op-status").addEventListener("change", renderOperatorReview);
@@ -4815,7 +4930,7 @@ async function loadCrashBoard(soft){
     renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR, feeds: DEMO_FEEDS });
     return;
   }
-  if(!soft) $("crash-board").innerHTML = '<p class="muted" style="margin:0">Loading…</p>';
+  if(!soft) beginLoad($("crash-board"));
   const grab = async (p) => { try{ return await api(p); }catch{ return null; } };
   const [appr, ins, con, dir, sys, ff, feeds] = await Promise.all([
     grab("/api/approvals"), grab("/api/insights"), grab("/api/connections"),
@@ -4825,6 +4940,7 @@ async function loadCrashBoard(soft){
   if(dir) directoryData = dir;
   if(appr || ins || con || dir || sys || ff) boardLoadedAt = Date.now();
   renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff, feeds });
+  endLoad($("crash-board"));
   ensureBoardPoller();
 }
 
@@ -5891,34 +6007,6 @@ function hadosMeter(label, have, want){
 function hadosWaiting(title, text){
   $("hados-body").innerHTML = `<div class="card"><h3 class="mlabel-h">${escHtml(title)}</h3><p class="muted">${escHtml(text)}</p></div>`;
 }
-/* S4 (HADOS lane RES-0001 GUI plan, Hub AIE-0014): the
-   ranked exception derivation, rendered identically in
-   Panels 3 and 4 from the snapshot the refresh derives.
-   Counts by type in rank order, then the single
-   highest-ranked open exception with deep links to the
-   board record and the engine view. Ranks and states are
-   words, never color alone. An empty list renders the
-   explicit no-open-exceptions line with its as-of, so a
-   broken feed cannot masquerade as a clear queue. */
-function hadosExceptionsHtml(b){
-  const s = b.snapshot || {};
-  const ex = s.exceptions || null;
-  let h = `<div class="mlabel" style="margin-top:12px">Exceptions, ranked by pipeline consequence${b.stale ? " · STALE, last good values" : ""}</div>`;
-  if(!ex){
-    h += `<p class="muted">No exception data rides this snapshot; it predates the exception derivation. Nothing is inferred from its absence; a refresh brings the derivation in.</p>`;
-    return h;
-  }
-  const counts = (ex.byType || []).map((t) => `${escHtml(t.id)} ${escHtml(t.label)}: ${t.count ?? 0}`).join(" · ");
-  h += `<p class="meta">Open exceptions: ${ex.total ?? 0}${counts ? " · " + counts : ""}</p>`;
-  const t = ex.top || null;
-  if(t){
-    h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>Highest ranked: <strong>${escHtml(t.type || "")} · ${escHtml(t.typeLabel || "")}</strong> · ${escHtml(t.candidateId || "")}, ${escHtml(t.name || "")}${t.since ? " · since " + escHtml(t.since) : ""}</span><span class="row"><a class="btn ghost small" href="${escHtml(t.boardUrl || "#")}" target="_blank" rel="noopener">Board record</a><a class="btn ghost small" href="${escHtml(t.engineUrl || "https://engine.haydenworks.us")}" target="_blank" rel="noopener">Engine view</a></span></div><div class="meta" style="margin:-2px 0 4px">Next: ${escHtml(t.nextAction || "")}${t.ageNote ? " " + escHtml(t.ageNote) : ""}</div>`;
-  } else {
-    h += `<p class="muted">No open exceptions, as of ${escHtml(b.generatedAt ? fmtWhen(b.generatedAt) : (ex.asOf || ""))}.</p>`;
-  }
-  h += hadosSrcLine(ex.source || "", ex.asOf);
-  return h;
-}
 function renderHados(){
   const b = hadosData; if(!b) return;
   const el = $("hados-body");
@@ -5949,16 +6037,16 @@ function renderHados(){
   for(const c of (by.candidates || [])){
     h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><a href="${escHtml(c.url || "#")}" target="_blank" rel="noopener">${escHtml(c.name || "")}</a> <span class="meta">${escHtml(c.id || "")} · Run ${c.run ?? ""}</span></span><span class="row">${hadosTag(c.status || "")}${(c.flags || []).map((f) => hadosTag(f, "var(--warn)")).join("")}</span></div><div class="meta" style="margin:-2px 0 4px">Qualification ${escHtml(c.qualification || "")} · Consent ${escHtml(c.consent || "")} · Proof of funds ${escHtml(c.proofOfFunds || "")} · County ${escHtml(c.county || "")}</div>`;
   }
-  h += `${hadosExceptionsHtml(b)}${hadosSrcLine(srcOf("board").label || "", srcOf("board").asOf)}</div>`;
+  h += `${hadosSrcLine(srcOf("board").label || "", srcOf("board").asOf)}</div>`;
   // Panel 4: outreach.
   const oc = s.outreach || {};
   h += `<div class="card"><h3 class="mlabel-h">Outreach, ${escHtml(oc.cycle || "")}</h3><p class="muted">Templates: ${(oc.templates || []).map(escHtml).join("; ")}</p><p class="meta">${escHtml(oc.draftsLine || "")}</p>`;
   for(const sd of (oc.sends || [])){
-    const color = sd.state === "sent-verified" ? "var(--ok)" : sd.state === "unconfirmed" ? "var(--warn)" : sd.state === "replied" ? "var(--ok)" : sd.state === "not-sent" ? "var(--critical)" : "var(--pending)";
-    const label = sd.state === "unconfirmed" ? "UNCONFIRMED" : sd.state === "not-sent" ? "NOT SENT" : sd.state;
+    const color = sd.state === "sent-verified" ? "var(--ok)" : sd.state === "unconfirmed" ? "var(--warn)" : sd.state === "replied" ? "var(--ok)" : "var(--pending)";
+    const label = sd.state === "unconfirmed" ? "UNCONFIRMED" : sd.state;
     h += `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${escHtml(sd.name || "")} <span class="meta">${escHtml(sd.id || "")} · ${escHtml(sd.channel || "")}</span></span>${hadosTag(label, color)}</div><div class="meta" style="margin:-2px 0 4px">${escHtml(sd.stateNote || "")}</div>`;
   }
-  h += `<p class="meta">Replies awaiting response: ${oc.repliesAwaiting ?? 0} · ${escHtml(oc.consentLedger || "")}</p>${hadosExceptionsHtml(b)}${hadosSrcLine(srcOf("checklist").label || "", srcOf("checklist").asOf)}</div>`;
+  h += `<p class="meta">Replies awaiting response: ${oc.repliesAwaiting ?? 0} · ${escHtml(oc.consentLedger || "")}</p>${hadosSrcLine(srcOf("checklist").label || "", srcOf("checklist").asOf)}</div>`;
   // Panel 5: scanners.
   const sc = s.scanners || {}; const sb = sc.buyers || {}; const sdl = sc.deals || {};
   h += `<div class="card"><h3 class="mlabel-h">Scanners</h3><div class="row"><span>Buyers scanner, tenant ${escHtml(sb.tenant || "")}</span>${hadosTag(sb.state || "", sb.state === "LIVE" ? "var(--ok)" : "")}</div><p class="muted">${escHtml(sb.note || "")}</p><div class="row"><a class="btn ghost small" href="${escHtml(sb.boardUrl || "#")}" target="_blank" rel="noopener">Buyers board</a><a class="btn ghost small" href="${escHtml(sb.hqUrl || "#")}" target="_blank" rel="noopener">Buyers HQ</a></div><p class="meta">${escHtml(sb.groupJoins || "")}</p>`;
@@ -5995,8 +6083,8 @@ function renderHados(){
 }
 async function loadHados(){
   if(demoMode){ hadosData = DEMO_HADOS_BODY; renderHados(); return; }
-  $("hados-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
-  try{ hadosData = await api("/api/hados"); renderHados(); }
+  beginLoad($("hados-body"));
+  try{ hadosData = await api("/api/hados"); renderHados(); endLoad($("hados-body")); }
   catch(e){
     if(e.status === 503) hadosWaiting("Waiting on provisioning", "The HADOS section store is not provisioned yet: migration 010 (hados_section_state) has not run in the shared Supabase project. Hayden runs it in the SQL Editor; the section lights up on the next refresh after that. Nothing is shown until then, because figures are never invented.");
     else hadosWaiting("HADOS did not load", "The section could not be read (" + (e.message || "error") + "). The lane's records are unaffected; try again from the gate.");
@@ -6029,18 +6117,6 @@ const DEMO_HADOS = {
     { id: "SAMPLE-0002", name: "Sample Buyer Two", channel: "Email", state: "unconfirmed", stateNote: "Sample: no sent confirmation on record; rendered UNCONFIRMED." },
     { id: "SAMPLE-0003", name: "Sample Buyer Three", channel: "Messenger", state: "approved", stateNote: "Sample: approved, not yet sent." }
   ] },
-  exceptions: { total: 1, asOf: "2026-12-12", source: "Sample exception derivation (ranked by pipeline consequence).", byType: [
-    { id: "E1", label: "Reply received, awaiting work", rank: 1, escalation: "Work owed within 1 business day", count: 0 },
-    { id: "E2", label: "Send UNCONFIRMED past threshold", rank: 2, escalation: "24 hours unresolved", count: 1 },
-    { id: "E3", label: "Friend request pending acceptance", rank: 3, escalation: "7 days unaccepted", count: 0 },
-    { id: "E4", label: "First touch failed or unreachable", rank: 4, escalation: "Terminal until a new route appears on record", count: 0 },
-    { id: "E5", label: "Consent granted, proof not on file", rank: 5, escalation: "2 business days unfiled", count: 0 },
-    { id: "E6", label: "Proof of funds claimed, pending verification", rank: 6, escalation: "5 business days unverified", count: 0 },
-    { id: "E7", label: "County named, pending verification", rank: 7, escalation: "5 business days unverified", count: 0 },
-    { id: "E8", label: "Qualification stalled", rank: 8, escalation: "14 days without progress", count: 0 }
-  ], open: [
-    { type: "E2", typeLabel: "Send UNCONFIRMED past threshold", rank: 2, candidateId: "SAMPLE-0002", name: "Sample Buyer Two", since: "2026-12-12", nextAction: "Sample: run the destination check before any re-send decision.", boardUrl: "https://example.com/2", engineUrl: "https://engine.haydenworks.us" }
-  ], top: { type: "E2", typeLabel: "Send UNCONFIRMED past threshold", rank: 2, candidateId: "SAMPLE-0002", name: "Sample Buyer Two", since: "2026-12-12", nextAction: "Sample: run the destination check before any re-send decision.", boardUrl: "https://example.com/2", engineUrl: "https://engine.haydenworks.us" } },
   scanners: {
     buyers: { tenant: "sample-buyers", state: "LIVE", note: "Sample: the buyers tenant is live.", boardUrl: "https://example.com/board", hqUrl: "https://example.com/hq", groupJoins: "Sample group joins line.", runs: [
       { run: 1, date: "2026-12-10", leg: "Sample leg", window: "Nov 10 to Dec 10, 2026", staged: 2, groupsInScope: 4, groupJoinsLanded: 3, qualifyingPosts: 2, reSights: 0, notCovered: ["Sample uncovered source"] }
@@ -6361,8 +6437,8 @@ function renderTwin(){
 }
 async function loadTwin(){
   if(demoMode){ twinData = DEMO_TWIN; renderTwin(); return; }
-  $("twin-body").innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
-  try{ twinData = await api("/api/twin"); renderTwin(); }
+  beginLoad($("twin-body"));
+  try{ twinData = await api("/api/twin"); renderTwin(); endLoad($("twin-body")); }
   catch(e){
     if(e.status === 503 && e.body && e.body.error === "twin_not_provisioned"){
       $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Waiting on provisioning</h3><p class="muted">The twin store is not provisioned yet: migration 015 (the twin mirror tables) has not run in the shared Supabase project. It is staged ready to run in the admin console build; the module lights up after it lands and the first sync posts. Nothing is shown until then, because figures are never invented.</p></div>`;
@@ -6378,6 +6454,7 @@ function twinEditorFields(editorEl){
 }
 async function twinPostEdit(payload, okText){
   if(demoMode){ twinMsg("Demo mode: edits are off. Sign in to work the real console."); return; }
+  twinMsg("Queuing the edit…");
   try{
     await apiPost("/api/twin/edit", payload);
     twinMsg(okText);
@@ -6391,6 +6468,7 @@ document.addEventListener("click", (ev) => {
   const action = btn.dataset.action, id = btn.dataset.id;
   if(action === "sync-now"){
     if(demoMode){ twinMsg("Demo mode: sync is off. Sign in to work the real console."); return; }
+    twinMsg("Requesting the sync…");
     apiPost("/api/twin/sync-now", {}).then(() => { twinMsg("Sync requested. It lands on the sync's next pass."); return api("/api/twin"); }).then((b) => { twinData = b; renderTwin(); }).catch(() => twinMsg("The sync request did not land. Try again in a moment."));
   }
   if(action === "search"){ twinSearch = ($("twin-f-search") || {}).value || ""; renderTwin(); }
@@ -6750,13 +6828,23 @@ async function clipReload(area){
 }
 async function clipPost(path, body, areas){
   if(clipDemoGuard()) return;
-  clipNotice("");
+  /* GUI plan S-1: the write acknowledges in place at once (a
+     Saving notice and the busy veil over the console body).
+     On refusal the pre-write render stays exactly as it was,
+     which is the rollback; nothing optimistic is ever shown
+     as recorded. */
+  clipNotice("Saving…");
+  const bodyEl = $("clip-body");
+  if(bodyEl){ bodyEl.classList.add("refreshing"); if(bodyEl.setAttribute) bodyEl.setAttribute("aria-busy", "true"); }
   try{
     await apiPost(path, body);
     for(const a of areas) await clipReload(a);
+    clipNotice("");
   }catch(e){
     const detail = (e.body && (e.body.detail || e.body.error)) || ("request failed (" + (e.status || "?") + ")");
     clipNotice("That did not go through: " + detail);
+  }finally{
+    if(bodyEl){ bodyEl.classList.remove("refreshing"); if(bodyEl.removeAttribute) bodyEl.removeAttribute("aria-busy"); }
   }
 }
 /* The side tab navigator: the rail is static markup in the
