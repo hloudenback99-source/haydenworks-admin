@@ -2009,22 +2009,27 @@
 });
 /* ==== END HW ORB LIBRARY ==== */
 const FN = "https://fafowzslfscgtahqokpu.supabase.co/functions/v1/admin";
+const HWFEED_FN = "https://fafowzslfscgtahqokpu.supabase.co/functions/v1/ohq";
 const $ = (id) => document.getElementById(id);
 let cfg = null, token = sessionStorage.getItem("admin_token") || null;
 let directoryData = null;
 let scopedMode = false;
 
-/* ---- Canonical UI Standard 12 themes (ADMIN-STANDARD12, DEC-0198) ----
+/* ---- Canonical UI Standard 12 themes (ADMIN-0016, DEC-0198) ----
    The profile choice is one of light, dark, system. System is
-   the default and follows the device setting live. The choice
-   is cached on this device for the first paint and saved to the
-   profile through GET and PUT /api/me/theme when that store is
-   live; until migration 014 lands, the route names the pending
-   state and the choice is honestly local-only. */
+   the default and follows the device setting live. The single
+   theme home is the hwfeed person state (Hayden's closed
+   ruling, Main chat Dec 12, 2026, 6:08 PM CT; contract A,
+   CLIENTOS-0019): the choice is cached on this device for the
+   first paint, read back as state.uiTheme on GET /api/hwfeed
+   (ohq function) at sign-in, and saved with
+   POST /api/hwfeed/state { ui_theme }. The Admin lane's own
+   /api/me/theme store is retired and unbound; migration 014's
+   table stays dormant. */
 const THEME_CHOICES = ["light", "dark", "system"];
 const THEME_LOCAL_KEY = "hw_admin_theme_choice";
 let themeChoice = "system";
-let themeProfile = { provisioned: false, source: "local", detail: "not_loaded" };
+let themeProfile = { confirmed: false, source: "hwfeed_state", detail: "not_loaded" };
 let themeMedia = null;
 try{ themeMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null; }catch(e){ themeMedia = null; }
 function storedThemeChoice(){
@@ -2066,28 +2071,36 @@ function updateThemeStatus(){
   const note = $("theme-profile-note");
   if(note){
     if(demoMode) note.textContent = "Demo mode: the theme control works here, applies on this screen only, and saves nothing.";
-    else if(themeProfile.provisioned) note.textContent = "Saved to your profile. The same choice is honored on every HaydenWorks surface you sign into.";
-    else if(themeProfile.detail === "migration_014_pending") note.textContent = "Profile sync is waiting on migration 014. Until it lands, this choice is saved on this device only.";
-    else note.textContent = "This choice is saved on this device only for now; profile sync has not confirmed yet.";
+    else if(themeProfile.confirmed) note.textContent = "Saved to your profile. The same choice is honored on every HaydenWorks surface you sign into.";
+    else note.textContent = "This choice is saved on this device only for now; your profile has not confirmed it yet.";
   }
 }
 function loadSettings(){ renderThemeSettings(); }
+async function hwfeedApi(path, body){
+  const opts = { headers: { ...(token ? { authorization: "Bearer " + token } : {}), "content-type": "application/json" } };
+  if(body !== undefined){ opts.method = "POST"; opts.body = JSON.stringify(body); }
+  const r = await fetch(HWFEED_FN + path, opts);
+  const b = await r.json().catch(() => ({}));
+  if(!r.ok){ const e = new Error("hwfeed " + r.status); e.status = r.status; e.body = b; throw e; }
+  return b;
+}
 async function loadThemePreference(){
   if(demoMode){
-    themeProfile = { provisioned: false, source: "demo", detail: "demo_local_only" };
+    themeProfile = { confirmed: false, source: "demo", detail: "demo_local_only" };
     applyTheme();
     return;
   }
   if(!token) return;
   try{
-    const b = await api("/api/me/theme");
-    if(b && THEME_CHOICES.includes(b.theme)){
-      themeChoice = b.theme;
+    const b = await hwfeedApi("/api/hwfeed");
+    const t = b && b.state ? b.state.uiTheme : null;
+    if(THEME_CHOICES.includes(t)){
+      themeChoice = t;
       try{ localStorage.setItem(THEME_LOCAL_KEY, themeChoice); }catch(e){}
     }
-    themeProfile = { provisioned: !!(b && b.provisioned), source: (b && b.source) || "profile", detail: (b && b.detail) || null, updatedAt: (b && b.updatedAt) || null };
+    themeProfile = { confirmed: true, source: "hwfeed_state", detail: null };
   }catch(e){
-    themeProfile = { provisioned: false, source: "local", detail: (e.body && e.body.detail) || "profile_unavailable" };
+    themeProfile = { confirmed: false, source: "local", detail: (e.body && e.body.error) || "profile_unavailable" };
   }
   applyTheme();
 }
@@ -2097,27 +2110,28 @@ function setThemeChoice(choice){
   applyTheme();
   renderThemeSettings();
   if(demoMode){
-    themeProfile = { provisioned: false, source: "demo", detail: "demo_local_only" };
+    themeProfile = { confirmed: false, source: "demo", detail: "demo_local_only" };
     updateThemeStatus();
     return;
   }
   try{ localStorage.setItem(THEME_LOCAL_KEY, themeChoice); }catch(e){}
   if(!token){
-    themeProfile = { provisioned: false, source: "local", detail: "signed_out" };
+    themeProfile = { confirmed: false, source: "local", detail: "signed_out" };
     updateThemeStatus();
     return;
   }
-  apiPut("/api/me/theme", { theme: themeChoice }).then((b) => {
-    themeProfile = { provisioned: !!(b && b.provisioned), source: (b && b.source) || "profile", detail: (b && b.detail) || null, updatedAt: (b && b.updatedAt) || null };
+  hwfeedApi("/api/hwfeed/state", { ui_theme: themeChoice }).then((b) => {
+    const t = b && b.state ? b.state.uiTheme : null;
+    themeProfile = { confirmed: t === themeChoice, source: "hwfeed_state", detail: t === themeChoice ? null : "profile_mismatch" };
     updateThemeStatus();
   }).catch((e) => {
-    themeProfile = { provisioned: false, source: "local", detail: (e.body && e.body.detail) || "profile_unavailable" };
+    themeProfile = { confirmed: false, source: "local", detail: (e.body && e.body.error) || "profile_unavailable" };
     updateThemeStatus();
   });
 }
 function resetThemeForSignOut(){
   themeChoice = "system";
-  themeProfile = { provisioned: false, source: "local", detail: "not_loaded" };
+  themeProfile = { confirmed: false, source: "hwfeed_state", detail: "not_loaded" };
   try{ localStorage.removeItem(THEME_LOCAL_KEY); }catch(e){}
   applyTheme();
 }
@@ -2154,16 +2168,6 @@ function show(view){
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
-}
-async function apiPut(path, body){
-  const r = await fetch(FN + path, {
-    method: "PUT",
-    headers: { ...(token ? { authorization: "Bearer " + token } : {}), "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const b = await r.json().catch(() => ({}));
-  if(!r.ok){ const e = new Error("api " + r.status); e.status = r.status; e.body = b; throw e; }
-  return b;
 }
 async function apiPost(path, body){
   const r = await fetch(FN + path, {
@@ -2858,7 +2862,7 @@ $("view-demo").addEventListener("click", () => {
   directoryData = DEMO_DIRECTORY;
   $("demo-banner").classList.remove("hidden");
   $("gate-who").textContent = "Demo visitor";
-  themeProfile = { provisioned: false, source: "demo", detail: "demo_local_only" };
+  themeProfile = { confirmed: false, source: "demo", detail: "demo_local_only" };
   applyTheme();
   $("demo-approvals").classList.remove("hidden");
   $("demo-approvals-list").innerHTML = DEMO_APPROVALS.map((a) =>
@@ -2871,7 +2875,7 @@ $("view-demo").addEventListener("click", () => {
 });
 $("exit-demo").addEventListener("click", () => {
   demoMode = false; directoryData = null;
-  themeProfile = { provisioned: false, source: "local", detail: "not_loaded" };
+  themeProfile = { confirmed: false, source: "hwfeed_state", detail: "not_loaded" };
   applyTheme();
   $("demo-banner").classList.add("hidden");
   $("demo-approvals").classList.add("hidden");
