@@ -630,6 +630,7 @@
       <p class="muted" style="margin:6px 0 0">Nothing was substituted in its place. The classic views still work: use Back and pick Directory or Engines.</p>
     </div>
     <p class="q-hint">Click or tap a building and you stroll to its door; the view stays with you as you walk. Arrow keys walk; Enter at a door opens it. The tower clock shows your real time.</p>
+    <p class="q-hint hidden" id="q-note" role="status"></p>
     <div style="margin-top:8px"><button type="button" class="btn ghost small" id="q-overview">Overview</button></div>
     <p class="q-hint" id="q-status-line" role="status"></p>
     <div class="card hidden" id="q-booth" style="margin-top:14px">
@@ -4088,11 +4089,17 @@ $("crash-board").addEventListener("change", (ev) => {
    shop door canopy, bay window and hanging sign), seasonal tree
    canopies (in winter the snow sits on the top faces only), more
    props in the in-between spaces, and labels de-collided so they no
-   longer sit on roofs. No behavior changed. */
+   longer sit on roofs. No behavior changed.
+   Pass 4 (Dec 12, 2026): tile pathfinding. Clicks no longer walk a
+   straight line that can wedge on a building corner: qWalkTo plans
+   a breadth-first route over the tile grid (the same QBLOCK set the
+   renderer and qBlocked use) and qUpdate follows it tile to tile.
+   A blocked or unreachable target ends at the nearest reachable
+   tile and says so in the q-note line; never a silent no-op. */
 const Q = {
   ctx: null, failed: false, running: false, raf: 0, last: 0, frame: 0,
   engines: null, status: null,
-  av: { x: 24, y: 23, tx: 24, ty: 23, f: 0, moving: false, target: null },
+  av: { x: 24, y: 23, tx: 24, ty: 23, f: 0, moving: false, target: null, path: [] },
   cam: { x: 0, y: 0, init: false }, overview: false,
   parts: [], pick: [], labels: [], fx: {},
 };
@@ -4805,26 +4812,96 @@ function qNearestFree(x, y){
     }
   return [Q.av.x, Q.av.y];
 }
+function qTileFree(tx, ty){
+  return tx >= 0 && ty >= 0 && tx < QW && ty < QH && !QBLOCK.has(qKey(tx, ty));
+}
+function qStartTile(){
+  const tx = Math.floor(Q.av.x), ty = Math.floor(Q.av.y);
+  if(qTileFree(tx, ty)) return [tx, ty];
+  for(let r = 1; r <= 4; r++)
+    for(let dx = -r; dx <= r; dx++) for(let dy = -r; dy <= r; dy++){
+      if(Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      if(qTileFree(tx + dx, ty + dy)) return [tx + dx, ty + dy];
+    }
+  return [24, 19];
+}
+/* Breadth-first flood from the avatar's tile over the walkable
+   grid. Returns the waypoint list (tile centres, start tile
+   excluded), whether the goal tile itself was reached, and the
+   end tile: the goal when reached, otherwise the reachable tile
+   nearest the goal. */
+function qFindPath(gx, gy){
+  const st = qStartTile();
+  const prev = new Map([[qKey(st[0], st[1]), null]]);
+  const queue = [st];
+  for(let i = 0; i < queue.length; i++){
+    const cx = queue[i][0], cy = queue[i][1];
+    if(cx === gx && cy === gy) break;
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for(let d = 0; d < 4; d++){
+      const nx = cx + dirs[d][0], ny = cy + dirs[d][1], k = qKey(nx, ny);
+      if(prev.has(k) || !qTileFree(nx, ny)) continue;
+      prev.set(k, qKey(cx, cy));
+      queue.push([nx, ny]);
+    }
+  }
+  let end = null, reached = false;
+  if(prev.has(qKey(gx, gy))){ end = [gx, gy]; reached = true; }
+  else{
+    let bd = Infinity;
+    prev.forEach((_, k) => {
+      const parts = k.split(",");
+      const tx = Number(parts[0]), ty = Number(parts[1]);
+      const dd = (tx - gx) * (tx - gx) + (ty - gy) * (ty - gy);
+      if(dd < bd){ bd = dd; end = [tx, ty]; }
+    });
+  }
+  const tiles = [];
+  let ck = qKey(end[0], end[1]);
+  while(ck){ const parts = ck.split(","); tiles.push([Number(parts[0]), Number(parts[1])]); ck = prev.get(ck); }
+  tiles.reverse(); tiles.shift();
+  return { path: tiles.map((t) => [t[0] + 0.5, t[1] + 0.5]), reached: reached, endTile: end };
+}
+function qWalkNote(show){
+  const el = $("q-note");
+  if(!el) return;
+  if(show) el.textContent = "That spot cannot be reached, so this walk ends at the nearest open tile instead.";
+  el.classList.toggle("hidden", !show);
+}
 function qWalkTo(x, y, target){
   const [fx, fy] = qNearestFree(x, y);
-  Q.av.tx = fx; Q.av.ty = fy; Q.av.target = target || null;
+  const plan = qFindPath(Math.floor(fx), Math.floor(fy));
+  let destX = fx, destY = fy;
+  if(!plan.reached){ destX = plan.endTile[0] + 0.5; destY = plan.endTile[1] + 0.5; }
+  Q.av.tx = destX; Q.av.ty = destY;
+  Q.av.target = plan.reached ? (target || null) : null;
+  Q.av.path = plan.path;
   Q.av.moving = true;
+  qWalkNote(!plan.reached || fx !== x || fy !== y);
   if(Q_REDUCED){
-    Q.av.x = fx; Q.av.y = fy; Q.av.moving = false;
+    Q.av.x = destX; Q.av.y = destY; Q.av.moving = false; Q.av.path = [];
     if(Q.av.target){ const t = Q.av.target; Q.av.target = null; qOpenTarget(t); }
   }
 }
 function qUpdate(dt){
   const a = Q.av;
   if(a.moving){
-    const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy), step = 6.5 * dt;
+    const wp = (a.path && a.path.length) ? a.path[0] : null;
+    const gx = wp ? wp[0] : a.tx, gy = wp ? wp[1] : a.ty;
+    const dx = gx - a.x, dy = gy - a.y, d = Math.hypot(dx, dy), step = 6.5 * dt;
     if(d < 0.09){
-      a.x = a.tx; a.y = a.ty; a.moving = false;
-      if(a.target){ const t = a.target; a.target = null; qOpenTarget(t); }
+      a.x = gx; a.y = gy;
+      if(wp) a.path.shift();
+      else{
+        a.moving = false;
+        if(a.target){ const t = a.target; a.target = null; qOpenTarget(t); }
+      }
     }else{
       const mx = dx / d * Math.min(step, d), my = dy / d * Math.min(step, d);
+      const px = a.x, py = a.y;
       if(!qBlocked(a.x + mx, a.y)) a.x += mx;
       if(!qBlocked(a.x, a.y + my)) a.y += my;
+      if(a.x === px && a.y === py && wp) a.path.shift();
       a.f = a.f ? 0 : 1;
     }
   }
