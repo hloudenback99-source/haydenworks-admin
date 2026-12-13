@@ -157,7 +157,7 @@
   .btn:hover{background:var(--accent-fill-hover)}
   .btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
   .btn.ghost:hover{background:var(--hover)}
-  .btn.small{padding:var(--space-3) var(--space-5);font-size:var(--font-note);min-height:40px}
+  .btn.small{padding:var(--space-3) var(--space-5);font-size:var(--font-note)}
   .gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--card-gap);margin-top:var(--space-7)}
   .gate a{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
     padding:var(--space-9);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
@@ -293,7 +293,7 @@
   .ls-name{font-weight:600;font-size:var(--font-sm)}
   .ls-state{color:var(--muted);font-size:12.5px;margin-top:2px}
   .ls-controls{display:flex;gap:8px;flex:none}
-  .ls-btn{width:40px;height:40px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
+  .ls-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
     color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
     transition:border-color .18s var(--ease),background-color .18s var(--ease)}
   .ls-btn svg{width:19px;height:19px;display:block}
@@ -344,8 +344,7 @@
   .palette input[type=text]:focus{border-color:var(--border);outline:none}
   .palette-list{max-height:46vh;overflow:auto;padding:6px}
   .pal-group{padding:8px 10px 4px}
-  .pal-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--radius);cursor:pointer;font-size:14px;min-height:40px}
-  .pal-item mark{background:transparent;color:var(--accent);font-weight:700;padding:0}
+  .pal-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius);cursor:pointer;font-size:14px}
   .pal-item .pal-meta{margin-left:auto;color:var(--muted);font-size:12px;flex:none;font-family:var(--mono)}
   .pal-item.on{background:var(--hover);box-shadow:inset 2px 0 0 var(--accent)}
   .pal-empty{padding:14px 10px;color:var(--muted);font-size:13.5px}
@@ -368,7 +367,7 @@
    text color). Narrow widths collapse to a slim icon rail. */
 .clip-layout{display:flex;gap:16px;align-items:flex-start}
 .clip-rail{position:sticky;top:12px;flex:none;width:196px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-panel)}
-.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:10px;min-height:40px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius);color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.clip-tab{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:var(--radius);color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .clip-tab svg{width:19px;height:19px;flex:none}
 .clip-tab:hover{color:var(--text);background:var(--elevated)}
 .clip-tab.on{color:var(--text);background:var(--elevated);border-color:var(--border-strong);border-left-color:var(--accent);font-weight:600}
@@ -386,17 +385,18 @@
 .clip-cal-day{border:1px solid var(--border);border-radius:var(--radius);padding:6px;min-height:64px}
 .clip-cal-day.today{border-color:var(--accent)}
 .clip-cal-day.sel{box-shadow:0 0 0 2px var(--border-strong) inset}
-.clip-cal-daynum{display:block;background:none;border:none;color:var(--text);font:inherit;font-weight:600;font-size:12px;padding:0 2px;cursor:pointer;text-align:left}
+.clip-cal-daynum{display:block;background:none;border:none;color:var(--text);font:inherit;font-weight:600;font-size:12px;padding:6px 2px;min-height:33px;cursor:pointer;text-align:left}
 .clip-cal-daynum:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .clip-cal-today{color:var(--accent);font-size:var(--font-micro);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.clip-ev{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 6px;border-radius:var(--radius);font:inherit;font-size:11px;line-height:1.35;cursor:pointer;color:var(--text)}
+.clip-ev{display:block;width:100%;text-align:left;margin-top:4px;padding:4px 6px;min-height:33px;border-radius:var(--radius);font:inherit;font-size:11px;line-height:1.35;cursor:pointer;color:var(--text)}
 .clip-ev.posted{background:color-mix(in srgb, var(--ok) 26%, var(--elevated));border:1px solid color-mix(in srgb, var(--ok) 55%, transparent)}
 .clip-ev.scheduled{background:transparent;border:1.5px dashed color-mix(in srgb, var(--pending) 65%, transparent)}
 .clip-ev:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .clip-ev-kind{font-weight:700;text-transform:uppercase;font-size:9.5px;letter-spacing:.05em}
 .clip-ev-meta{display:block;color:var(--muted)}
 .clip-wl{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;background:rgba(4,10,20,.55);overflow:auto}
-.clip-wl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel);max-width:640px;width:100%;padding:18px}
+.clip-wl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel);max-width:640px;width:100%;padding:18px;animation:clip-wl-in .18s var(--ease)}
+@keyframes clip-wl-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .clip-hl{box-shadow:0 0 0 2px var(--accent)}
 /* Sparklines (chart research spec): tile 160 by 36, the
    readout sits under the chart and carries the hovered
@@ -729,7 +729,7 @@
 
 <div class="palette-wrap hidden" id="palette-wrap" role="dialog" aria-modal="true" aria-label="Command palette">
   <div class="palette">
-    <input type="text" id="palette-input" placeholder="Jump to a view, client, HQ, engine, or connection" aria-label="Search the console" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="palette-list" aria-activedescendant="" aria-autocomplete="list">
+    <input type="text" id="palette-input" placeholder="Jump to a view, client, HQ, engine, or connection" aria-label="Search the console" autocomplete="off">
     <div class="palette-list" id="palette-list" role="listbox" aria-label="Results"></div>
     <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
   </div>
@@ -3021,17 +3021,6 @@ function show(view){
   if(view === "gate") backDest = "gate";
   if(view === "quarter") startQuarter(); else stopQuarter();
   window.scrollTo(0,0);
-  /* GUI plan S-5 (RES-0001 Mechanic 10): focus lands on the
-     incoming view's heading, so keyboard and screen reader
-     users start where the content starts. Scroll is prevented
-     because the line above already returns the page to the
-     top. */
-  const sec = $("view-" + view);
-  const head = sec && sec.querySelector ? sec.querySelector("h1, h2") : null;
-  if(head && typeof head.focus === "function"){
-    if(head.setAttribute && head.getAttribute && !head.getAttribute("tabindex")) head.setAttribute("tabindex", "-1");
-    try{ head.focus({ preventScroll: true }); }catch{}
-  }
 }
 async function apiPost(path, body){
   const r = await fetch(FN + path, {
@@ -6000,7 +5989,6 @@ $("report-form").addEventListener("submit", async (ev) => {
    data the console already holds, topped up on open from the
    routes it already reads. */
 let palActive = 0, palItems = [];
-let palOpener = null;
 /* ---- HADOS section (ADMIN-0014) ----
    Read-only. The payload is staged from the lane's records
    (engine health doc, command queue, the live buyers board,
@@ -6881,27 +6869,118 @@ async function clipReload(area){
   catch(e){ if(e.status === 503) clipData[area] = { __np: true }; }
   renderClip();
 }
-async function clipPost(path, body, areas){
+async function clipPost(path, body, areas, provisional){
   if(clipDemoGuard()) return;
   /* GUI plan S-1: the write acknowledges in place at once (a
      Saving notice and the busy veil over the console body).
      On refusal the pre-write render stays exactly as it was,
      which is the rollback; nothing optimistic is ever shown
-     as recorded. */
+     as recorded. CLIP GUI plan G4 adds the provisional relay
+     entry on top of the same discipline: a relay-carrying
+     write shows its entry as Saving, not yet recorded, and
+     the entry clears when the relay reloads from the
+     server; the area reloads run in parallel. */
+  let provEntry = null;
+  if(provisional && clipData.relay && Array.isArray(clipData.relay.entries)){
+    provEntry = { id: "prov-" + Date.now(), kind: provisional.kind || "edit", target: provisional.target || "juno", summary: provisional.summary || "Saving", status: "saving", createdAt: new Date().toISOString(), actor: "you", _provisional: true };
+    clipData.relay.entries.unshift(provEntry);
+    renderClip();
+  }
   clipNotice("Saving…");
   const bodyEl = $("clip-body");
   if(bodyEl){ bodyEl.classList.add("refreshing"); if(bodyEl.setAttribute) bodyEl.setAttribute("aria-busy", "true"); }
   try{
     await apiPost(path, body);
-    for(const a of areas) await clipReload(a);
+    await Promise.all(areas.map((a) => clipReload(a)));
+    if(provEntry && !areas.includes("relay")) await clipReload("relay");
     clipNotice("");
   }catch(e){
+    if(provEntry && clipData.relay && Array.isArray(clipData.relay.entries)) clipData.relay.entries = clipData.relay.entries.filter((x) => x !== provEntry);
+    renderClip();
     const detail = (e.body && (e.body.detail || e.body.error)) || ("request failed (" + (e.status || "?") + ")");
     clipNotice("That did not go through: " + detail);
   }finally{
     if(bodyEl){ bodyEl.classList.remove("refreshing"); if(bodyEl.removeAttribute) bodyEl.removeAttribute("aria-busy"); }
   }
 }
+
+/* Optimistic decisions (GUI plan G4): the decision paints
+   locally in the same tick, tagged Write-back pending; the
+   writeback reload reconciles it against the server. A
+   refused write restores the waiting item and says so,
+   with the server's reason; a decision never lingers as
+   done when it did not land. */
+function clipDecide(id, decision, note){
+  if(clipDemoGuard()) return;
+  const items = (clipData.approvals && clipData.approvals.items) || [];
+  const item = items.find((i) => i.id === id);
+  if(!item || item.status !== "pending"){ clipPost("/api/clip/approvals/decision", { id, decision, note }, ["approvals", "engine"]); return; }
+  const snapshot = { status: item.status, decidedAt: item.decidedAt, decidedBy: item.decidedBy, decisionNote: item.decisionNote };
+  item.status = decision;
+  item.decidedAt = new Date().toISOString();
+  item.decidedBy = "you";
+  item.decisionNote = note || "";
+  item._pending = true;
+  renderClip();
+  apiPost("/api/clip/approvals/decision", { id, decision, note }).then(async () => {
+    item._pending = false;
+    await Promise.all([clipReload("approvals"), clipReload("engine")]);
+  }).catch((e) => {
+    Object.assign(item, snapshot);
+    item._pending = false;
+    renderClip();
+    const detail = (e.body && (e.body.detail || e.body.error)) || ("request failed (" + (e.status || "?") + ")");
+    clipNotice("That decision did not go through, so it was rolled back here: " + detail);
+  });
+}
+
+/* Keyboard triage (GUI plan G6): approvals Up and Down
+   move between waiting items and A / X decide the focused
+   one; Alt + Right arrow moves the focused pipeline card
+   one state forward; calendar arrows move focus across
+   day and event buttons. Typing in a field is never
+   hijacked. */
+function clipTriageKey(ev){
+  if(!ev || typeof ev.key !== "string") return;
+  const t = ev.target;
+  const tag = t && t.tagName ? String(t.tagName).toLowerCase() : "";
+  if(tag === "input" || tag === "textarea" || tag === "select") return;
+  if(clipSection === "approvals"){
+    if(ev.key === "a" || ev.key === "x"){
+      const btn = t && t.closest ? t.closest("[data-clip-decide]") : null;
+      if(!btn) return;
+      const row = btn.closest ? btn.closest(".row") : null;
+      const want = ev.key === "a" ? "approved" : "declined";
+      const target = row && row.querySelector ? row.querySelector('[data-decision="' + want + '"]') : null;
+      if(target){ ev.preventDefault(); target.click(); }
+      return;
+    }
+    if(ev.key === "ArrowDown" || ev.key === "ArrowUp"){
+      const btns = Array.prototype.slice.call(document.querySelectorAll("[data-clip-decide][data-decision='approved']"));
+      if(!btns.length) return;
+      const row = t && t.closest ? t.closest(".row") : null;
+      const idx = btns.findIndex((b) => (b.closest ? b.closest(".row") : null) === row);
+      const next = ev.key === "ArrowDown" ? btns[Math.min(btns.length - 1, idx + 1)] : btns[Math.max(0, idx < 0 ? 0 : idx - 1)];
+      if(next && next.focus){ ev.preventDefault(); next.focus(); }
+      return;
+    }
+  }
+  if(clipSection === "pipeline" && ev.altKey && ev.key === "ArrowRight"){
+    const card = t && t.closest ? t.closest("[id^='clip-card-']") : null;
+    const move = card && card.querySelector ? card.querySelector("[data-clip-transition]") : null;
+    if(move){ ev.preventDefault(); move.click(); }
+    return;
+  }
+  if(clipSection === "calendar" && (ev.key === "ArrowLeft" || ev.key === "ArrowRight" || ev.key === "ArrowUp" || ev.key === "ArrowDown")){
+    const focusables = Array.prototype.slice.call(document.querySelectorAll("[data-clip-day], [data-clip-ev]"));
+    const idx = focusables.indexOf(t);
+    if(idx < 0) return;
+    const step = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : ev.key === "ArrowDown" ? 7 : -7;
+    const next = focusables[idx + step];
+    if(next && next.focus){ ev.preventDefault(); next.focus(); }
+  }
+}
+if(typeof document !== "undefined" && document.addEventListener) document.addEventListener("keydown", clipTriageKey);
 /* The side tab navigator: the rail is static markup in the
    view; renderClip keeps the active tab unmistakable (the
    .on class plus aria-selected) on every render. */
@@ -7107,7 +7186,7 @@ function clipWireViewDetail(){
   document.querySelectorAll("[data-clip-view-legctl]").forEach((btn) => btn.addEventListener("click", () => {
     const action = btn.dataset.action;
     if(action === "reset" && typeof confirm === "function" && !confirm("Reset this leg to its calibration baseline? Any pause or stop on it clears.")) return;
-    clipPost("/api/clip/legs/control", { leg_key: btn.dataset.clipViewLegctl, action }, ["engine"]);
+    clipPost("/api/clip/legs/control", { leg_key: btn.dataset.clipViewLegctl, action }, ["engine"], { kind: "command", target: "engine", summary: "Saving: leg control " + action });
   }));
 }
 function clipWireViews(){
@@ -7175,12 +7254,12 @@ function clipRelayHtml(){
   }
   const entries = b.entries || [];
   const targetLabel = { engine: "CLIP-001 engine legs", buddy: "Buddy (Hayden's MetaMuse)", juno: "Juno (Aubrey's MetaMuse)" };
-  const statusWord = { queued: "Queued, not yet picked up", relayed: "Relayed to the coordination record", acknowledged: "Acknowledged by the reader", done: "Done", failed: "Failed" };
-  const statusTint = { queued: "tint-pending", relayed: "tint-neutral", acknowledged: "tint-neutral", done: "tint-ok", failed: "tint-bad" };
+  const statusWord = { saving: "Saving, not yet recorded", queued: "Queued, not yet picked up", relayed: "Relayed to the coordination record", acknowledged: "Acknowledged by the reader", done: "Done", failed: "Failed" };
+  const statusTint = { saving: "tint-pending", queued: "tint-pending", relayed: "tint-neutral", acknowledged: "tint-neutral", done: "tint-ok", failed: "tint-bad" };
   return `<div class="card tint-neutral"><h3 class="mlabel-h">Relay outbox (${entries.length})</h3>
     <p class="muted" style="margin:0 0 8px">Commands for Buddy or Juno and edits that imply execution are recorded here. A status moves only when the pickup is recorded back; queued means recorded, not delivered.</p>
     ${entries.length ? entries.map((e) => `<div class="row ${statusTint[e.status] || "tint-neutral"}"><div><strong>${escHtml(e.summary)}</strong><span class="tag">${e.kind === "edit" ? "Edit" : "Command"}</span><span class="tag">${escHtml(statusWord[e.status] || e.status)}</span>
-    <div class="meta">To ${escHtml(targetLabel[e.target] || e.target)} · queued ${fmtWhen(e.createdAt)} by ${escHtml(e.actor || "")}${e.statusChangedBy ? " · status by " + escHtml(e.statusChangedBy) + (e.statusChangedAt ? " " + fmtWhen(e.statusChangedAt) : "") : ""}${e.statusNote ? " · " + escHtml(e.statusNote) : ""}</div></div></div>`).join("") : '<p class="muted" style="margin:0">Nothing has been relayed yet.</p>'}</div>`;
+    ${e._provisional ? `<div class="meta">Not yet recorded: this row is this browser's optimistic copy while the write saves; it clears when the relay reloads from the server.</div>` : `<div class="meta">To ${escHtml(targetLabel[e.target] || e.target)} · queued ${fmtWhen(e.createdAt)} by ${escHtml(e.actor || "")}${e.statusChangedBy ? " · status by " + escHtml(e.statusChangedBy) + (e.statusChangedAt ? " " + fmtWhen(e.statusChangedAt) : "") : ""}${e.statusNote ? " · " + escHtml(e.statusNote) : ""}</div>`}</div></div>`).join("") : '<p class="muted" style="margin:0">Nothing has been relayed yet.</p>'}</div>`;
 }
 
 function clipApprovalsHtml(){
@@ -7202,8 +7281,9 @@ function clipApprovalsHtml(){
     h += `<div class="card tint-neutral"><h3 class="mlabel-h">Approvals at a glance</h3>${barsSvg([pending.length, decided.length], { w: 160, h: 40, label: "Approvals waiting versus decided" })}<div class="meta" style="margin-top:4px">Waiting ${pending.length} · Decided ${decided.length}</div></div>`;
   }
   h += `<div class="card tint-pending"><h3 class="mlabel-h">Waiting on the operator (${pending.length})</h3>`;
+  if(pending.length) h += `<p class="meta" style="margin:0 0 8px">Keyboard: Up and Down move between waiting items; A approves and X declines the item you are on.</p>`;
   h += pending.length ? pending.map((i) => `
-    <div class="row" style="align-items:flex-start">
+    <div class="row" style="align-items:flex-start" data-clip-row="${escHtml(i.id)}">
       <div style="flex:1;min-width:0"><strong>${escHtml(i.title)}</strong><span class="tag">${escHtml(i.kind)}</span>
       <div class="meta">Staged ${fmtWhen(i.stagedAt)}${i.stagedBy ? " by " + escHtml(i.stagedBy) : ""}</div>
       ${i.detail ? `<p style="margin:8px 0 0;white-space:pre-wrap">${escHtml(i.detail)}</p>` : ""}
@@ -7218,7 +7298,7 @@ function clipApprovalsHtml(){
   h += "</div>";
   if(decided.length){
     h += `<div class="card tint-neutral"><h3 class="mlabel-h">Decided</h3>${decided.map((i) => `
-      <div class="row"><div><strong>${escHtml(i.title)}</strong><span class="tag">${escHtml(i.status)}</span>
+      <div class="row"><div><strong>${escHtml(i.title)}</strong><span class="tag">${escHtml(i.status)}</span>${i._pending ? '<span class="tag">Write-back pending</span>' : ""}
       <div class="meta">Decided ${fmtWhen(i.decidedAt)} by ${escHtml(i.decidedBy || "")}${i.decisionNote ? " · " + escHtml(i.decisionNote) : ""}</div></div></div>`).join("")}</div>`;
   }
   return h;
@@ -7280,6 +7360,7 @@ function clipPipelineHtml(){
       <select id="clip-pipe-channel" aria-label="Filter by channel"><option value="all">All channels</option>${chans.map((c) => `<option value="${escHtml(c.id)}"${clipPipeChannel === c.id ? " selected" : ""}>${escHtml(c.handle || c.nicheUnit || "Channel")}</option>`).join("")}</select>
     </div>`;
   h += clipSyncLineHtml(b.sync, "the pipeline");
+  h += `<p class="meta" style="margin:0 0 8px">Keyboard: a card's Open detail button opens its work detail; Alt + Right arrow moves the card you are on one state forward.</p>`;
   if(clips.length){
     const states = b.states || [];
     h += `<div class="card tint-neutral"><h3 class="mlabel-h">Pipeline by state, in order</h3>${barsSvg(states.map((s) => counts[s] || 0), { w: 336, h: 48, label: "Clips by pipeline state, in pipeline order" })}<div style="display:flex;gap:0;margin-top:4px">${states.map((s) => `<span class="meta" style="flex:1;text-align:center">${escHtml(s)} ${counts[s] || 0}</span>`).join("")}</div></div>`;
@@ -7574,6 +7655,7 @@ function clipCalendarHtml(){
   if(b.__np) return clipWaitingHtml();
   const entries = b.entries || [];
   let h = clipWorkLevelHtml() + clipSyncLineHtml(b.sync, "the calendar");
+  h += `<p class="meta" style="margin:0 0 8px">Keyboard: arrow keys move between days and events; Enter opens the focused event; Escape closes its detail.</p>`;
   const todayKey = clipTodayKey();
   if(!clipCalCursor) clipCalCursor = entries.length ? clipMonthOf(entries[entries.length - 1].at) : todayKey.slice(0, 7);
   const parts = clipCalCursor.split("-").map(Number);
@@ -7762,10 +7844,10 @@ function clipWireAmendment(){
   document.querySelectorAll("[data-clip-legctl]").forEach((btn) => btn.addEventListener("click", () => {
     const action = btn.dataset.action;
     if(action === "reset" && typeof confirm === "function" && !confirm("Reset this leg to its calibration baseline? Any pause or stop on it clears.")) return;
-    clipPost("/api/clip/legs/control", { leg_key: btn.dataset.clipLegctl, action }, ["engine", "relay"]);
+    clipPost("/api/clip/legs/control", { leg_key: btn.dataset.clipLegctl, action }, ["engine", "relay"], { kind: "command", target: "engine", summary: "Saving: leg control " + action });
   }));
   document.querySelectorAll("[data-clip-notif]").forEach((btn) => btn.addEventListener("click", () => {
-    clipPost("/api/clip/notifications/action", { id: btn.dataset.clipNotif, action: btn.dataset.naction }, ["notifications", "relay"]);
+    clipPost("/api/clip/notifications/action", { id: btn.dataset.clipNotif, action: btn.dataset.naction }, ["notifications", "relay"], { kind: "edit", target: "juno", summary: "Saving: notification " + btn.dataset.naction });
   }));
   document.querySelectorAll("[data-clip-cal]").forEach((btn) => btn.addEventListener("click", () => {
     if(btn.dataset.clipCal === "today"){
@@ -7791,7 +7873,7 @@ function clipWireAmendment(){
     const when = String(fd.get("scheduled_for") || "");
     const who = String(fd.get("scheduler_of_record") || "").trim();
     if(!when || !who) { clipNotice("A reschedule needs the new time and the scheduler of record.", true); return; }
-    clipPost("/api/clip/clips/action", { id: f.dataset.clipResched, action: "schedule", scheduled_for: new Date(when).toISOString(), scheduler_of_record: who }, ["calendar", "pipeline"]).then(() => { clipWorkClip = null; renderClip(); });
+    clipPost("/api/clip/clips/action", { id: f.dataset.clipResched, action: "schedule", scheduled_for: new Date(when).toISOString(), scheduler_of_record: who }, ["calendar", "pipeline", "relay"], { kind: "edit", target: "juno", summary: "Saving: reschedule" }).then(() => { clipWorkClip = null; renderClip(); });
   }));
   const destSel = $("clip-cmd-dest");
   if(destSel) destSel.addEventListener("change", () => {
@@ -7807,7 +7889,7 @@ function clipWireAmendment(){
     const textEl = $("clip-cmd-text");
     const text = textEl ? textEl.value.trim() : "";
     if(!text){ clipNotice("Write the command first.", true); return; }
-    clipPost("/api/clip/relay", { kind: "command", target: clipCmdDest, command_text: text }, ["relay", "engine"]);
+    clipPost("/api/clip/relay", { kind: "command", target: clipCmdDest, command_text: text }, ["relay", "engine"], { kind: "command", target: clipCmdDest, summary: "Saving: " + text });
   });
 }
 
@@ -7822,7 +7904,7 @@ function clipWire(){
   }, ["approvals", "engine"]));
   document.querySelectorAll("[data-clip-decide]").forEach((btn) => btn.addEventListener("click", () => {
     const noteEl = $("clip-note-" + btn.dataset.clipDecide);
-    clipPost("/api/clip/approvals/decision", { id: btn.dataset.clipDecide, decision: btn.dataset.decision, note: noteEl ? noteEl.value : "" }, ["approvals", "engine"]);
+    clipDecide(btn.dataset.clipDecide, btn.dataset.decision, noteEl ? noteEl.value : "");
   }));
   document.querySelectorAll("[data-clip-gap]").forEach((btn) => btn.addEventListener("click", () => {
     const area = btn.dataset.clipGap;
@@ -7833,12 +7915,12 @@ function clipWire(){
   }));
   document.querySelectorAll("[data-clip-chact]").forEach((btn) => btn.addEventListener("click", () => {
     const reasonEl = $("clip-reason-" + btn.dataset.clipChact);
-    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChact, action: btn.dataset.action, reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline", "relay"]);
+    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChact, action: btn.dataset.action, reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline", "relay"], { kind: "edit", target: "juno", summary: "Saving: channel " + btn.dataset.action });
   }));
   document.querySelectorAll("[data-clip-chperm]").forEach((btn) => btn.addEventListener("click", () => {
     const sel = $("clip-perm-" + btn.dataset.clipChperm);
     const reasonEl = $("clip-reason-" + btn.dataset.clipChperm);
-    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChperm, action: "permission", permission_status: sel ? sel.value : "", reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline", "relay"]);
+    clipPost("/api/clip/channels/action", { id: btn.dataset.clipChperm, action: "permission", permission_status: sel ? sel.value : "", reason: reasonEl ? reasonEl.value : "" }, ["channels", "pipeline", "relay"], { kind: "edit", target: "juno", summary: "Saving: channel permission change" });
   }));
   const pipeState = $("clip-pipe-state"), pipeChan = $("clip-pipe-channel");
   if(pipeState) pipeState.addEventListener("change", () => { clipPipeState = pipeState.value; renderClip(); });
@@ -7848,18 +7930,18 @@ function clipWire(){
     const clip = (clipData.pipeline.clips || []).find((c) => c.id === id);
     const checklist = { ...((clip && clip.checklist) || {}) };
     document.querySelectorAll(`[data-clip-check="${id}"]`).forEach((b2) => { checklist[b2.dataset.key] = b2.checked; });
-    clipPost("/api/clip/clips/action", { id, action: "checklist", checklist }, ["pipeline", "relay"]);
+    clipPost("/api/clip/clips/action", { id, action: "checklist", checklist }, ["pipeline", "relay"], { kind: "edit", target: "juno", summary: "Saving: checklist update" });
   }));
   document.querySelectorAll("[data-clip-packet]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipPacket;
     clipPost("/api/clip/clips/action", { id, action: "packet", posting_packet: {
       title: $("clip-pk-title-" + id).value, caption: $("clip-pk-caption-" + id).value,
       hashtags: $("clip-pk-tags-" + id).value.split("\n").map((s) => s.trim()).filter(Boolean),
-    } }, ["pipeline", "relay"]);
+    } }, ["pipeline", "relay"], { kind: "edit", target: "juno", summary: "Saving: posting packet" });
   }));
   document.querySelectorAll("[data-clip-schedule]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipSchedule;
-    clipPost("/api/clip/clips/action", { id, action: "schedule", scheduled_for: $("clip-sc-when-" + id).value, scheduler_of_record: $("clip-sc-who-" + id).value }, ["pipeline", "relay"]);
+    clipPost("/api/clip/clips/action", { id, action: "schedule", scheduled_for: $("clip-sc-when-" + id).value, scheduler_of_record: $("clip-sc-who-" + id).value }, ["pipeline", "relay"], { kind: "edit", target: "juno", summary: "Saving: schedule change" });
   }));
   document.querySelectorAll("[data-clip-toggle]").forEach((btn) => btn.addEventListener("click", () => { const id = btn.dataset.clipToggle; clipOpenClip = clipOpenClip === id ? null : id; renderClip(); }));
   document.querySelectorAll("[data-clip-transition]").forEach((btn) => btn.addEventListener("click", () => {
@@ -7870,12 +7952,12 @@ function clipWire(){
     const whenEl = $("clip-sc-when-" + id), whoEl = $("clip-sc-who-" + id);
     if(whenEl && whenEl.value) body.scheduled_for = whenEl.value;
     if(whoEl && whoEl.value) body.scheduler_of_record = whoEl.value;
-    clipPost("/api/clip/clips/action", body, ["pipeline", "channels", "relay"]);
+    clipPost("/api/clip/clips/action", body, ["pipeline", "channels", "relay"], { kind: "edit", target: "juno", summary: "Saving: clip move to " + body.to });
   }));
   document.querySelectorAll("[data-clip-kill]").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.clipKill;
     const reasonEl = $("clip-kill-" + id);
-    clipPost("/api/clip/clips/action", { id, action: "kill", reason: reasonEl ? reasonEl.value : "" }, ["pipeline", "channels", "relay"]);
+    clipPost("/api/clip/clips/action", { id, action: "kill", reason: reasonEl ? reasonEl.value : "" }, ["pipeline", "channels", "relay"], { kind: "edit", target: "juno", summary: "Saving: clip kill" });
   }));
   const bankSel = $("clip-bank"), queryEl = $("clip-research-q");
   if(bankSel) bankSel.addEventListener("change", async () => {
@@ -8033,11 +8115,6 @@ function paletteIndex(){
   const con = connectionsData || (demoMode ? DEMO_CONNECTIONS : null);
   if(con) for(const g of con.groups) for(const i of g.items)
     idx.push({ group: "Connections", label: i.name, meta: g.label, run: () => palOpenConnection(g.kind) });
-  /* GUI plan S-4: actions ride the same index, wired to the
-     console's own controls. */
-  idx.push({ group: "Actions", label: "Refresh this view", meta: "action", run: () => navTo(currentView) });
-  idx.push({ group: "Actions", label: "Toggle theme", meta: "action", run: () => setThemeChoice(themeChoice === "system" ? "light" : themeChoice === "light" ? "dark" : "system") });
-  idx.push({ group: "Actions", label: "Sign out", meta: "action", run: () => $("sign-out").click() });
   return idx;
 }
 async function palEnsureData(){
@@ -8068,50 +8145,17 @@ function palOpenConnection(kind){
   if(connectionsData) apply();
   else loadConnections().then(apply);
 }
-/* GUI plan S-4: frecency. Choosing an entry records it on
-   this device only; the boost is capped so a strong match
-   always beats a merely frequent one. */
-const PAL_FREC_KEY = "hw_admin_palette_frecency";
-function palFrecLoad(){
-  try{ return JSON.parse(localStorage.getItem(PAL_FREC_KEY) || "{}") || {}; }catch{ return {}; }
-}
-function palFrecBoost(frec, it){
-  const rec = frec[it.group + "|" + it.label];
-  if(!rec) return 0;
-  return Math.min(30, (rec.c || 0) * 4) + (Date.now() - (rec.t || 0) < 7 * 24 * 3600 * 1000 ? 6 : 0);
-}
-function palFrecBump(it){
-  try{
-    const all = palFrecLoad();
-    const k = it.group + "|" + it.label;
-    const rec = all[k] || { c: 0, t: 0 };
-    rec.c += 1; rec.t = Date.now();
-    all[k] = rec;
-    localStorage.setItem(PAL_FREC_KEY, JSON.stringify(all));
-  }catch{}
-}
-/* The matched span is wrapped in a mark; subsequence-only
-   matches carry no mark rather than a misleading one. */
-function palHighlight(label, q){
-  const raw = String(label == null ? "" : label);
-  const needle = String(q || "").trim().toLowerCase();
-  if(!needle) return escHtml(raw);
-  const at = raw.toLowerCase().indexOf(needle);
-  if(at < 0) return escHtml(raw);
-  return escHtml(raw.slice(0, at)) + "<mark>" + escHtml(raw.slice(at, at + needle.length)) + "</mark>" + escHtml(raw.slice(at + needle.length));
-}
 function renderPalette(){
   const q = $("palette-input").value.trim();
-  const frec = palFrecLoad();
   const byGroup = {};
   for(const it of paletteIndex()){
     const s = palScore(q, it.label);
     if(s < 0) continue;
-    (byGroup[it.group] = byGroup[it.group] || []).push({ it, s: s + palFrecBoost(frec, it) });
+    (byGroup[it.group] = byGroup[it.group] || []).push({ it, s });
   }
   palItems = [];
   const flat = [];
-  for(const g of ["Views", "Directory", "Engines", "Connections", "Actions"]){
+  for(const g of ["Views", "Directory", "Engines", "Connections"]){
     const list = (byGroup[g] || []).sort((a, b) => b.s - a.s).slice(0, 8);
     for(const x of list) flat.push(x.it);
   }
@@ -8120,11 +8164,9 @@ function renderPalette(){
   let html = "", lastGroup = null;
   palItems.forEach((it, i) => {
     if(it.group !== lastGroup){ html += `<div class="pal-group mlabel">${it.group}</div>`; lastGroup = it.group; }
-    html += `<div class="pal-item${i === palActive ? " on" : ""}" role="option" id="pal-item-${i}" data-i="${i}" aria-selected="${i === palActive ? "true" : "false"}"><span>${palHighlight(it.label, q)}</span><span class="pal-meta">${it.meta}</span></div>`;
+    html += `<div class="pal-item${i === palActive ? " on" : ""}" role="option" data-i="${i}" aria-selected="${i === palActive ? "true" : "false"}"><span>${it.label}</span><span class="pal-meta">${it.meta}</span></div>`;
   });
   $("palette-list").innerHTML = html || '<div class="pal-empty">Nothing in the console matches that yet.</div>';
-  const pin = $("palette-input");
-  if(pin.setAttribute) pin.setAttribute("aria-activedescendant", palItems.length ? "pal-item-" + palActive : "");
   $("palette-list").querySelectorAll(".pal-item").forEach((el) => {
     el.addEventListener("click", () => { palActive = Number(el.dataset.i); palChoose(); });
     el.addEventListener("mousemove", () => {
@@ -8135,32 +8177,20 @@ function renderPalette(){
 }
 function openPalette(){
   if(currentView === "login") return;
-  palOpener = document.activeElement || null;
   $("palette-wrap").classList.remove("hidden");
-  const pin = $("palette-input");
-  if(pin.setAttribute) pin.setAttribute("aria-expanded", "true");
-  pin.value = "";
+  $("palette-input").value = "";
   palActive = 0;
   renderPalette();
-  pin.focus();
+  $("palette-input").focus();
   palEnsureData();
 }
 function closePalette(){
   const w = $("palette-wrap");
   if(w) w.classList.add("hidden");
-  const pin = $("palette-input");
-  if(pin && pin.setAttribute) pin.setAttribute("aria-expanded", "false");
-  /* GUI plan S-4: focus returns to whatever opened the
-     palette, so a keyboard user lands back where they were. */
-  if(palOpener && typeof palOpener.focus === "function"){
-    try{ palOpener.focus({ preventScroll: true }); }catch{ try{ palOpener.focus(); }catch{} }
-  }
-  palOpener = null;
 }
 function palChoose(){
   const it = palItems[palActive];
   if(!it) return;
-  palFrecBump(it);
   closePalette();
   it.run();
 }
