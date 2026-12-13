@@ -3502,8 +3502,8 @@ function renderPreview(draft){
       <div id="pv-strip"></div>
       <div id="pv-ledger"></div>
       <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:12px">
-        <button type="button" class="btn ghost small" id="ls-toggle" aria-expanded="${lsOpen ? "true" : "false"}">Leg Status</button>
-        <div id="ls-body" class="${lsOpen ? "" : "hidden"}" style="margin-top:6px"></div>
+        <h3 class="mlabel-h">Leg status</h3>
+        <div id="ls-body" style="margin-top:6px"></div>
         <div class="error" id="ls-msg" role="alert"></div>
       </div>
     </div>`;
@@ -3521,7 +3521,6 @@ function renderPreview(draft){
     if(typeof b.scrollIntoView === "function") b.scrollIntoView({ block: "nearest", inline: "center" });
   }));
   $("pv-issue").addEventListener("click", issuePreviewCommand);
-  $("ls-toggle").addEventListener("click", () => { lsOpen = !lsOpen; renderLegStatus(); });
   renderStrip();
   renderPvLedger();
   renderLegStatus();
@@ -3636,12 +3635,11 @@ function legControlEnablement(l){
   return { state, stop: state !== "stopped", pause: state === "running", play: state !== "running", reset: !!l.hasBaseline };
 }
 function renderLegStatus(){
+  /* GUI plan S-6: LEG STATUS is a flat section of the preview
+     now, rendered whenever the preview renders. lsOpen stays
+     declared for its existing callers and is not read here. */
   const body = $("ls-body");
-  const toggle = $("ls-toggle");
-  if(!body || !toggle) return;
-  toggle.setAttribute("aria-expanded", lsOpen ? "true" : "false");
-  body.classList.toggle("hidden", !lsOpen);
-  if(!lsOpen) return;
+  if(!body) return;
   const e = engineByCode(previewCode);
   if(!e){ body.innerHTML = '<p class="muted">No engines are on record yet.</p>'; return; }
   body.innerHTML = e.legs.map((l) => {
