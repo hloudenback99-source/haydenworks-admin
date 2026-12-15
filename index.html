@@ -217,6 +217,32 @@
   .cb-wait:hover{background:var(--hover)}
   .cb-wait .cb-wait-num{font-size:var(--font-title);font-weight:600;line-height:1.2}
   .cb-wait .cb-wait-line{color:var(--muted);font-size:13.5px}
+  /* RES-0020 adoption (ADMIN-0019, Dec 14, 2026): Decide is one
+     ranked triage feed, and a governance counts rail (the Lattice
+     overview rail) sits between the pinned Waiting strip and
+     Decide. Rows and tiles click through to their owning views;
+     a tile whose payload failed renders an honest unavailable
+     line, never a zero. */
+  .cb-rule{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+  .triage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:6px var(--card-pad);margin:0 0 var(--card-gap)}
+  .triage a.trow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 0;border-top:1px solid var(--border);color:var(--text);text-decoration:none}
+  .triage a.trow:first-child{border-top:none}
+  .triage a.trow:hover .trow-main{color:var(--accent)}
+  .triage .trow-tag{flex:none;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .triage .trow-tag.bad{color:var(--bad)}
+  .triage .trow-tag.warn{color:var(--warn)}
+  .triage .trow-main{font-size:13.5px}
+  .triage .trow-meta{color:var(--muted);font-size:12.5px}
+  .triage .tnote{display:block;padding:10px 0;border-top:1px solid var(--border);color:var(--muted);font-size:13px}
+  .triage .tnote:first-child{border-top:none}
+  .gov-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--card-gap)}
+  .gov-tile{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);
+    padding:var(--space-5) var(--space-7);color:var(--text);text-decoration:none;transition:background-color .18s var(--ease)}
+  .gov-tile:hover{background:var(--hover)}
+  .gov-tile .gov-num{display:block;font-size:var(--font-title);font-weight:600;line-height:1.2;margin:2px 0}
+  .gov-tile .gov-line{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .crash .teams-card{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--card-pad)}
+  .crash.sub .teams-card{padding:var(--space-5) var(--space-7)}
   .cb-feedbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
   .cb-feedbar select{width:auto;min-width:220px}
   .cb-feedpanel .crash{margin:0}
@@ -6534,7 +6560,8 @@ function bucketHours(events, anchorMs, truncated){
 /* ---- Crash Board (Hayden, Dec 11, 2026): the at-a-glance board at
    the top of the gate home. Highlights only, composed client-side from
    the routes the console already reads: /api/approvals (waiting on
-   you), /api/insights (engines), /api/system-status (system status),
+   you), /api/insights (engines), /api/engines (governance rail agent
+   states), /api/system-status (system status),
    /api/connections (connections), /api/directory (directory pulse),
    /api/floor-feed (latest activity). A source that fails or is empty
    degrades its own card to an honest line; nothing is invented, and
@@ -6542,19 +6569,49 @@ function bucketHours(events, anchorMs, truncated){
 function crashCard(view, title, num, lines, extra){
   return `<a href="#" data-crash="${view}"><span class="mlabel crash-title">${title}</span>${num != null ? `<span class="crash-num">${num}</span>` : ""}${lines.map((l) => `<span class="crash-line">${l}</span>`).join("")}${extra || ""}</a>`;
 }
-function crashWaiting(appr){
-  if(!appr) return crashCard("approvals", "Waiting on you", null, ["Approvals could not load this time."]);
-  const lines = [];
-  if(appr.items.length){
-    const top = appr.items[0];
-    lines.push(`Longest waiting: ${top.title}${top.ageSeconds != null ? " · " + fmtAge(top.ageSeconds) + " so far" : ""}`);
-  }else{
-    lines.push("Nothing is waiting from the sources the inbox covers.");
-  }
+/* ---- Ranked triage feed (RES-0020 adoption, ADMIN-0019, Dec 14,
+   2026): the Decide section is ONE ranked list, replacing the
+   three sequential cards (Waiting on you, Blocked and failed
+   commands, Needs attention). Ranking rule, stated on the
+   section: (1) blocked or failed commands first (work is stuck),
+   (2) approvals waiting, longest wait first, (3) engine
+   attention items last. Every item that rendered before still
+   renders; only the order and the single-list presentation
+   change. Rows keep their click-through into the owning view
+   via data-crash. An item with no age to rank by keeps its
+   source order inside its class; no age is invented. ---- */
+function triageRow(view, tag, tagClass, main, meta){
+  return `<a href="#" class="trow" data-crash="${view}"><span class="trow-tag ${tagClass}">${tag}</span><span class="trow-main">${main}</span>${meta ? `<span class="trow-meta">${meta}</span>` : ""}</a>`;
+}
+function triageBlockedFailed(appr){
+  if(!appr) return [];
+  const cmds = appr.items.filter((i) => i.kind === "blocked_command" || i.kind === "failed_command");
+  if(!cmds.length) return [`<span class="tnote">No commands are blocked or failed right now.</span>`];
+  return cmds.map((i) => triageRow("approvals", i.kind === "failed_command" ? "Failed command" : "Blocked command", "bad",
+    `${i.engineName || i.engineCode || "Engine"}: ${i.title}`,
+    i.ageSeconds != null ? fmtAge(i.ageSeconds) + " so far" : ""));
+}
+function triageWaiting(appr){
+  if(!appr) return [`<span class="tnote">Approvals could not load this time.</span>`];
+  const rest = appr.items.filter((i) => i.kind !== "blocked_command" && i.kind !== "failed_command");
+  const ranked = rest.map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const aa = a.item.ageSeconds, bb = b.item.ageSeconds;
+      if(aa != null && bb != null) return bb - aa || a.idx - b.idx;
+      if(aa != null) return -1;
+      if(bb != null) return 1;
+      return a.idx - b.idx;
+    })
+    .map((x) => x.item);
+  const rows = ranked.map((i) => triageRow("approvals", "Waiting on you", "warn",
+    i.title,
+    [i.engineName || i.engineCode || "", i.ageSeconds != null ? fmtAge(i.ageSeconds) + " so far" : ""].filter(Boolean).join(" · ")));
   if(appr.coverage && appr.coverage.commands && appr.coverage.commands.provisioned === false)
-    lines.push("Blocked and failed commands join this count once migration 008 runs.");
-  lines.push("As of " + fmtWhen(appr.asOf));
-  return crashCard("approvals", "Waiting on you", appr.items.length, lines);
+    rows.push(`<span class="tnote">Blocked and failed commands join this feed once migration 008 runs.</span>`);
+  if(!appr.items.length)
+    rows.push(`<span class="tnote">Nothing is waiting from the sources the inbox covers.</span>`);
+  rows.push(`<span class="tnote">Approvals as of ${fmtWhen(appr.asOf)}</span>`);
+  return rows;
 }
 /* The pinned Waiting on you summary (ADMIN-0008 segmentation): a
    slim strip under the verdict line carrying the count and the
@@ -6567,18 +6624,56 @@ function crashWaitingSummary(appr){
     : "Nothing is waiting from the sources the inbox covers.";
   return `<a href="#" class="cb-wait" data-crash="approvals"><span class="mlabel">Waiting on you</span><span class="cb-wait-num">${appr.items.length}</span><span class="cb-wait-line">${line}</span></a>`;
 }
-/* Decide detail: blocked and failed commands, filtered from the
-   same approvals items the Waiting count already covers. No new
-   source; a command that is neither blocked nor failed is not
-   listed here. */
-function crashBlockedFailed(appr){
-  if(!appr) return crashCard("approvals", "Blocked and failed commands", null, ["Approvals could not load this time."]);
-  const cmds = appr.items.filter((i) => i.kind === "blocked_command" || i.kind === "failed_command");
-  if(!cmds.length) return crashCard("approvals", "Blocked and failed commands", 0, ["No commands are blocked or failed right now.", "As of " + fmtWhen(appr.asOf)]);
-  const lines = cmds.slice(0, 3).map((i) => `${i.engineName || i.engineCode || "Engine"}: ${i.title}`);
-  if(cmds.length > 3) lines.push(`Plus ${cmds.length - 3} more in Approvals.`);
-  lines.push("As of " + fmtWhen(appr.asOf));
-  return crashCard("approvals", "Blocked and failed commands", cmds.length, lines);
+/* ---- Governance counts rail (RES-0020 adoption, ADMIN-0019):
+   the Lattice overview rail applied to the board. Approvals,
+   blocked or failed commands, agent states, and system status
+   are countable beside the work, and every tile clicks through
+   to its owning view. A count exists only where its payload
+   carries it; a failed or missing payload renders that tile as
+   an honest unavailable state, never zero and never green, and
+   no derived number is dressed as a source number. Agent states
+   come from /api/engines: the engines count, with the legs the
+   payload itself carries counted by their recorded state. ---- */
+function govTile(view, label, num, line){
+  return `<a href="#" class="gov-tile" data-crash="${view}"><span class="mlabel">${label}</span>${num != null ? `<span class="gov-num">${num}</span>` : ""}${line ? `<span class="gov-line">${line}</span>` : ""}</a>`;
+}
+function crashGovRail(d){
+  let apprTile, cmdTile;
+  if(!d.approvals){
+    apprTile = govTile("approvals", "Approvals waiting", null, "Approvals could not load this time.");
+    cmdTile = govTile("approvals", "Commands blocked or failed", null, "Approvals could not load this time.");
+  }else{
+    const cmds = d.approvals.items.filter((i) => i.kind === "blocked_command" || i.kind === "failed_command").length;
+    apprTile = govTile("approvals", "Approvals waiting", d.approvals.items.length, "As of " + fmtWhen(d.approvals.asOf));
+    cmdTile = govTile("approvals", "Commands blocked or failed", cmds, cmds ? "Work is stuck until these clear." : "No commands are blocked or failed right now.");
+  }
+  let agentTile;
+  if(!d.engines || !Array.isArray(d.engines.engines)){
+    agentTile = govTile("engines", "Agent states", null, "Engine states could not load this time.");
+  }else{
+    const legs = d.engines.engines.flatMap((e) => e.legs || []);
+    const byState = {};
+    for(const l of legs) if(l.state) byState[l.state] = (byState[l.state] || 0) + 1;
+    const bits = Object.keys(byState).sort().map((s) => `${byState[s]} ${s}`);
+    agentTile = govTile("engines", "Agent states", d.engines.engines.length,
+      `${legs.length} legs across ${d.engines.engines.length} engines${bits.length ? " · " + bits.join(" · ") : ""}.`);
+  }
+  let sysTile;
+  if(!d.system){
+    sysTile = govTile("system", "System status", null, "System status could not load this time.");
+  }else if(!d.system.storeReachable){
+    sysTile = govTile("system", "System status", null, "The shared status store could not be read this time. Recorded states are unavailable, not green.");
+  }else{
+    const withRec = d.system.apps.filter((a) => a.record);
+    const off = withRec.filter((a) => a.record.state !== "operational");
+    const noRec = d.system.apps.length - withRec.length;
+    const lines = [];
+    if(off.length) lines.push(off.slice(0, 2).map((a) => `${a.name}: ${a.record.headline || a.record.state}`).join(" · "));
+    else lines.push("All recorded systems reporting normal.");
+    if(noRec) lines.push(noRec + (noRec === 1 ? " app has" : " apps have") + " no status record on file.");
+    sysTile = govTile("system", "System status", off.length ? off.length : null, lines.join(" "));
+  }
+  return `<div class="gov-rail">${apprTile}${cmdTile}${agentTile}${sysTile}</div>`;
 }
 function crashInMotion(ins){
   if(!ins) return crashCard("insights", "In motion", null, ["Engine activity could not load this time."]);
@@ -6593,9 +6688,12 @@ function crashInMotion(ins){
   lines.push("As of " + fmtWhen(ins.asOf));
   return crashCard("insights", "In motion", active || null, lines);
 }
-function crashAttention(ins){
-  if(!ins) return crashCard("engines", "Needs attention", null, ["Engine highlights could not load this time."]);
+function triageAttention(ins){
+  if(!ins) return [`<span class="tnote">Engine highlights could not load this time.</span>`];
   const c = ins.collective;
+  const rows = c.attentionLegs.map((a) => triageRow("engines", "Needs attention", "bad",
+    `${a.legName}${a.engineCode ? " · " + a.engineCode : ""} · ${a.state}`,
+    a.ageSeconds != null ? fmtAge(a.ageSeconds) : ""));
   const stuck = c.attentionLegs.filter((a) => a.state === "stuck").length;
   const bugged = c.attentionLegs.filter((a) => a.state === "bugged").length;
   const other = c.attentionLegs.length - stuck - bugged;
@@ -6606,11 +6704,33 @@ function crashAttention(ins){
   if(other) bits.push(other + " needing attention");
   if(c.pausedLegs) bits.push(c.pausedLegs + " paused");
   if(c.stoppedLegs) bits.push(c.stoppedLegs + " stopped");
-  const lines = [total ? bits.join(" · ") + "." : "No legs stuck, bugged, paused, or stopped."];
+  rows.push(`<span class="tnote">${total ? bits.join(" · ") + "." : "No legs stuck, bugged, paused, or stopped."}</span>`);
   const noRep = (c.stateCounts && c.stateCounts.no_report) || 0;
-  if(noRep) lines.push(noRep + (noRep === 1 ? " leg has" : " legs have") + " not reported yet.");
-  lines.push(`${c.engineCount} engines · ${c.legCount} legs · as of ${fmtWhen(ins.asOf)}`);
-  return crashCard("engines", "Needs attention", total, lines);
+  if(noRep) rows.push(`<span class="tnote">${noRep + (noRep === 1 ? " leg has" : " legs have") + " not reported yet."}</span>`);
+  rows.push(`<span class="tnote">${c.engineCount} engines · ${c.legCount} legs · as of ${fmtWhen(ins.asOf)}</span>`);
+  return rows;
+}
+function crashTriage(appr, ins){
+  const rows = [...triageBlockedFailed(appr), ...triageWaiting(appr), ...triageAttention(ins)];
+  return `<div class="triage">${rows.join("")}</div>`;
+}
+/* ---- HWTeams governance card (RES-0020 adoption, ADMIN-0019):
+   the Admin Integration Spec's governance areas at their true
+   states, in Reference. HWTeams has no data layer yet, so every
+   area except Hayden's admin seat is design staged, not yet
+   live, stated plainly per the Standard 11 honesty pattern. No
+   counts, no buttons, no links: status lines only. ---- */
+function crashTeamsGov(){
+  const lines = [
+    "Admin is the suite's full-Teams surface when HWTeams ships (HWTeams Admin Integration Spec v1).",
+    "Hayden's admin seat: live. Exercised through the Directory today; his admin seat rides every tenant from creation.",
+    "Identity and access (SSO, SCIM, RBAC): design staged, not yet live. HWTeams has no data layer yet.",
+    "Access certifications: design staged, not yet live.",
+    "Joiner-mover-leaver mapping: design staged, not yet live.",
+    "Audit and SIEM export: design staged, not yet live.",
+    "AI governance (agent permissions, spend caps, kill switch): design staged, not yet live.",
+  ];
+  return `<div class="teams-card"><span class="mlabel crash-title">HWTeams governance</span>${lines.map((l) => `<span class="crash-line">${l}</span>`).join("")}</div>`;
 }
 function crashSystem(sys){
   if(!sys) return crashCard("system", "System status", null, ["System status could not load this time."]);
@@ -6795,13 +6915,14 @@ function renderCrashBoard(d){
   $("crash-board").innerHTML =
     verdictHtml(d)
     + `<div class="cb-pin">${crashWaitingSummary(d.approvals)}</div>`
-    + `<section class="cb-sec" data-cbsec="decide"><div class="cb-sec-head"><span class="mlabel">Decide</span></div><div class="crash">${crashWaiting(d.approvals)}${crashBlockedFailed(d.approvals)}${crashAttention(d.insights)}</div></section>`
+    + `<section class="cb-sec" data-cbsec="governance"><div class="cb-sec-head"><span class="mlabel">Governance counts</span></div>${crashGovRail(d)}</section>`
+    + `<section class="cb-sec" data-cbsec="decide"><div class="cb-sec-head"><span class="mlabel">Decide</span></div><p class="cb-rule">Ranked triage: blocked and failed commands first (work is stuck), then approvals waiting, longest wait first, then engine attention items last.</p>${crashTriage(d.approvals, d.insights)}</section>`
     + `<section class="cb-sec" data-cbsec="operate"><div class="cb-sec-head"><span class="mlabel">Operate</span></div><div class="crash">${crashInMotion(d.insights)}${crashSystem(d.system)}</div></section>`
     + `<section class="cb-sec" data-cbsec="recent"><div class="cb-sec-head"><span class="mlabel">Recent</span></div>${crashFeedBar()}<div class="feeds">`
     + feedsHtml(d.feeds)
     + feedPanel("activity", `<div class="crash sub" style="margin:0">${crashActivity(d.floor)}</div>`)
     + `</div></section>`
-    + `<section class="cb-sec" data-cbsec="reference"><div class="cb-sec-head"><span class="mlabel">Reference</span><button type="button" class="btn ghost small" data-crashref aria-expanded="${crashRefOpen}">${crashRefOpen ? "Hide" : "Show"}</button></div><div class="cb-ref-body${crashRefOpen ? "" : " hidden"}"><div class="crash sub" style="margin:0">${crashDirectory(d.directory)}${crashConnections(d.connections)}</div></div></section>`;
+    + `<section class="cb-sec" data-cbsec="reference"><div class="cb-sec-head"><span class="mlabel">Reference</span><button type="button" class="btn ghost small" data-crashref aria-expanded="${crashRefOpen}">${crashRefOpen ? "Hide" : "Show"}</button></div><div class="cb-ref-body${crashRefOpen ? "" : " hidden"}"><div class="crash sub" style="margin:0">${crashDirectory(d.directory)}${crashConnections(d.connections)}${crashTeamsGov()}</div></div></section>`;
   Fresh.set("board", $("crash-fresh"), {
     ts: boardLoadedAt || 0, cadence: 75000, demo: demoMode,
     text: (state, rel) => boardLoadedAt == null ? "The board has not loaded yet."
@@ -6819,19 +6940,19 @@ function ensureBoardPoller(){
 }
 async function loadCrashBoard(soft){
   if(demoMode){
-    renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR, feeds: DEMO_FEEDS });
+    renderCrashBoard({ approvals: DEMO_APPROVALS_INBOX, insights: DEMO_INSIGHTS, connections: DEMO_CONNECTIONS, directory: DEMO_DIRECTORY, system: DEMO_SYSTEM, floor: DEMO_FLOOR, feeds: DEMO_FEEDS, engines: DEMO_ENGINES });
     return;
   }
   if(!soft) beginLoad($("crash-board"));
   const grab = async (p) => { try{ return await api(p); }catch{ return null; } };
-  const [appr, ins, con, dir, sys, ff, feeds] = await Promise.all([
+  const [appr, ins, con, dir, sys, ff, feeds, eng] = await Promise.all([
     grab("/api/approvals"), grab("/api/insights"), grab("/api/connections"),
     grab("/api/directory"), grab("/api/system-status"), grab("/api/floor-feed?limit=100"),
-    grab("/api/crash-feeds"),
+    grab("/api/crash-feeds"), grab("/api/engines"),
   ]);
   if(dir) directoryData = dir;
   if(appr || ins || con || dir || sys || ff) boardLoadedAt = Date.now();
-  renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff, feeds });
+  renderCrashBoard({ approvals: appr, insights: ins, connections: con, directory: dir, system: sys, floor: ff, feeds, engines: eng });
   endLoad($("crash-board"));
   ensureBoardPoller();
 }
