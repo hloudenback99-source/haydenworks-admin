@@ -245,6 +245,24 @@
   .crash.sub .teams-card{padding:var(--space-5) var(--space-7)}
   .cb-feedbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
   .cb-feedbar select{width:auto;min-width:220px}
+  /* Standard 14 amendment (Hayden, 2026-12-15): the floor view
+     info and controls strip is borderless chrome, never a panel
+     or a card: quiet text and small borderless chips floating
+     over the floor. It rests quiet ("only noticing it when
+     you're looking for it") and comes fully forward on hover,
+     on focus within, and on touch, then settles back. Resting
+     quiet is the intended state, not a dimmed error state: the
+     controls stay enabled, readable, and pointer-cursored. */
+  .floor-strip{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;
+    margin:0 0 var(--card-gap);opacity:.62;transition:opacity .2s var(--ease)}
+  .floor-strip:hover,.floor-strip:focus-within,.floor-strip:active{opacity:1}
+  .floor-strip .fs-name{font-size:var(--font-eyebrow);font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .floor-strip .fs-note{color:var(--muted);font-size:var(--font-note)}
+  .floor-strip label{display:flex;align-items:center;gap:8px;margin:0;flex:none;font-size:var(--font-note);color:var(--muted)}
+  .floor-strip select{width:auto;padding:4px 10px;font-size:var(--font-note);color:var(--text);
+    background:transparent;border:1px solid transparent;border-radius:999px;cursor:pointer}
+  .floor-strip select:hover{background:var(--hover)}
+  @media (prefers-reduced-motion: reduce){.floor-strip{transition:none}}
   .cb-feedpanel .crash{margin:0}
   .feed{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:var(--space-6) var(--space-7)}
   .feed ul{list-style:none;margin:6px 0 0;padding:0}
@@ -9181,9 +9199,14 @@ function clipLegStatusLine(l){
   return `State: ${vs.word} · Level ${l.level} (${l.label}${l.derived ? ", default" : ""})${l.build ? " · Build: " + l.build.stage : ""}${l.lastEventAt ? " · last report " + fmtWhen(l.lastEventAt) : ""}`;
 }
 function clipEngineSwitcherHtml(){
+  /* Standard 14 amendment (2026-12-15): this switcher is the
+     CLIP orb floor's info and controls strip, so it renders as
+     borderless .floor-strip chrome (quiet text, one borderless
+     chip), never as a card. Behavior is unchanged: same select
+     id, options, and session persistence. */
   const opt = (v, label) => `<option value="${v}"${clipEngineView === v ? " selected" : ""}>${label}</option>`;
-  return `<div class="card"><div class="row" style="padding:0;border:none"><div><h3 class="mlabel-h" style="margin:0">Engine view</h3><div class="meta">List, Web, and Orb render the same engine record. The choice holds for this session.</div></div>
-    <label class="meta" style="flex:none">View <select id="clip-eng-view" aria-label="Engine view style">${opt("list", "List")}${opt("web", "Web")}${opt("orb", "Orb")}</select></label></div></div>`;
+  return `<div class="floor-strip"><div><span class="fs-name">Engine view</span> <span class="fs-note">List, Web, and Orb render the same engine record. The choice holds for this session.</span></div>
+    <label>View <select id="clip-eng-view" aria-label="Engine view style">${opt("list", "List")}${opt("web", "Web")}${opt("orb", "Orb")}</select></label></div>`;
 }
 function clipSelectedLeg(b){
   const legs = (b && b.legs) || [];
