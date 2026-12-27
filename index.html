@@ -8446,6 +8446,35 @@ function twinNextOf(tasks){
   const rank = (t) => (t.dueDate ? "0" + t.dueDate : "9") + (t.status === "In progress" ? "0" : "1") + String(TWIN_TRACK_ORDER.indexOf(t.journeyTrack) + 1);
   return open.slice().sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))[0];
 }
+function twinCurrentOf(tasks){
+  // The delivery engine's current task: an In progress task is
+  // the active one; otherwise the next task in line.
+  const active = tasks.filter((t) => t.status === "In progress");
+  if(active.length){
+    const rank = (t) => (t.dueDate ? "0" + t.dueDate : "9") + String(TWIN_TRACK_ORDER.indexOf(t.journeyTrack) + 1);
+    return active.slice().sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))[0];
+  }
+  return twinNextOf(tasks);
+}
+function twinApprovalCount(e){
+  // Finished tasks flagged for review: Done with the Client
+  // review check set. The tracker carries no other approval
+  // field; the count is exactly that, nothing inferred.
+  return e.tasks.filter((t) => t.status === "Done" && t.clientReview).length;
+}
+function twinChipHtml(e){
+  // The delivery engine status chip: it names the active or
+  // current delivery task, unless the brand is fully delivered
+  // and launched, when the chip says so instead.
+  const state = twinStateOf(e);
+  if(state === "Launched") return `<span class="tag">Launched</span>`;
+  if(e.counts.open === 0) return e.counts.total > 0 ? `<span class="tag">Delivery complete</span>` : `<span class="tag">No delivery tasks</span>`;
+  const cur = twinCurrentOf(e.tasks);
+  if(!cur) return `<span class="tag">In delivery</span>`;
+  const today = new Date().toISOString().slice(0, 10);
+  const late = cur.dueDate && cur.dueDate < today && cur.status !== "Done";
+  return `<span class="tag">Delivery: ${escHtml(cur.milestone || cur.title)}${late ? " · past due" : ""}</span>`;
+}
 function twinStateOf(e){
   if(e.counts.pastDue > 0) return "Past due";
   if(e.clientPaused || (e.counts.paused > 0 && e.counts.open > 0 && e.counts.paused === e.counts.open)) return "Paused";
@@ -8486,20 +8515,22 @@ function twinBoardSorted(entries){
   else if(twinBoardSort === "closest") list.sort((a, b) => ((b.counts.total ? b.counts.done / b.counts.total : 0) - (a.counts.total ? a.counts.done / a.counts.total : 0)) || byName(a, b));
   else if(twinBoardSort === "stalled") list.sort((a, b) => (twinLastActivity(a) < twinLastActivity(b) ? -1 : twinLastActivity(a) > twinLastActivity(b) ? 1 : byName(a, b)));
   else if(twinBoardSort === "recent") list.sort((a, b) => (twinOnboardedDate(a) < twinOnboardedDate(b) ? 1 : twinOnboardedDate(a) > twinOnboardedDate(b) ? -1 : byName(a, b)));
+  else if(twinBoardSort === "recent-delivery") list.sort((a, b) => (twinLastActivity(a) < twinLastActivity(b) ? 1 : twinLastActivity(a) > twinLastActivity(b) ? -1 : byName(a, b)));
+  else if(twinBoardSort === "approval") list.sort((a, b) => (twinApprovalCount(b) - twinApprovalCount(a)) || (twinLastActivity(a) < twinLastActivity(b) ? 1 : twinLastActivity(a) > twinLastActivity(b) ? -1 : byName(a, b)));
   else list.sort((a, b) => (b.counts.pastDue - a.counts.pastDue) || (twinLastActivity(a) < twinLastActivity(b) ? -1 : twinLastActivity(a) > twinLastActivity(b) ? 1 : byName(a, b)));
   return list;
 }
 function twinBoardHtml(){
   const entries = twinBoardSorted(twinBoardEntries());
-  const opts = [["attention", "Needs attention"], ["recent", "Recently onboarded"], ["pastdue", "Most past due"], ["stalled", "Longest since last delivery"], ["closest", "Closest to launch"], ["name", "Name"]];
+  const opts = [["attention", "Needs attention"], ["recent", "Recently onboarded"], ["recent-delivery", "Most recent delivery"], ["pastdue", "Overdue delivery tasks"], ["approval", "Finished, awaiting final approval"], ["stalled", "Longest since last delivery"], ["closest", "Closest to launch"], ["name", "Name"]];
   let h = `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="mlabel-h" style="margin:0">Brand board</h3><label class="meta">Sort <select id="twin-b-sort" aria-label="Sort the brand board">${opts.map(([v, l]) => `<option value="${v}"${v === twinBoardSort ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>`;
   if(!entries.length) h += `<p class="muted" style="margin:8px 0 0">No brands in delivery yet.</p>`;
   for(const e of entries){
     const hub = twinHubOf(e);
     const next = twinNextOf(e.tasks);
     const s = e.sales;
-    h += `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span><strong>${escHtml(e.brand)}</strong> <span class="meta">· ${escHtml(e.display)}${s && s.servicePackage ? " · " + escHtml(s.servicePackage) : ""}${s && s.dealStage ? " · " + escHtml(s.dealStage) : ""} · ${escHtml(twinPhaseOf(e.tasks))}</span></span><span class="row"><span class="tag">${escHtml(twinStateOf(e))}</span><button type="button" class="btn ghost small" data-action="board-open" data-id="${escHtml(e.key)}">${twinProfileKey === e.key ? "Close" : "Profile"}</button></span></div>`;
-    h += `<div class="meta">${e.counts.done} of ${e.counts.total} tasks done${e.counts.pastDue ? " · " + e.counts.pastDue + " past due" : ""}${next ? " · Next: " + escHtml(next.milestone || next.title) + (next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set") : " · Nothing open"}${twinOnboardedDate(e) ? " · Kickoff " + escHtml(twinOnboardedDate(e)) : " · Onboarded date not recorded"}${hub ? " · Hub: Live" : " · Hub: not in the active directory"}${hub ? ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : ""}</div></div>`;
+    h += `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span><strong>${escHtml(e.brand)}</strong> <span class="meta">· ${escHtml(e.display)}${s && s.servicePackage ? " · " + escHtml(s.servicePackage) : ""}${s && s.dealStage ? " · " + escHtml(s.dealStage) : ""} · ${escHtml(twinPhaseOf(e.tasks))}</span></span><span class="row">${twinChipHtml(e)}<span class="tag">${escHtml(twinStateOf(e))}</span><button type="button" class="btn ghost small" data-action="board-open" data-id="${escHtml(e.key)}">${twinProfileKey === e.key ? "Close" : "Profile"}</button></span></div>`;
+    h += `<div class="meta">${e.counts.done} of ${e.counts.total} tasks done${e.counts.pastDue ? " · " + e.counts.pastDue + " past due" : ""}${next ? " · Next: " + escHtml(next.milestone || next.title) + (next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set") : " · Nothing open"}${twinOnboardedDate(e) ? " · Kickoff " + escHtml(twinOnboardedDate(e)) : " · Onboarded date not recorded"}${twinBoardSort === "recent-delivery" ? (twinLastActivity(e) ? " · Last delivery " + escHtml(twinLastActivity(e)) : " · No deliveries yet") : ""}${twinBoardSort === "approval" && twinApprovalCount(e) ? " · " + twinApprovalCount(e) + " finished awaiting final approval" : ""}${hub ? " · Hub: Live" : " · Hub: not in the active directory"}${hub ? ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : ""}</div></div>`;
     if(twinProfileKey === e.key) h += twinProfileHtml(e);
   }
   h += `</div>`;
@@ -8510,7 +8541,7 @@ function twinProfileHtml(e){
   const hub = twinHubOf(e);
   const next = twinNextOf(e.tasks);
   let h = `<div style="border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0">`;
-  h += `<div class="row" style="justify-content:space-between"><span><strong>${escHtml(e.brand)}</strong> <span class="tag">${escHtml(twinStateOf(e))}</span></span><span class="row">${s ? `${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button>` : ""}<button type="button" class="btn ghost small" data-action="board-close">Close profile</button></span></div>`;
+  h += `<div class="row" style="justify-content:space-between"><span><strong>${escHtml(e.brand)}</strong> ${twinChipHtml(e)} <span class="tag">${escHtml(twinStateOf(e))}</span></span><span class="row">${s ? `${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button>` : ""}<button type="button" class="btn ghost small" data-action="board-close">Close profile</button></span></div>`;
   if(s) h += `<div class="meta">${escHtml(s.name)}${s.email ? " · " + escHtml(s.email) : ""}${s.phone ? " · " + escHtml(s.phone) : ""}${s.dealStage ? " · Stage: " + escHtml(s.dealStage) : ""}${s.servicePackage ? " · Package: " + escHtml(s.servicePackage) : ""}${s.nextFollowupDate ? " · Next follow-up " + escHtml(s.nextFollowupDate) : ""}${s.daysSinceLastContact != null ? " · Last contact " + s.daysSinceLastContact + "d ago" : ""}</div>`;
   if(s && s.currentSalesBlocker) h += `<p style="color:var(--warn);margin:4px 0 0">Blocker: ${escHtml(s.currentSalesBlocker)}</p>`;
   if(next) h += `<div class="meta" style="margin-top:6px">Next deliverable: ${escHtml(next.title)}${next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set"}${next.assignee ? " · " + escHtml(next.assignee) : " · unassigned"}${next.nextStep ? " · Next step: " + escHtml(next.nextStep) : ""}</div>`;
