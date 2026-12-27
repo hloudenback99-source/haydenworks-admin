@@ -8413,7 +8413,7 @@ function twinNormKey(v){ return String(v || "").toLowerCase().replace(/[^a-z0-9]
 function twinBoardEntries(){
   const out = [];
   for(const c of (twinData.clients || [])) out.push({ key: "m:" + c.key, sales: c.sales, display: c.sales.name, clientPaused: false, counts: c.counts, tasks: c.tasks });
-  for(const g of (twinData.taskOnly || [])) out.push({ key: "t:" + (g.key || g.display), sales: null, display: g.display, clientPaused: !!g.clientPaused, counts: g.counts, tasks: g.tasks });
+  for(const g of (twinData.taskOnly || [])) out.push({ key: "t:" + (g.key || g.display), sales: null, display: g.display, clientPaused: !!g.clientPaused, counts: g.counts, tasks: g.tasks, unassigned: !g.key });
   // Active clients with a Sales record but no delivery tasks
   // belong on the board too: a Paid/Active client who never
   // got task rows is a delivery gap, not an absence. Their row
@@ -8425,6 +8425,7 @@ function twinBoardEntries(){
   }
   for(const e of out){
     if(e.noTasks){ e.brand = e.display.split(" \u2014 ")[0]; continue; }
+    if(e.unassigned){ e.brand = "Unassigned tasks"; continue; }
     const brands = {};
     for(const t of e.tasks) if(t.brand) brands[t.brand] = (brands[t.brand] || 0) + 1;
     e.brand = Object.keys(brands).sort((a, b) => brands[b] - brands[a])[0] || e.display;
@@ -8440,6 +8441,7 @@ function twinBoardEntries(){
     m.tasks = m.tasks.concat(e.tasks);
     m.counts = { total: m.counts.total + e.counts.total, open: m.counts.open + e.counts.open, done: m.counts.done + e.counts.done, paused: m.counts.paused + e.counts.paused, pastDue: m.counts.pastDue + e.counts.pastDue };
     if(!m.sales && e.sales) m.sales = e.sales;
+    m.unassigned = m.unassigned || e.unassigned;
     m.clientPaused = m.clientPaused || e.clientPaused;
   }
   return [...byBrand.values()];
@@ -8499,6 +8501,7 @@ function twinHubOf(e){
   return all.length ? all[0] : null;
 }
 function twinHubsOf(e){
+  if(e.unassigned) return [];
   // Every hub this brand's work touches: a client with two
   // brands can hold two hubs, and the board names them all
   // instead of silently linking only the first.
@@ -8554,7 +8557,7 @@ function twinBoardHtml(){
     if(e.noTasks){
       h += `<div class="meta">No delivery tasks recorded for this client${hubs.length ? " · Hubs: " + hubs.map((x) => escHtml(x.name)).join(", ") + ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : " · Hub: not in the active directory"}</div></div>`;
     } else {
-      h += `<div class="meta">${e.counts.done} of ${e.counts.total} tasks done${e.counts.pastDue ? " · " + e.counts.pastDue + " past due" : ""}${next ? " · Next: " + escHtml(next.milestone || next.title) + (next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set") : " · Nothing open"}${twinOnboardedDate(e) ? " · Kickoff " + escHtml(twinOnboardedDate(e)) : " · Onboarded date not recorded"}${twinBoardSort === "recent-delivery" ? (twinLastActivity(e) ? " · Last delivery " + escHtml(twinLastActivity(e)) : " · No deliveries yet") : ""}${twinBoardSort === "approval" && twinApprovalCount(e) ? " · " + twinApprovalCount(e) + " finished awaiting final approval" : ""}${hubs.length ? " · Hubs: " + hubs.map((x) => escHtml(x.name)).join(", ") + ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : " · Hub: not in the active directory"}</div>`;
+      h += `<div class="meta">${e.counts.done} of ${e.counts.total} tasks done${e.counts.pastDue ? " · " + e.counts.pastDue + " past due" : ""}${next ? " · Next: " + escHtml(next.milestone || next.title) + (next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set") : " · Nothing open"}${twinOnboardedDate(e) ? " · Kickoff " + escHtml(twinOnboardedDate(e)) : " · Onboarded date not recorded"}${twinBoardSort === "recent-delivery" ? (twinLastActivity(e) ? " · Last delivery " + escHtml(twinLastActivity(e)) : " · No deliveries yet") : ""}${twinBoardSort === "approval" && twinApprovalCount(e) ? " · " + twinApprovalCount(e) + " finished awaiting final approval" : ""}${e.unassigned ? " · No client set in the tracker, so no hub attaches to these tasks" : (hubs.length ? " · Hubs: " + hubs.map((x) => escHtml(x.name)).join(", ") + ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : " · Hub: not in the active directory")}</div>`;
       if(s && s.dealStage === "Launched" && e.counts.open > 0) h += `<div class="meta" style="color:var(--warn)">Continuity flag: Sales stage says Launched, but ${e.counts.open} tasks still stand open in the tracker</div>`;
       h += `</div>`;
     }
@@ -8575,7 +8578,9 @@ function twinProfileHtml(e){
   if(e.noTasks) h += `<p class="meta" style="margin:4px 0 0">No delivery tasks are recorded for this client yet. The profile below is the Sales record; delivery work has no tracker rows to show.</p>`;
   if(next) h += `<div class="meta" style="margin-top:6px">Next deliverable: ${escHtml(next.title)}${next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set"}${next.assignee ? " · " + escHtml(next.assignee) : " · unassigned"}${next.nextStep ? " · Next step: " + escHtml(next.nextStep) : ""}</div>`;
   const allHubs = twinHubsOf(e);
-  h += `<div class="meta" style="margin-top:6px">Hub: ${allHubs.length ? "Live · " + allHubs.map((x) => escHtml(x.name)).join(", ") + ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : "not in the active directory"}</div>`;
+  h += e.unassigned
+    ? `<div class="meta" style="margin-top:6px">These tasks have no client set in the tracker, so no hub, stage, or package attaches to them. They belong to real clients whose tracker rows were never assigned a client.</div>`
+    : `<div class="meta" style="margin-top:6px">Hub: ${allHubs.length ? "Live · " + allHubs.map((x) => escHtml(x.name)).join(", ") + ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : "not in the active directory"}</div>`;
   h += `<div class="meta">Asset Bank: asset counts are not read by this console yet; the bank lives in the brand's hub.${hub ? ` <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a> to see it.` : ""}</div>`;
   if(s && twinOpenEditors.has("sales:" + s.notionId)) h += twinSalesEditor(s);
   if(s) h += twinFullRecord(s);
@@ -8982,6 +8987,11 @@ const DEMO_TWIN = {
         { notionId: "demo-t7", url: "https://example.com/t7", title: "Site built, Sample", status: "In progress", assignee: "Demo Owner", assigneeIds: ["demo-u1"], dueDate: "2026-12-18", deliveredDate: null, priority: "Medium", nextStep: "Finish the home page", clientRaw: "Sample Client", clientKey: "sample client", clientPaused: false, brand: "Sample", clientStage: null, journeyTrack: "Web Dev", journeyStep: null, milestone: "Site built", tags: [], clientReview: false, blockedBy: [] },
         { notionId: "demo-t8", url: "https://example.com/t8", title: "Domain, Sample", status: "Not started", assignee: null, assigneeIds: [], dueDate: null, deliveredDate: null, priority: null, nextStep: null, clientRaw: "Sample Client", clientKey: "sample client", clientPaused: false, brand: "Sample", clientStage: null, journeyTrack: "Web Dev", journeyStep: null, milestone: "Domain connected", tags: [], clientReview: false, blockedBy: [] },
         { notionId: "demo-t9", url: "https://example.com/t9", title: "Kickoff, Sample", status: "Done", assignee: null, assigneeIds: [], dueDate: "2026-11-30", deliveredDate: "2026-11-30", priority: null, nextStep: null, clientRaw: "Sample Client", clientKey: "sample client", clientPaused: false, brand: "Sample", clientStage: null, journeyTrack: "Onboarding", journeyStep: null, milestone: "Kickoff call held", tags: [], clientReview: false, blockedBy: [] }
+      ] },
+    { key: null, bucket: "task_only", display: "No client set", clientPaused: false, declaredTaskOnly: false, aliasNote: null,
+      counts: { total: 1, open: 1, done: 0, paused: 0, pastDue: 0 },
+      tasks: [
+        { notionId: "demo-t10", url: "https://example.com/t10", title: "Intake follow-up, unassigned", status: "Not started", assignee: null, assigneeIds: [], dueDate: null, deliveredDate: null, priority: null, nextStep: null, clientRaw: null, clientKey: null, clientPaused: false, brand: "Harbor Lane", clientStage: null, journeyTrack: "Onboarding", journeyStep: null, milestone: "Intake complete", tags: [], clientReview: false, blockedBy: [] }
       ] }
   ],
   workQueue: [
