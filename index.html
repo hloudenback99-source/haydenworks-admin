@@ -569,7 +569,7 @@
       <a href="#" data-nav="system"><strong>System Status</strong><span>Recorded status for every HaydenWorks app, plus this console's own health.</span></a>
       <a href="#" data-nav="settings"><strong>Settings</strong><span>Your profile's appearance: Light, Dark, or System theme, honored across HaydenWorks surfaces.</span></a>
       <a href="#" data-nav="operator"><strong>Operator Review</strong><span>Asset Foundry funnel submissions: full step answers, the strength score and band, and the mock-up contract.</span></a>
-      <a href="#" data-nav="twin"><strong>Sales + Tasks</strong><span>The Notion HW Sales pipeline merged with HW Tasks: client cards, the work queue, and queued write-backs. Notion stays the source of truth.</span></a>
+      <a href="#" data-nav="twin"><strong>Client Delivery</strong><span>Every client brand at a glance: its stage, what is next, what is past due, and its hub status. Open a brand for its full profile, history, and tasks.</span></a>
       <a href="#" data-nav="clip"><strong>Clipping Engine</strong><span>CLIP-001 operator console: engine management, the approvals inbox, channels, the content pipeline, and the research bank. Scoped to the lane; its operator sees only this module.</span></a>
       <a href="#" data-nav="hados"><strong>HADOS</strong><span>Everything HADOS-001: stage gates and the Stage 1 threshold meters, the buyers pipeline, outreach, scanners, legal, legs, and the command queue. Read-only; the records live in the lane.</span></a>
       <a href="#" data-nav="quarter"><strong>HaydenWorks Quarter</strong><span>Walk the quarter: every feature is a building, and its door opens the feature.</span></a>
@@ -801,7 +801,7 @@
        verification. Until migration 015 runs, the view
        carries an honest waiting state. -->
   <section id="view-twin" class="hidden">
-    <h2>Sales + Tasks</h2>
+    <h2>Client Delivery</h2>
     <div id="twin-body"><div class="skel" aria-hidden="true"><div class="skel-bar w60"></div><div class="skel-bar w90"></div><div class="skel-bar w75"></div></div><p class="muted load-note">Loading…</p></div>
     <div class="error" id="twin-msg" role="alert"></div>
   </section>
@@ -8108,7 +8108,7 @@ const VIEW_EXPLAIN = {
   system: "Recorded status for every HaydenWorks app, plus this console's own health.",
   settings: "Your profile's appearance: Light, Dark, or System theme, honored across HaydenWorks surfaces.",
   operator: "Asset Foundry funnel submissions: full step answers, the strength score and band, and the mock-up contract.",
-  twin: "The Notion HW Sales pipeline merged with HW Tasks: client cards, the work queue, and queued write-backs. Notion stays the source of truth.",
+  twin: "Every client brand at a glance: its stage, what is next, what is past due, and its hub status. Open a brand for its full profile, history, and tasks.",
   clip: "CLIP-001 operator console: engine management, the approvals inbox, channels, the content pipeline, and the research bank. Scoped to the lane; its operator sees only this module.",
   hados: "Everything HADOS-001: stage gates and the Stage 1 threshold meters, the buyers pipeline, outreach, scanners, legal, legs, and the command queue. Read-only; the records live in the lane.",
   quarter: "Walk the quarter: every feature is a building, and its door opens the feature.",
@@ -8368,6 +8368,8 @@ let twinStatus = "all";
 let twinAssignee = "all";
 let twinDue = "all";
 let twinSearch = "";
+let twinBoardSort = "attention";
+let twinProfileKey = null;
 const twinOpenEditors = new Set();
 const twinOpenDone = new Set();
 const twinOpenFull = new Set();
@@ -8396,6 +8398,120 @@ function twinStateBadge(notionId){
   const st = twinEditState(notionId);
   return st ? `<span class="tag" style="color:${st.color}">${st.label}</span>` : "";
 }
+
+/* ---- Client Delivery brand board (ADMIN-0024, Phase 1) ----
+   The room opens on brands, not records: one row per brand in
+   delivery (matched clients plus task-only groups), computed
+   from the same twin payload. State is stated in words first;
+   the board rows are themselves the table behind every figure.
+   Hub status comes from the Directory payload (active
+   entitlement); a brand with no directory match reads as not
+   in the active directory, never as a guessed status. Asset
+   counts are not read by this console yet and say so. */
+const TWIN_TRACK_ORDER = ["Onboarding", "Branding", "Web Dev", "HQ Build", "AI Engine", "SM Build", "White Label"];
+function twinNormKey(v){ return String(v || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function twinBoardEntries(){
+  const out = [];
+  for(const c of (twinData.clients || [])) out.push({ key: "m:" + c.key, sales: c.sales, display: c.sales.name, clientPaused: false, counts: c.counts, tasks: c.tasks });
+  for(const g of (twinData.taskOnly || [])) out.push({ key: "t:" + (g.key || g.display), sales: null, display: g.display, clientPaused: !!g.clientPaused, counts: g.counts, tasks: g.tasks });
+  for(const e of out){
+    const brands = {};
+    for(const t of e.tasks) if(t.brand) brands[t.brand] = (brands[t.brand] || 0) + 1;
+    e.brand = Object.keys(brands).sort((a, b) => brands[b] - brands[a])[0] || e.display;
+  }
+  return out;
+}
+function twinPhaseOf(tasks){
+  const open = tasks.filter((t) => t.status !== "Done");
+  if(!open.length) return tasks.length ? "Complete" : "No tasks yet";
+  for(const tr of TWIN_TRACK_ORDER) if(open.some((t) => t.journeyTrack === tr)) return tr;
+  return open[0].journeyTrack || "In delivery";
+}
+function twinNextOf(tasks){
+  const open = tasks.filter((t) => t.status !== "Done");
+  if(!open.length) return null;
+  const rank = (t) => (t.dueDate ? "0" + t.dueDate : "9") + (t.status === "In progress" ? "0" : "1") + String(TWIN_TRACK_ORDER.indexOf(t.journeyTrack) + 1);
+  return open.slice().sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))[0];
+}
+function twinStateOf(e){
+  if(e.counts.pastDue > 0) return "Past due";
+  if(e.clientPaused || (e.counts.paused > 0 && e.counts.open > 0 && e.counts.paused === e.counts.open)) return "Paused";
+  if(e.tasks.some((t) => t.status !== "Done" && t.clientReview)) return "Waiting on client";
+  if(e.sales && e.sales.currentSalesBlocker) return "Blocked";
+  if(e.counts.open === 0 && e.counts.total > 0) return (e.sales && e.sales.dealStage === "Launched") ? "Launched" : "Complete";
+  return "In delivery";
+}
+function twinHubOf(e){
+  const hubs = (directoryData && directoryData.clientHubs) || [];
+  const wantBrand = twinNormKey(e.brand), wantClient = twinNormKey(e.display);
+  for(const hub of hubs){
+    if(twinNormKey(hub.name) === wantBrand || twinNormKey(hub.name) === wantClient || twinNormKey(hub.slug) === wantBrand) return hub;
+  }
+  return null;
+}
+function twinLastActivity(e){
+  let last = "";
+  for(const t of e.tasks){ const d = t.deliveredDate || ""; if(d > last) last = d; }
+  return last;
+}
+function twinBoardSorted(entries){
+  const list = entries.slice();
+  const byName = (a, b) => a.brand.localeCompare(b.brand);
+  if(twinBoardSort === "name") list.sort(byName);
+  else if(twinBoardSort === "pastdue") list.sort((a, b) => (b.counts.pastDue - a.counts.pastDue) || byName(a, b));
+  else if(twinBoardSort === "closest") list.sort((a, b) => ((b.counts.total ? b.counts.done / b.counts.total : 0) - (a.counts.total ? a.counts.done / a.counts.total : 0)) || byName(a, b));
+  else if(twinBoardSort === "stalled") list.sort((a, b) => (twinLastActivity(a) < twinLastActivity(b) ? -1 : twinLastActivity(a) > twinLastActivity(b) ? 1 : byName(a, b)));
+  else list.sort((a, b) => (b.counts.pastDue - a.counts.pastDue) || (twinLastActivity(a) < twinLastActivity(b) ? -1 : twinLastActivity(a) > twinLastActivity(b) ? 1 : byName(a, b)));
+  return list;
+}
+function twinBoardHtml(){
+  const entries = twinBoardSorted(twinBoardEntries());
+  const opts = [["attention", "Needs attention"], ["pastdue", "Most past due"], ["stalled", "Longest since last delivery"], ["closest", "Closest to launch"], ["name", "Name"]];
+  let h = `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="mlabel-h" style="margin:0">Brand board</h3><label class="meta">Sort <select id="twin-b-sort" aria-label="Sort the brand board">${opts.map(([v, l]) => `<option value="${v}"${v === twinBoardSort ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>`;
+  if(!entries.length) h += `<p class="muted" style="margin:8px 0 0">No brands in delivery yet.</p>`;
+  for(const e of entries){
+    const hub = twinHubOf(e);
+    const next = twinNextOf(e.tasks);
+    const s = e.sales;
+    h += `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span><strong>${escHtml(e.brand)}</strong> <span class="meta">· ${escHtml(e.display)}${s && s.servicePackage ? " · " + escHtml(s.servicePackage) : ""}${s && s.dealStage ? " · " + escHtml(s.dealStage) : ""} · ${escHtml(twinPhaseOf(e.tasks))}</span></span><span class="row"><span class="tag">${escHtml(twinStateOf(e))}</span><button type="button" class="btn ghost small" data-action="board-open" data-id="${escHtml(e.key)}">${twinProfileKey === e.key ? "Close" : "Profile"}</button></span></div>`;
+    h += `<div class="meta">${e.counts.done} of ${e.counts.total} tasks done${e.counts.pastDue ? " · " + e.counts.pastDue + " past due" : ""}${next ? " · Next: " + escHtml(next.milestone || next.title) + (next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set") : " · Nothing open"}${hub ? " · Hub: Live" : " · Hub: not in the active directory"}${hub ? ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : ""}</div></div>`;
+    if(twinProfileKey === e.key) h += twinProfileHtml(e);
+  }
+  h += `</div>`;
+  return h;
+}
+function twinProfileHtml(e){
+  const s = e.sales;
+  const hub = twinHubOf(e);
+  const next = twinNextOf(e.tasks);
+  let h = `<div style="border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0">`;
+  h += `<div class="row" style="justify-content:space-between"><span><strong>${escHtml(e.brand)}</strong> <span class="tag">${escHtml(twinStateOf(e))}</span></span><span class="row">${s ? `${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button>` : ""}<button type="button" class="btn ghost small" data-action="board-close">Close profile</button></span></div>`;
+  if(s) h += `<div class="meta">${escHtml(s.name)}${s.email ? " · " + escHtml(s.email) : ""}${s.phone ? " · " + escHtml(s.phone) : ""}${s.dealStage ? " · Stage: " + escHtml(s.dealStage) : ""}${s.servicePackage ? " · Package: " + escHtml(s.servicePackage) : ""}${s.nextFollowupDate ? " · Next follow-up " + escHtml(s.nextFollowupDate) : ""}${s.daysSinceLastContact != null ? " · Last contact " + s.daysSinceLastContact + "d ago" : ""}</div>`;
+  if(s && s.currentSalesBlocker) h += `<p style="color:var(--warn);margin:4px 0 0">Blocker: ${escHtml(s.currentSalesBlocker)}</p>`;
+  if(next) h += `<div class="meta" style="margin-top:6px">Next deliverable: ${escHtml(next.title)}${next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set"}${next.assignee ? " · " + escHtml(next.assignee) : " · unassigned"}${next.nextStep ? " · Next step: " + escHtml(next.nextStep) : ""}</div>`;
+  h += `<div class="meta" style="margin-top:6px">Hub: ${hub ? "Live · " + escHtml(hub.name) + ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : "not in the active directory"}</div>`;
+  h += `<div class="meta">Asset Bank: asset counts are not read by this console yet; the bank lives in the brand's hub.${hub ? ` <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a> to see it.` : ""}</div>`;
+  if(s && twinOpenEditors.has("sales:" + s.notionId)) h += twinSalesEditor(s);
+  if(s) h += twinFullRecord(s);
+  const delivered = e.tasks.filter((t) => t.status === "Done" && t.deliveredDate).sort((a, b) => (a.deliveredDate < b.deliveredDate ? 1 : -1));
+  h += `<div class="mlabel" style="margin-top:10px">History, latest first</div>`;
+  h += delivered.length ? delivered.slice(0, 12).map((t) => `<div class="meta">${escHtml(t.deliveredDate)} · ${escHtml(t.milestone || t.title)} delivered</div>`).join("") : `<div class="meta">Nothing delivered yet on this record.</div>`;
+  const openTasks = e.tasks.filter((t) => t.status !== "Done");
+  const doneTasks = e.tasks.filter((t) => t.status === "Done");
+  const tracks = [...new Set(openTasks.map((t) => t.journeyTrack || "No track"))];
+  for(const track of tracks){
+    h += `<div class="mlabel" style="margin-top:10px">${escHtml(track)}</div>`;
+    for(const t of openTasks.filter((x) => (x.journeyTrack || "No track") === track)) h += twinTaskRow(t, null);
+  }
+  if(doneTasks.length){
+    const openDone = twinOpenDone.has(e.key);
+    h += `<div style="margin-top:8px"><button type="button" class="btn ghost small" data-action="toggle-done" data-id="${escHtml(e.key)}">${openDone ? "Hide" : "Show"} ${doneTasks.length} done task${doneTasks.length === 1 ? "" : "s"}</button></div>`;
+    if(openDone) for(const t of doneTasks) h += twinTaskRow(t, null);
+  }
+  h += `</div>`;
+  return h;
+}
+
 function twinIsPastDue(t){
   return t.status !== "Done" && t.dueDate && twinData && t.dueDate < twinData.today;
 }
@@ -8428,7 +8544,7 @@ function twinTaskRow(t, showClient){
   const due = t.dueDate ? ` · due ${escHtml(t.dueDate)}${past ? ' <span style="color:var(--warn)">PAST DUE</span>' : ""}` : "";
   const open = twinOpenEditors.has("task:" + t.notionId);
   let h = `<div style="border-top:1px solid var(--line);padding:6px 0">`;
-  h += `<div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(t.status || "")}</span> ${escHtml(t.title)}${showClient ? ` <span class="meta">· ${escHtml(showClient)}</span>` : ""}</span><span class="row">${twinStateBadge(t.notionId)}<button type="button" class="btn ghost small" data-action="toggle-task-edit" data-id="${escHtml(t.notionId)}">${open ? "Close" : "Edit"}</button>${t.url ? `<a class="btn ghost small" href="${escHtml(t.url)}" target="_blank" rel="noopener">Notion</a>` : ""}</span></div>`;
+  h += `<div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(t.status || "")}</span> ${escHtml(t.title)}${showClient ? ` <span class="meta">· ${escHtml(showClient)}</span>` : ""}</span><span class="row">${twinStateBadge(t.notionId)}<button type="button" class="btn ghost small" data-action="toggle-task-edit" data-id="${escHtml(t.notionId)}">${open ? "Close" : "Edit"}</button></span></div>`;
   h += `<div class="meta">${escHtml(t.milestone || "")}${t.journeyStep ? " · " + escHtml(t.journeyStep) : ""}${due}${t.assignee ? " · " + escHtml(t.assignee) : ""}${t.priority ? " · " + escHtml(t.priority) + " priority" : ""}${(t.blockedBy || []).length ? " · blocked by " + t.blockedBy.length : ""}</div>`;
   if(t.nextStep) h += `<div class="meta">Next step: ${escHtml(t.nextStep)}</div>`;
   if(open) h += twinTaskEditor(t);
@@ -8464,7 +8580,7 @@ function twinSalesEditor(s){
     <div class="toolbar"><input type="text" data-field="nextSalesAction" value="${escHtml(s.nextSalesAction || "")}" placeholder="Next sales action" aria-label="Next sales action">
     <input type="text" data-field="currentSalesBlocker" value="${escHtml(s.currentSalesBlocker || "")}" placeholder="Current sales blocker" aria-label="Current sales blocker"></div>
     <div class="toolbar"><button type="button" class="btn small" data-action="save-sales-edit" data-id="${escHtml(s.notionId)}">Queue edit</button></div>
-    <p class="meta" style="margin:0">Money and payment fields are display only in the twin; they are edited in Notion.</p>
+    <p class="meta" style="margin:0">Money and payment fields are display only here.</p>
   </div>`;
 }
 function twinFullRecord(s){
@@ -8484,7 +8600,7 @@ function twinClientCard(c){
   const openTasks = c.tasks.filter((t) => t.status !== "Done" && twinTaskPasses(t));
   const doneTasks = c.tasks.filter((t) => t.status === "Done" && twinTaskPasses(t));
   const tracks = [...new Set(openTasks.map((t) => t.journeyTrack || "No track"))];
-  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(twinMonogram(s.name))}</span> <strong>${escHtml(s.name)}</strong> ${s.dealStage ? `<span class="tag">${escHtml(s.dealStage)}</span>` : ""}</span><span class="row">${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button>${s.url ? `<a class="btn ghost small" href="${escHtml(s.url)}" target="_blank" rel="noopener">Open in Notion</a>` : ""}</span></div>`;
+  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(twinMonogram(s.name))}</span> <strong>${escHtml(s.name)}</strong> ${s.dealStage ? `<span class="tag">${escHtml(s.dealStage)}</span>` : ""}</span><span class="row">${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button></span></div>`;
   h += `<div class="meta">${escHtml(s.servicePackage || "")}${s.paymentVerificationStatus ? " · Payment: " + escHtml(s.paymentVerificationStatus) : ""}${s.nextFollowupDate ? " · Next follow-up " + escHtml(s.nextFollowupDate) : ""}${s.daysSinceLastContact != null ? " · Last contact " + s.daysSinceLastContact + "d ago" : ""}${s.dealValue != null ? " · " + twinMoney(s.dealValue) : ""}</div>`;
   if(s.currentSalesBlocker) h += `<p style="color:var(--warn);margin:4px 0 0">Blocker: ${escHtml(s.currentSalesBlocker)}</p>`;
   if(twinOpenEditors.has("sales:" + s.notionId)) h += twinSalesEditor(s);
@@ -8519,7 +8635,7 @@ function twinTaskOnlyCard(g){
 }
 function twinSalesOnlyCard(c){
   const s = c.sales;
-  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(twinMonogram(s.name))}</span> <strong>${escHtml(s.name)}</strong> ${s.dealStage ? `<span class="tag">${escHtml(s.dealStage)}</span>` : ""} <span class="tag">Sales-only</span></span><span class="row">${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button>${s.url ? `<a class="btn ghost small" href="${escHtml(s.url)}" target="_blank" rel="noopener">Open in Notion</a>` : ""}</span></div>`;
+  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span><span class="tag">${escHtml(twinMonogram(s.name))}</span> <strong>${escHtml(s.name)}</strong> ${s.dealStage ? `<span class="tag">${escHtml(s.dealStage)}</span>` : ""} <span class="tag">Sales-only</span></span><span class="row">${twinStateBadge(s.notionId)}<button type="button" class="btn ghost small" data-action="toggle-sales-edit" data-id="${escHtml(s.notionId)}">${twinOpenEditors.has("sales:" + s.notionId) ? "Close" : "Edit sales"}</button></span></div>`;
   h += `<div class="meta">${escHtml(s.servicePackage || "")}${s.nextFollowupDate ? " · Next follow-up " + escHtml(s.nextFollowupDate) : ""}${s.daysSinceLastContact != null ? " · Last contact " + s.daysSinceLastContact + "d ago" : ""}${s.dealValue != null ? " · " + twinMoney(s.dealValue) : ""}</div>`;
   h += `<p class="muted" style="margin:4px 0 0">No tasks in HW Tasks for this record. That is normal for pipeline records that have not become delivery clients.</p>`;
   if(s.currentSalesBlocker) h += `<p style="color:var(--warn);margin:4px 0 0">Blocker: ${escHtml(s.currentSalesBlocker)}</p>`;
@@ -8578,7 +8694,8 @@ function renderTwin(){
   const cov = b.coverage, v = b.verdict;
   let h = "";
   // Freshness line: the mirror's age is always on the surface.
-  h += `<div class="fresh" style="margin:0 0 10px"><span class="fdot"></span><span class="ftext">Mirror synced ${escHtml(fmtWhen(b.sync.lastSyncAt || ""))}${b.sync.lastSyncBy ? " · by " + escHtml(b.sync.lastSyncBy) : ""} · Notion is the source of truth${b.sync.stale ? " · STALE, last good values shown" : ""}${b.sync.syncRequestedAt ? " · Sync requested " + escHtml(fmtWhen(b.sync.syncRequestedAt)) + ", lands on the sync's next pass" : ""}</span><button type="button" class="btn ghost small" data-action="sync-now">Sync now</button></div>`;
+  h += `<div class="fresh" style="margin:0 0 10px"><span class="fdot"></span><span class="ftext">Mirror current as of ${escHtml(fmtWhen(b.sync.lastSyncAt || ""))}${b.sync.lastSyncBy ? " · by " + escHtml(b.sync.lastSyncBy) : ""} · refreshes every 20 minutes${b.sync.stale ? " · STALE, last good values shown" : ""}${b.sync.syncRequestedAt ? " · Sync requested " + escHtml(fmtWhen(b.sync.syncRequestedAt)) + ", lands on the sync's next pass" : ""}</span><button type="button" class="btn ghost small" data-action="sync-now">Sync now</button></div>`;
+  h += twinBoardHtml();
   // Verdict strip.
   h += `<div class="card"><div class="row" style="flex-wrap:wrap;gap:14px"><span><strong>${v.openRecords}</strong> <span class="meta">open sales records</span></span><span><strong>${twinMoney(v.openValue) || "$0"}</strong> <span class="meta">open pipeline value, from ${v.openValued} of ${v.openRecords} records carrying a value</span></span><span><strong>${v.followUpsDue}</strong> <span class="meta">follow-ups due</span></span><span><strong>${v.tasksPastDue}</strong> <span class="meta">tasks past due</span></span><span><strong>${v.tasksPaused}</strong> <span class="meta">tasks PAUSED</span></span><span><strong>${v.tasksOpen}</strong> <span class="meta">open tasks</span></span></div>`;
   h += `<p class="meta" style="margin:8px 0 0">Coverage: ${cov.matchedClients} matched clients · ${cov.taskOnlyClients} task-only · ${cov.salesOnlyClients} sales-only · Tasks: ${cov.tasksMatched} matched, ${cov.tasksTaskOnly} task-only, ${cov.tasksNoClient} with no client set, of ${cov.tasksTotal}.</p></div>`;
@@ -8644,12 +8761,12 @@ function renderTwin(){
 async function loadTwin(){
   if(demoMode){ twinData = DEMO_TWIN; renderTwin(); return; }
   beginLoad($("twin-body"));
-  try{ twinData = await api("/api/twin"); renderTwin(); endLoad($("twin-body")); }
+  try{ twinData = await api("/api/twin"); if(!directoryData){ try{ directoryData = await api("/api/directory"); }catch(_){} } renderTwin(); endLoad($("twin-body")); }
   catch(e){
     if(e.status === 503 && e.body && e.body.error === "twin_not_provisioned"){
       $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Waiting on provisioning</h3><p class="muted">The twin store is not provisioned yet: migration 015 (the twin mirror tables) has not run in the shared Supabase project. It is staged ready to run in the admin console build; the module lights up after it lands and the first sync posts. Nothing is shown until then, because figures are never invented.</p></div>`;
     } else {
-      $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Sales + Tasks did not load</h3><p class="muted">The twin could not be read (${escHtml(e.message || "error")}). Notion and the mirror are unaffected; try again from the gate.</p></div>`;
+      $("twin-body").innerHTML = `<div class="card"><h3 class="mlabel-h">Client Delivery did not load</h3><p class="muted">The records could not be read (${escHtml(e.message || "error")}). Nothing was changed; try again from the gate.</p></div>`;
     }
   }
 }
@@ -8681,6 +8798,8 @@ document.addEventListener("click", (ev) => {
   if(action === "toggle-task-edit"){ const k = "task:" + id; twinOpenEditors.has(k) ? twinOpenEditors.delete(k) : twinOpenEditors.add(k); renderTwin(); }
   if(action === "toggle-sales-edit"){ const k = "sales:" + id; twinOpenEditors.has(k) ? twinOpenEditors.delete(k) : twinOpenEditors.add(k); renderTwin(); }
   if(action === "toggle-done"){ twinOpenDone.has(id) ? twinOpenDone.delete(id) : twinOpenDone.add(id); renderTwin(); }
+  if(action === "board-open"){ twinProfileKey = twinProfileKey === id ? null : id; renderTwin(); }
+  if(action === "board-close"){ twinProfileKey = null; renderTwin(); }
   if(action === "toggle-full"){ twinOpenFull.has(id) ? twinOpenFull.delete(id) : twinOpenFull.add(id); renderTwin(); }
   if(action === "save-task-edit"){
     const ed = btn.closest(".twin-editor");
@@ -8713,6 +8832,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("change", (ev) => {
   const t = ev.target;
   if(!t || !t.id) return;
+  if(t.id === "twin-b-sort"){ twinBoardSort = t.value; renderTwin(); }
   if(t.id === "twin-f-bucket"){ twinBucket = t.value; renderTwin(); }
   if(t.id === "twin-f-stage"){ twinStage = t.value; renderTwin(); }
   if(t.id === "twin-f-track"){ twinTrack = t.value; renderTwin(); }
@@ -10258,7 +10378,7 @@ const PAL_VIEWS = [
   ["gate", "Admin Console home"], ["directory", "Directory"], ["engines", "Engines"],
   ["insights", "Insights"], ["connections", "Connections"], ["webapps", "Webapps"],
   ["approvals", "Approvals"], ["floorfeed", "Floor Feed"], ["system", "System Status"],
-  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["hados", "HADOS (HADOS-001)"], ["twin", "Sales + Tasks"], ["quarter", "HaydenWorks Quarter"], ["settings", "Settings"],
+  ["operator", "Operator Review"], ["clip", "Clipping Engine (CLIP-001)"], ["hados", "HADOS (HADOS-001)"], ["twin", "Client Delivery"], ["quarter", "HaydenWorks Quarter"], ["settings", "Settings"],
 ];
 function palScore(q, text){
   q = String(q || "").toLowerCase();
