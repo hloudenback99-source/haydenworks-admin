@@ -8419,7 +8419,20 @@ function twinBoardEntries(){
     for(const t of e.tasks) if(t.brand) brands[t.brand] = (brands[t.brand] || 0) + 1;
     e.brand = Object.keys(brands).sort((a, b) => brands[b] - brands[a])[0] || e.display;
   }
-  return out;
+  // One row per brand: the same brand can sit under two client
+  // groups in the records (a person name and a brand name, say);
+  // the board merges them, summing the counts.
+  const byBrand = new Map();
+  for(const e of out){
+    const k = e.brand;
+    if(!byBrand.has(k)){ byBrand.set(k, e); continue; }
+    const m = byBrand.get(k);
+    m.tasks = m.tasks.concat(e.tasks);
+    m.counts = { total: m.counts.total + e.counts.total, open: m.counts.open + e.counts.open, done: m.counts.done + e.counts.done, paused: m.counts.paused + e.counts.paused, pastDue: m.counts.pastDue + e.counts.pastDue };
+    if(!m.sales && e.sales) m.sales = e.sales;
+    m.clientPaused = m.clientPaused || e.clientPaused;
+  }
+  return [...byBrand.values()];
 }
 function twinPhaseOf(tasks){
   const open = tasks.filter((t) => t.status !== "Done");
@@ -8450,11 +8463,15 @@ function twinHubOf(e){
   return null;
 }
 function twinOnboardedDate(e){
+  // The onboarded date is the delivered Kickoff call held date,
+  // the onboarding event itself. No fallback: an earliest
+  // delivered task of any kind is not an onboarding date (it
+  // dated one 2025 client as onboarded in Dec 2026), and a
+  // record creation time is no better (the task set was
+  // bulk-created in Dec 2026). Undated brands say so on the row
+  // and sort after the dated ones.
   const kickoff = e.tasks.find((t) => t.milestone === "Kickoff call held" && t.deliveredDate);
-  if(kickoff) return kickoff.deliveredDate;
-  let first = "";
-  for(const t of e.tasks){ const d = t.deliveredDate || ""; if(d && (!first || d < first)) first = d; }
-  return first;
+  return kickoff ? kickoff.deliveredDate : "";
 }
 function twinLastActivity(e){
   let last = "";
@@ -8482,7 +8499,7 @@ function twinBoardHtml(){
     const next = twinNextOf(e.tasks);
     const s = e.sales;
     h += `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span><strong>${escHtml(e.brand)}</strong> <span class="meta">· ${escHtml(e.display)}${s && s.servicePackage ? " · " + escHtml(s.servicePackage) : ""}${s && s.dealStage ? " · " + escHtml(s.dealStage) : ""} · ${escHtml(twinPhaseOf(e.tasks))}</span></span><span class="row"><span class="tag">${escHtml(twinStateOf(e))}</span><button type="button" class="btn ghost small" data-action="board-open" data-id="${escHtml(e.key)}">${twinProfileKey === e.key ? "Close" : "Profile"}</button></span></div>`;
-    h += `<div class="meta">${e.counts.done} of ${e.counts.total} tasks done${e.counts.pastDue ? " · " + e.counts.pastDue + " past due" : ""}${next ? " · Next: " + escHtml(next.milestone || next.title) + (next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set") : " · Nothing open"}${twinOnboardedDate(e) ? " · Onboarded " + escHtml(twinOnboardedDate(e)) : ""}${hub ? " · Hub: Live" : " · Hub: not in the active directory"}${hub ? ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : ""}</div></div>`;
+    h += `<div class="meta">${e.counts.done} of ${e.counts.total} tasks done${e.counts.pastDue ? " · " + e.counts.pastDue + " past due" : ""}${next ? " · Next: " + escHtml(next.milestone || next.title) + (next.dueDate ? " · due " + escHtml(next.dueDate) : " · no due date set") : " · Nothing open"}${twinOnboardedDate(e) ? " · Kickoff " + escHtml(twinOnboardedDate(e)) : " · Onboarded date not recorded"}${hub ? " · Hub: Live" : " · Hub: not in the active directory"}${hub ? ` · <a href="https://client.haydenworks.us" target="_blank" rel="noopener">Open Hub</a>` : ""}</div></div>`;
     if(twinProfileKey === e.key) h += twinProfileHtml(e);
   }
   h += `</div>`;
